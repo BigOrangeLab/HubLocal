@@ -157,3 +157,40 @@ describe('serve: routes with blog', async () => {
     assert.throws(() => checkRoutes({ '/b': { template: 't.html', blog: 1, hubdbTable: 't' } }), /not both/);
   });
 });
+
+describe('blog archives use the portal time zone everywhere', async () => {
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const { spawnSync } = await import('node:child_process');
+  const { fileURLToPath } = await import('node:url');
+  const { after } = await import('node:test');
+  const { createDevServer } = await import('../src/index.ts');
+  const dir = mkdtempSync(join(tmpdir(), 'hublocal-blogtz-'));
+  after(() => rmSync(dir, { recursive: true, force: true }));
+  const db = join(dir, 'tz.sqlite');
+  const tz = new SqliteBlog(db);
+  // 02:00 UTC on Nov 1 is still Oct 31 in New York.
+  importBlogJson(tz, { blogs: [{ id: 1, slug: 't', postsPerListingPage: 1 }], posts: [
+    { id: 2, contentGroupId: '1', slug: 't/late', publishDate: '2026-11-01T02:00:00Z', state: 'PUBLISHED' },
+    { id: 3, contentGroupId: '1', slug: 't/mid', publishDate: '2026-10-15T12:00:00Z', state: 'PUBLISHED' },
+  ] });
+  tz.close();
+  writeFileSync(join(dir, 'l.html'), '{{ contents|map(attribute="id")|join(",") }}');
+
+  test('render --timezone', () => {
+    const cli = fileURLToPath(new URL('../src/cli/index.ts', import.meta.url));
+    const r = spawnSync(process.execPath, [cli, 'render', 'l.html', '--db', db, '--timezone', 'America/New_York', '--blog', 'default', '--blog-path', 'archive/2026/10/page/2'], { cwd: dir, encoding: 'utf8' });
+    assert.equal(r.stderr, '');
+    assert.equal(r.stdout, '3');
+  });
+  test('serve with a time zone', async () => {
+    const dev = createDevServer({ root: dir, reload: false, routes: { '/t': { template: 'l.html', blog: 'default' } }, env: { providers: { blog: new SqliteBlog(db, { readOnly: true }) }, timeZone: 'America/New_York' } });
+    await new Promise<void>((done) => dev.server.listen(0, '127.0.0.1', () => done()));
+    const base = `http://127.0.0.1:${(dev.server.address() as { port: number }).port}`;
+    try {
+      assert.equal(await (await fetch(`${base}/t/archive/2026/10/page/2`)).text(), '3');
+      assert.equal((await fetch(`${base}/t/archive/2026/13`)).status, 404);
+    } finally { await dev.close(); }
+  });
+});

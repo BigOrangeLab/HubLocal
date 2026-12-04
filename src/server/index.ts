@@ -404,7 +404,7 @@ export function createDevServer(opts: DevServerOptions): DevServer {
         else {
           try {
             const base = opts.site ? opts.site() : opts.env?.site ?? {};
-            const page = resolveBlogPage(new BlogIndex(provider, { scheme: base.scheme ?? 'https', domain: base.domain ?? 'localhost' }), cfg);
+            const page = resolveBlogPage(new BlogIndex(provider, { scheme: base.scheme ?? 'https', domain: base.domain ?? 'localhost', timeZone: opts.env?.timeZone }), cfg);
             render(res, page.post ? hit.r.postTemplate ?? hit.r.template! : hit.r.template!, url, hit.r.context, undefined, undefined, cfg);
             return;
           } catch (e) { dynProblem = `This is under the blog at ${hit.k || '/'}, but ${(e as Error).message}. HubSpot shows its 404 page here.`; }

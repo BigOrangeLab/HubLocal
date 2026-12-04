@@ -225,15 +225,15 @@ async function main(argv: string[]): Promise<void> {
       if (!hubdb) fail(`${what} needs a database: pass --db, or create hublocal.sqlite`);
       try { resolveDynamicPage(hubdb, site.dynamicPage); } catch (e) { fail(`${what}: ${(e as Error).message} (HubSpot would show its 404 page)`); }
     }
+    const timeZone = values.timezone ?? site.timeZone;
+    if (timeZone) { try { new Intl.DateTimeFormat('en-US', { timeZone }); } catch { fail(`${values.timezone ? '--timezone' : `timeZone in ${values.site}`} ${timeZone} isn't a time zone; use an IANA id such as America/New_York`); } }
     if (values['blog-path'] !== undefined && values.blog === undefined) fail('--blog-path needs --blog (a blog id, or "default")');
     if (values.blog !== undefined && (found || table !== undefined)) fail(`--blog renders a blog page, so it can't go with ${found ? '--page' : '--hubdb-table'}`);
     if (values.blog !== undefined) {
       site.blogPage = { blog: values.blog, path: values['blog-path'] ?? '' };
       if (!blog) fail('--blog needs a database: pass --db, or create hublocal.sqlite');
-      try { resolveBlogPage(new BlogIndex(blog, { scheme: 'https', domain: 'localhost' }), site.blogPage); } catch (e) { fail(`--blog ${values.blog}${values['blog-path'] ? ` --blog-path ${values['blog-path']}` : ''}: ${(e as Error).message} (HubSpot would show its 404 page)`); }
+      try { resolveBlogPage(new BlogIndex(blog, { scheme: 'https', domain: 'localhost', timeZone }), site.blogPage); } catch (e) { fail(`--blog ${values.blog}${values['blog-path'] ? ` --blog-path ${values['blog-path']}` : ''}: ${(e as Error).message} (HubSpot would show its 404 page)`); }
     }
-    const timeZone = values.timezone ?? site.timeZone;
-    if (timeZone) { try { new Intl.DateTimeFormat('en-US', { timeZone }); } catch { fail(`${values.timezone ? '--timezone' : `timeZone in ${values.site}`} ${timeZone} isn't a time zone; use an IANA id such as America/New_York`); } }
     let themeSettings: Record<string, unknown> | undefined = site.themeSettings;
     if (values['theme-settings']) {
       try { themeSettings = JSON.parse(readFileSync(values['theme-settings'], 'utf8')); } catch (e) { fail(`--theme-settings ${values['theme-settings']}: ${(e as Error).message}`); }

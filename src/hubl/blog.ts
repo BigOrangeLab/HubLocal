@@ -278,6 +278,7 @@ export function resolveBlogPage(index: BlogIndex, cfg: BlogPageConfig): BlogPage
     const date = [second];
     for (const x of rest) { if (date.length < 3 && /^\d{1,2}$/.test(x)) date.push(x); else break; }
     const tail = parts.slice(1 + date.length);
+    if ((date[1] && (Number(date[1]) < 1 || Number(date[1]) > 12)) || (date[2] && (Number(date[2]) < 1 || Number(date[2]) > 31))) throw new Error(`"${parts.join('/')}" isn't a date`);
     const match = (p: BlogObject) => {
       const t = ms(p.data.publishDate);
       if (t === null) return false;
@@ -370,13 +371,13 @@ function registerGlobals(env: Environment, opts: BlogOptions, indexFor: (ctx: Re
   };
   const slugsArg = (v: unknown): string[] => (Array.isArray(v) ? v.map(toStr) : toStr(v ?? '').split(',')).map((x) => x.trim()).filter(Boolean);
 
-  const posts = (fn: string, pick: (index: BlogIndex, blog: BlogObject, list: BlogObject[], args: unknown[], ctx: RenderContext) => BlogObject[] | null, limitAt: number) =>
+  const posts = (fn: string, pick: (index: BlogIndex, blog: BlogObject, list: BlogObject[], args: unknown[], ctx: RenderContext, kwargs: Record<string, unknown>) => BlogObject[] | null, limitAt: number) =>
     function (this: RenderContext, ...raw: unknown[]) {
       const { args, kwargs } = splitKwargs(raw);
       const a = (i: number, k: string) => (kwargs[k] !== undefined ? kwargs[k] : args[i]);
       const found = blogArg(this, fn, a(0, 'selected_blog'));
       if (!found) return [];
-      const list = pick(found.index, found.blog, found.index.postsOf(found.blog), [a(1, ''), a(2, ''), a(3, 'logical_operator')], this);
+      const list = pick(found.index, found.blog, found.index.postsOf(found.blog), [a(1, ''), a(2, ''), a(3, 'logical_operator')], this, kwargs);
       if (!list) return [];
       return list.slice(0, limitArg(this, fn, a(limitAt, 'limit'), 5)).map((p) => found.index.postView(p));
     };
@@ -396,7 +397,8 @@ function registerGlobals(env: Environment, opts: BlogOptions, indexFor: (ctx: Re
   env.addGlobal('blog_recent_topic_posts', tagPosts('blog_recent_topic_posts'));
   env.addGlobal('blog_recent_author_posts', posts('blog_recent_author_posts', (index, _b, list, [slug]) =>
     list.filter((p) => slugOf(index.author(p)) === toStr(slug)), 2));
-  env.addGlobal('blog_popular_posts', posts('blog_popular_posts', (index, _b, list, [, slugs, timeFrame], ctx) => {
+  env.addGlobal('blog_popular_posts', posts('blog_popular_posts', (index, _b, list, [, slugs, positional], ctx, kwargs) => {
+    const timeFrame = kwargs.time_frame ?? positional;
     // Locally there are no page views: a post's "views" field ranks it, then newest first.
     if (timeFrame !== undefined && timeFrame !== null) ctx.warn(`blog_popular_posts: HubLocal has no page views by date, so the time frame "${toStr(timeFrame)}" is ignored; posts are ranked by their "views" field`);
     const want = slugsArg(slugs);
