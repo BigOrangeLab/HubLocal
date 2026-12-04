@@ -117,11 +117,14 @@ Methods on lists and dicts (`append`, `pop`, `update`, ...) aren't listed; see
 | `blog_page_link` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
 | `blog_popular_posts` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
 | `blog_post_archive_url` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_post_by_id` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
 | `blog_recent_author_posts` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
 | `blog_recent_posts` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
 | `blog_recent_tag_posts` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_recent_topic_posts` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
 | `blog_tag_url` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
 | `blog_tags` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_topics` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
 | `blog_total_post_count` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
 | `color_contrast` | yes |
 | `color_variant` | yes |

@@ -39,15 +39,27 @@ describe('blog functions', () => {
     assert.equal(out('{{ blog_recent_posts(100, 1)|map(attribute="id")|join }}'), '402');
   });
   test('post fields', () => {
-    const t = '{% set p = blog_by_id(400) %}{{ p.absolute_url }}|{{ p.post_summary }}|{{ p.blog_post_author.display_name }}|{{ p.topic_list|map(attribute="slug")|join(",") }}|{{ p.parent_blog.name }}|{{ p.use_featured_image }}|{{ p.publish_date|datetimeformat("%Y-%m-%d") }}';
+    const t = '{% set p = blog_post_by_id(400) %}{{ p.absolute_url }}|{{ p.post_summary }}|{{ p.blog_post_author.display_name }}|{{ p.topic_list|map(attribute="slug")|join(",") }}|{{ p.parent_blog.name }}|{{ p.use_featured_image }}|{{ p.publish_date|datetimeformat("%Y-%m-%d") }}';
     assert.equal(out(t), 'https://www.example.com/notes/analytical-engine|<p>It weaves algebraic patterns.</p>|Ada Lovelace|engines|Field Notes|true|2026-09-01');
-    assert.equal(out('{{ blog_by_id(401).post_list_content }}'), '<p>Why compilers.</p>');
+    assert.equal(out('{{ blog_post_by_id(401.0).post_list_content }}'), '<p>Why compilers.</p>');
   });
   test('tag and author posts, popular posts', () => {
     assert.equal(out('{{ blog_recent_tag_posts("default", "compilers", 5)|map(attribute="id")|join(",") }}'), '402,401');
     assert.equal(out('{{ blog_recent_tag_posts("default", ["engines", "compilers"], 5)|length }}'), '3');
     assert.equal(out('{{ blog_recent_author_posts("default", "ada-lovelace", 5)|map(attribute="id")|join(",") }}'), '402,400');
     assert.equal(out('{{ blog_popular_posts("default", 3)|map(attribute="id")|join(",") }}'), '401,400,402');
+    assert.match(warnings('{{ blog_popular_posts("default", 3, none, "30") }}')[0], /time frame "30" is ignored/);
+  });
+  test('tag posts with AND, and the old names', () => {
+    assert.equal(out('{{ blog_recent_tag_posts("default", ["engines", "compilers"], 5, "AND")|map(attribute="id")|join(",") }}'), '402');
+    assert.equal(out('{{ blog_recent_tag_posts("default", "engines,compilers", 5, logical_operator="and")|length }}'), '1');
+    assert.match(warnings('{{ blog_recent_tag_posts("default", "engines", 5, "XOR") }}')[0], /"AND" or "OR"/);
+    assert.equal(out('{{ blog_recent_topic_posts("default", "engines", 5)|length }}|{{ blog_topics("default")|length }}'), '2|2');
+  });
+  test('blog_by_id gives the blog; ids may be Doubles; a negative limit gives nothing', () => {
+    assert.equal(out('{{ blog_by_id(100).name }}|{{ blog_total_post_count(100.0) }}'), 'Field Notes|3');
+    assert.equal(out('{{ blog_recent_posts("default", -1)|length }}'), '0');
+    assert.match(warnings('{{ blog_recent_posts("default", -1) }}')[0], /negative/);
   });
   test('tags (most used first, only used ones), authors, count', () => {
     assert.equal(out('{{ blog_tags("default")|map(attribute="slug")|join(",") }}'), 'compilers,engines');
@@ -63,7 +75,7 @@ describe('blog functions', () => {
   test('unknown blog or post warns and gives nothing', () => {
     assert.equal(out('{{ blog_recent_posts(999, 5)|length }}'), '0');
     assert.match(warnings('{{ blog_recent_posts(999, 5) }}')[0], /no blog with id "999"/);
-    assert.match(warnings('{{ blog_by_id(403) }}')[0], /no published post has the id "403"/);
+    assert.match(warnings('{{ blog_post_by_id(403) }}')[0], /no published post has the id "403"/);
   });
   test('without a blog provider, functions warn', () => {
     const env = createHublEnvironment({ loader: new MemoryLoader({ 't.html': '{{ blog_recent_posts("default", 3)|length }}' }) });
@@ -84,19 +96,21 @@ describe('blog pages', () => {
     assert.equal(out('{{ topic }}|{{ tag.name }}|{{ contents|map(attribute="id")|join(",") }}', { path: 'tag/engines' }), 'engines|Engines|402,400');
     assert.equal(out('{{ blog_author.display_name }}|{{ contents|map(attribute="id")|join(",") }}', { path: 'author/grace-hopper' }), 'Grace Hopper|401');
     assert.equal(out('{{ contents|map(attribute="id")|join(",") }}', { path: 'archive/2026/10' }), '401');
+    assert.equal(out('{{ contents|map(attribute="id")|join(",") }}|{{ last_page_num }}', { path: 'archive/2026/page/2' }), '400|1');
+    assert.equal(out('{{ contents|map(attribute="id")|join(",") }}', { path: 'archive/2026/9/page/1' }), '400');
     assert.equal(out('{{ simple_list_page }}|{{ contents|length }}|{{ next_page_num }}', { path: 'all' }), 'true|3|');
   });
   test('post page: content is the post, with neighbours', () => {
     const t = '{{ is_listing_view }}|{{ content.name }}|{{ content.id }}|{{ content.previous_post_slug }}|{{ content.next_post_slug }}|{{ page_meta.html_title }}|{{ request.path }}';
     assert.equal(out(t, { path: 'a-0' }), 'false|A-0 and After|401|notes/analytical-engine|notes/note-g|A-0 and After|/notes/a-0');
-    assert.equal(out('{{ content.name }}', { path: 'notes/a-0' }), 'A-0 and After');
     assert.match(out('{{ builtin_body_classes }}', { path: 'a-0' }), /hs-blog-page/);
   });
   test('a path that names nothing warns once, as HubSpot 404s', () => {
     const w = warnings('{{ content.name }}{{ contents|length }}', { path: 'nope' });
     assert.equal(w.length, 1);
     assert.match(w[0], /no published post .* "nope".*404/);
-    assert.match(warnings('{{ contents }}', { path: 'page/9' })[0], /past the last page/);
+    assert.match(warnings('{{ current_page_num }}', { path: 'page/9' })[0], /past the last page \(2\).*404/);
+    assert.match(warnings('{{ content.name }}', { path: 'notes/a-0' })[0], /no published post/);
     assert.match(warnings('{{ contents }}', { path: 'draft' })[0], /no published post/);
   });
   test('site config checks blogPage', () => {
@@ -135,6 +149,7 @@ describe('serve: routes with blog', async () => {
     const r = await fetch(`${base}/notes/nope`);
     assert.equal(r.status, 404);
     assert.match(await r.text(), /no published post/);
+    assert.equal((await fetch(`${base}/notes/page/9`)).status, 404);
   });
   test('checkRoutes checks blog routes', () => {
     assert.throws(() => checkRoutes({ '/b': { template: 't.html', postTemplate: 'p.html' } }), /needs "blog"/);

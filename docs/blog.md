@@ -47,13 +47,14 @@ posts are kept in the database but never rendered.
 | Function | Returns |
 |---|---|
 | `blog_recent_posts(blog, limit)` | The newest posts (default 5, at most 200). |
-| `blog_recent_tag_posts(blog, tag_slugs, limit)` | The newest posts with any of these tags (a slug, a list of slugs, or slugs separated by commas). |
+| `blog_recent_tag_posts(blog, tag_slugs, limit, logical_operator)` | The newest posts with any of these tags (a slug, a list of slugs, or slugs separated by commas), or with all of them when `logical_operator` is `"AND"`. `blog_recent_topic_posts` is the old name. |
 | `blog_recent_author_posts(blog, author_slug, limit)` | The author's newest posts. |
-| `blog_popular_posts(blog, limit, tag_slugs)` | Posts by their `views` field, highest first, then newest. HubSpot uses page views, which a local copy doesn't have: set `views` in the snapshot to choose the order. |
-| `blog_tags(blog, limit)` | The tags the blog's posts use, most used first. |
+| `blog_popular_posts(blog, limit, tag_slugs, time_frame)` | Posts by their `views` field, highest first, then newest. HubSpot uses page views, which a local copy doesn't have: set `views` in the snapshot to choose the order. A `time_frame` is ignored, with a warning. |
+| `blog_tags(blog, limit)` | The tags the blog's posts use, most used first. `blog_topics` is the old name. |
 | `blog_authors(blog, limit)` | The authors with posts in the blog, by name. |
 | `blog_total_post_count(blog)` | How many published posts the blog has. |
-| `blog_by_id(id)` | One post, or nothing with a warning. |
+| `blog_by_id(id)` | The blog (the fields `parent_blog` has, below). |
+| `blog_post_by_id(id)` | One published post, or nothing with a warning. |
 | `blog_all_posts_url(blog)` | `<blog URL>/all` |
 | `blog_tag_url(blog, slug)` | `<blog URL>/tag/<slug>` |
 | `blog_author_url(blog, slug)` | `<blog URL>/author/<slug>` |
@@ -94,12 +95,12 @@ hublocal render templates/blog-post.html --blog default --blog-path analytical-e
 | `page/2` | The listing, page 2 |
 | `tag/<slug>`, `tag/<slug>/page/2` | A tag's listing |
 | `author/<slug>`, `author/<slug>/page/2` | An author's listing |
-| `archive/2026`, `archive/2026/09`, `archive/2026/09/01` | Posts from that year, month or day (UTC) |
+| `archive/2026`, `archive/2026/09`, `archive/2026/09/01` (each can take `/page/2`) | Posts from that year, month or day, in the portal's time zone (`--timezone`) |
 | `all` | Every post, on one page |
-| anything else | The post with that slug (with or without the blog's slug in front) |
+| anything else | The post whose slug, after the blog's slug, is this (`analytical-engine` for `notes/analytical-engine`) |
 
-A path that names nothing is an error for `render` and a 404 in `serve`, as
-HubSpot shows its 404 page.
+A path that names nothing, or a page past the last one, is an error for
+`render` and a 404 in `serve`, as HubSpot shows its 404 page.
 
 Listing pages set:
 
@@ -139,6 +140,11 @@ A route with `blog` serves the listing at its own path and every page under it:
 `/notes/analytical-engine` renders `postTemplate` (or `template` without one,
 for older themes that use one template with `is_listing_view`).
 
+Put the route at the blog's own path (`/notes` for a blog whose slug is
+`notes`): the URLs the blog builds (`absolute_url`, `blog_tag_url`, ...) use
+the blog's slug, not the route. A route's posts come before theme templates of
+the same name, as one URL can't be both on HubSpot.
+
 ## From a library
 
 ```ts
@@ -158,4 +164,6 @@ const env = createHublEnvironment({
   (they render placeholders).
 - `publish_date_localized`, multi-language blog groups, and listing pages
   limited by membership or password.
+- HubSpot's blog body classes (`hs-blog-post`, `hs-blog-id-N`, ...):
+  `builtin_body_classes` gives `hs-blog-page`.
 - How each value prints on HubSpot (see the note at the top).

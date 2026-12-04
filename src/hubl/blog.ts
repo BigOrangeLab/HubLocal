@@ -4,11 +4,12 @@
 //
 // Functions:
 //   blog_recent_posts(blog, limit)                 newest published posts
-//   blog_recent_tag_posts(blog, tag_slugs, limit)   ... with any of these tags
+//   blog_recent_tag_posts(blog, tag_slugs, limit, "AND"|"OR")   ... with any (or all) of these tags
 //   blog_recent_author_posts(blog, author_slug, limit)
 //   blog_popular_posts(blog, limit, tag_slugs)     by the posts' "views" field, else newest
 //   blog_tags(blog, limit)  blog_authors(blog, limit)  blog_total_post_count(blog)
-//   blog_by_id(post_id)
+//   blog_by_id(blog_id)  blog_post_by_id(post_id)
+//   blog_topics and blog_recent_topic_posts: the old names of blog_tags and blog_recent_tag_posts
 //   blog_all_posts_url(blog)  blog_tag_url(blog, slug)  blog_author_url(blog, slug)
 //   blog_post_archive_url(blog, year, month, day)  blog_page_link(page)
 // `blog` is a blog id or "default" (the blog with the lowest id).
@@ -54,7 +55,7 @@ export interface BlogPage {
   base: string;
 }
 
-interface Urls { scheme: string; domain: string }
+interface Urls { scheme: string; domain: string; /** The portal's time zone, for archive dates. */ timeZone?: string }
 
 const LIMIT_MAX = 200;
 const PAGE_SIZE = 10;
@@ -67,6 +68,8 @@ const ms = (v: unknown): number | null => {
   return null;
 };
 const slugOf = (o: BlogObject | null) => s(o?.data.slug);
+/** An id argument as text: 100.0 (a Double) is "100". */
+const idText = (v: unknown) => (isNum(v) && Number.isInteger(Number(v)) ? String(Number(v)) : toStr(v).trim());
 
 /** Everything a render needs, worked out once. */
 export class BlogIndex {
@@ -89,7 +92,7 @@ export class BlogIndex {
   /** A blog by id, or the default (lowest id) for "default" or nothing. */
   blog(ref: unknown): BlogObject | null {
     if (ref === undefined || ref === null || s(ref) === '' || s(ref).toLowerCase() === 'default') return this.blogs[0] ?? null;
-    return this.blogs.find((b) => b.id === toStr(ref)) ?? null;
+    return this.blogs.find((b) => b.id === idText(ref)) ?? null;
   }
 
   postsOf(blog: BlogObject): BlogObject[] {
@@ -220,11 +223,22 @@ function isPublished(p: BlogObject, now: number): boolean {
   return t === null || t <= now;
 }
 
+/** Year, month and day of a time in a zone (UTC by default). */
+function ymd(t: number, tz = 'UTC'): number[] {
+  let parts: Intl.DateTimeFormatPart[];
+  try { parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(t); } catch { return ymd(t); }
+  const get = (k: string) => Number(parts.find((p) => p.type === k)?.value);
+  return [get('year'), get('month'), get('day')];
+}
+
 /** A post's summary: what comes before <!--more-->, else the whole body. */
 export function summaryOf(body: string): string {
   const m = /<!--\s*more\s*-->/i.exec(body);
   return m ? body.slice(0, m.index) : body;
 }
+
+/** Posts per listing page: the blog's postsPerListingPage, else 10. */
+export const pageSizeOf = (b: BlogObject) => Number(b.data.postsPerListingPage) || PAGE_SIZE;
 
 /** Find what a blog URL path names. Throws with a message when it names nothing (HubSpot shows its 404 page then). */
 export function resolveBlogPage(index: BlogIndex, cfg: BlogPageConfig): BlogPage {
@@ -240,6 +254,9 @@ export function resolveBlogPage(index: BlogIndex, cfg: BlogPageConfig): BlogPage
       if (rest.length !== 2 || rest[0] !== 'page' || !/^[1-9]\d*$/.test(rest[1])) throw new Error(`"${parts.join('/')}" isn't a blog page; listings take "page/N" after them`);
       n = Number(rest[1]);
     }
+    // Past the last page is a 404 on HubSpot; page 1 of an empty listing still shows.
+    const last = Math.max(1, Math.ceil(listed.length / pageSizeOf(blog)));
+    if (n > last) throw new Error(`"${parts.join('/')}" is past the last page (${last})`);
     return { blog, post: null, tag: null, author: null, listed, page: n, all: false, base, ...extra };
   };
   const [head, second, ...rest] = parts;
@@ -257,19 +274,20 @@ export function resolveBlogPage(index: BlogIndex, cfg: BlogPageConfig): BlogPage
     return page(rest, `author/${second}`, posts.filter((p) => index.author(p) === author), { author });
   }
   if (head === 'archive' && second && /^\d{4}$/.test(second)) {
-    const date = [second, ...rest.filter((x) => /^\d{1,2}$/.test(x)).slice(0, 2)];
+    // The month and day come straight after the year; "page/N" may follow.
+    const date = [second];
+    for (const x of rest) { if (date.length < 3 && /^\d{1,2}$/.test(x)) date.push(x); else break; }
     const tail = parts.slice(1 + date.length);
     const match = (p: BlogObject) => {
       const t = ms(p.data.publishDate);
       if (t === null) return false;
-      const d = new Date(t);
-      const got = [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()];
+      const got = ymd(t, index.urls.timeZone);
       return date.every((x, i) => Number(x) === got[i]);
     };
     return page(tail, `archive/${date.join('/')}`, posts.filter(match));
   }
   const want = parts.join('/');
-  const post = posts.find((p) => index.relativeSlug(p, blog) === want || slugOf(p) === want);
+  const post = posts.find((p) => index.relativeSlug(p, blog) === want);
   if (!post) throw new Error(`no published post in blog "${s(blog.data.name)}" has the slug "${want}"`);
   return { blog, post, tag: null, author: null, listed: [], page: 1, all: false, base: '' };
 }
@@ -345,7 +363,8 @@ function registerGlobals(env: Environment, opts: BlogOptions, indexFor: (ctx: Re
   const limitArg = (ctx: RenderContext, fn: string, v: unknown, def: number): number => {
     if (v === undefined || v === null) return def;
     const n = Number(toStr(v));
-    if (!Number.isFinite(n) || n < 0) { ctx.warn(`${fn}: the limit "${toStr(v)}" isn't a number; using ${def}`); return def; }
+    if (!Number.isFinite(n)) { ctx.warn(`${fn}: the limit "${toStr(v)}" isn't a number; using ${def}`); return def; }
+    if (n < 0) { ctx.warn(`${fn}: the limit ${toStr(v)} is negative, so nothing is returned`); return 0; }
     if (n > LIMIT_MAX) { ctx.warn(`${fn}: HubSpot returns at most ${LIMIT_MAX} posts`); return LIMIT_MAX; }
     return Math.trunc(n);
   };
@@ -357,34 +376,45 @@ function registerGlobals(env: Environment, opts: BlogOptions, indexFor: (ctx: Re
       const a = (i: number, k: string) => (kwargs[k] !== undefined ? kwargs[k] : args[i]);
       const found = blogArg(this, fn, a(0, 'selected_blog'));
       if (!found) return [];
-      const list = pick(found.index, found.blog, found.index.postsOf(found.blog), [a(1, ''), a(2, ''), a(3, '')], this);
+      const list = pick(found.index, found.blog, found.index.postsOf(found.blog), [a(1, ''), a(2, ''), a(3, 'logical_operator')], this);
       if (!list) return [];
       return list.slice(0, limitArg(this, fn, a(limitAt, 'limit'), 5)).map((p) => found.index.postView(p));
     };
 
   env.addGlobal('blog_recent_posts', posts('blog_recent_posts', (_i, _b, list) => list, 1));
-  env.addGlobal('blog_recent_tag_posts', posts('blog_recent_tag_posts', (index, _b, list, [slugs]) => {
+  const tagPosts = (fn: string) => posts(fn, (index, _b, list, [slugs, , op], ctx) => {
     const want = slugsArg(slugs);
-    return list.filter((p) => index.tagsOf(p).some((t) => want.includes(slugOf(t))));
-  }, 2));
+    // "AND": posts with every tag; "OR" (the default): any of them.
+    const mode = op === undefined || op === null ? 'OR' : toStr(op).trim().toUpperCase();
+    if (mode !== 'AND' && mode !== 'OR') ctx.warn(`${fn}: the logical operator should be "AND" or "OR", not "${toStr(op)}"; using "OR"`);
+    return list.filter((p) => {
+      const have = index.tagsOf(p).map(slugOf);
+      return mode === 'AND' ? want.every((w) => have.includes(w)) : want.some((w) => have.includes(w));
+    });
+  }, 2);
+  env.addGlobal('blog_recent_tag_posts', tagPosts('blog_recent_tag_posts'));
+  env.addGlobal('blog_recent_topic_posts', tagPosts('blog_recent_topic_posts'));
   env.addGlobal('blog_recent_author_posts', posts('blog_recent_author_posts', (index, _b, list, [slug]) =>
     list.filter((p) => slugOf(index.author(p)) === toStr(slug)), 2));
-  env.addGlobal('blog_popular_posts', posts('blog_popular_posts', (index, _b, list, [, slugs]) => {
+  env.addGlobal('blog_popular_posts', posts('blog_popular_posts', (index, _b, list, [, slugs, timeFrame], ctx) => {
     // Locally there are no page views: a post's "views" field ranks it, then newest first.
+    if (timeFrame !== undefined && timeFrame !== null) ctx.warn(`blog_popular_posts: HubLocal has no page views by date, so the time frame "${toStr(timeFrame)}" is ignored; posts are ranked by their "views" field`);
     const want = slugsArg(slugs);
     const tagged = want.length ? list.filter((p) => index.tagsOf(p).some((t) => want.includes(slugOf(t)))) : list;
     return tagged.map((p, i) => ({ p, i, v: Number(p.data.views) || 0 })).sort((x, y) => y.v - x.v || x.i - y.i).map((x) => x.p);
   }, 1));
 
-  env.addGlobal('blog_tags', function (this: RenderContext, ref?: unknown, limit?: unknown) {
-    const found = blogArg(this, 'blog_tags', ref);
+  const tagsFn = (fn: string) => function (this: RenderContext, ref?: unknown, limit?: unknown) {
+    const found = blogArg(this, fn, ref);
     if (!found) return [];
     // The tags the blog's posts use, most used first.
     const counts = new Map<BlogObject, number>();
     for (const p of found.index.postsOf(found.blog)) for (const t of found.index.tagsOf(p)) counts.set(t, (counts.get(t) ?? 0) + 1);
     return [...counts].sort((x, y) => y[1] - x[1] || s(x[0].data.name).localeCompare(s(y[0].data.name)))
-      .slice(0, limitArg(this, 'blog_tags', limit, 250)).map(([t]) => found.index.tagView(t));
-  });
+      .slice(0, limitArg(this, fn, limit, 250)).map(([t]) => found.index.tagView(t));
+  };
+  env.addGlobal('blog_tags', tagsFn('blog_tags'));
+  env.addGlobal('blog_topics', tagsFn('blog_topics'));
   env.addGlobal('blog_authors', function (this: RenderContext, ref?: unknown, limit?: unknown) {
     const found = blogArg(this, 'blog_authors', ref);
     if (!found) return [];
@@ -398,10 +428,14 @@ function registerGlobals(env: Environment, opts: BlogOptions, indexFor: (ctx: Re
     return found ? found.index.postsOf(found.blog).length : 0;
   });
   env.addGlobal('blog_by_id', function (this: RenderContext, id?: unknown) {
+    const found = blogArg(this, 'blog_by_id', id);
+    return found ? found.index.groupView(found.blog) : null;
+  });
+  env.addGlobal('blog_post_by_id', function (this: RenderContext, id?: unknown) {
     const index = indexFor(this);
-    if (!index) { this.warn('blog_by_id: no blog data source configured'); return null; }
-    const p = index.posts.find((x) => x.id === toStr(id));
-    if (!p) { this.warn(`blog_by_id: no published post has the id "${toStr(id)}"`); return null; }
+    if (!index) { this.warn('blog_post_by_id: no blog data source configured'); return null; }
+    const p = index.posts.find((x) => x.id === idText(id));
+    if (!p) { this.warn(`blog_post_by_id: no published post has the id "${toStr(id)}"`); return null; }
     return index.postView(p);
   });
 
@@ -436,7 +470,7 @@ function registerGlobals(env: Environment, opts: BlogOptions, indexFor: (ctx: Re
   // Blog page variables. contents is the listing's page of posts, with
   // total_count and total_page_count; it's empty on a post page.
   const listing = (ctx: RenderContext) => { const p = pageFor(ctx); return p && !p.post ? p : null; };
-  const pageSize = (p: BlogPage) => (p.all ? Math.max(p.listed.length, 1) : Number(p.blog.data.postsPerListingPage) || PAGE_SIZE);
+  const pageSize = (p: BlogPage) => (p.all ? Math.max(p.listed.length, 1) : pageSizeOf(p.blog));
   const lastPage = (p: BlogPage) => Math.max(1, Math.ceil(p.listed.length / pageSize(p)));
   env.addLazyGlobal('contents', (ctx) => {
     const p = listing(ctx);
@@ -444,7 +478,6 @@ function registerGlobals(env: Environment, opts: BlogOptions, indexFor: (ctx: Re
     if (!p || !index) return withListAttrs([], { total_count: 0, total_page_count: 0 });
     const size = pageSize(p);
     const list = p.listed.slice((p.page - 1) * size, p.page * size).map((x) => index.postView(x));
-    if (p.page > lastPage(p)) ctx.warn(`blog page: page ${p.page} is past the last page (${lastPage(p)}); HubSpot shows its 404 page here`);
     return withListAttrs(list, { total_count: p.listed.length, total_page_count: lastPage(p) });
   });
   env.addLazyGlobal('contents_topics', (ctx) => {

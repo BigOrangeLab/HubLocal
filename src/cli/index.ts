@@ -505,7 +505,10 @@ async function main(argv: string[]): Promise<void> {
       case 'import': {
         const file = rest[0];
         if (!file) fail('blog import needs a snapshot file');
-        const res = importBlogJson(new SqliteBlog(dbPath), JSON.parse(readFileSync(file, 'utf8')), { replace: values.replace });
+        let data: unknown;
+        try { data = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { fail(`blog import ${file}: ${(e as Error).message}`); }
+        let res;
+        try { res = importBlogJson(new SqliteBlog(dbPath), data, { replace: values.replace }); } catch (e) { fail(`blog import ${file}: ${(e as Error).message}`); }
         process.stdout.write(`Imported ${res.blogs} blogs, ${res.posts} posts, ${res.authors} authors and ${res.tags} tags into ${dbPath}\n`);
         return;
       }
