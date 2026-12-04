@@ -180,6 +180,16 @@ function formatNumber(n: number): string {
  * Objects can define how they print by implementing this method, for values
  * that are Java objects on HubSpot (whose toString isn't the map format).
  */
+/**
+ * Named values on a list, readable as list.name (as a Java list subclass with
+ * getters would be). Set it with withListAttrs.
+ */
+export const LIST_ATTRS: unique symbol = Symbol('hublocal.listAttrs');
+export function withListAttrs<T extends unknown[]>(list: T, attrs: Record<string, unknown>): T {
+  Object.defineProperty(list, LIST_ATTRS, { value: attrs, enumerable: false });
+  return list;
+}
+
 export const TO_STRING: unique symbol = Symbol('hublocal.toString');
 /** The Java class name such an object has, for pprint ("(Name: toString)"). */
 export const JAVA_TYPE: unique symbol = Symbol('hublocal.javaType');

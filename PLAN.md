@@ -66,7 +66,7 @@ The known differences we accept are listed in `oracle/known-differences.json`.
    - Modules: `module.html` with defaults from `fields.json` and the tag's arguments (done, checked on a portal); module CSS/JS and `module_block` (done).
    - `dnd_area`/`dnd_section`/`dnd_row`/`dnd_column`/`dnd_module`, rendered from the template's layout (done, checked on a portal).
    - Partials; `theme` settings from `fields.json` (done, checked on a portal).
-   - Dev server with file watching, live reload and an error overlay (done: `hublocal serve`, with HubDB dynamic pages; blog routes still to do).
+   - Dev server with file watching, live reload and an error overlay (done: `hublocal serve`, with HubDB dynamic pages and blog routes).
 4. **HubDB.** Largely done.
    - SQLite store and the query language, including SELECT/MULTISELECT, foreign IDs and geo_distance.
    - `hubdb_table_rows`, `hubdb_table_row`, `hubdb_table`, `hubdb_table_column`.
@@ -74,7 +74,8 @@ The known differences we accept are listed in `oracle/known-differences.json`.
    - Dynamic pages and child-table pages: done (`dynamic_page_hubdb_row`, `dynamic_page_hubdb_table_id`, `dynamic_page_route_level`; `render --hubdb-table`, `hubdbTable` routes). Still to check on a published page (`oracle/hubspot/dynamic-check.ts`, draft for #36).
 5. **Other providers.**
    - CRM: `crm_object(s)`, `crm_associations`, `crm_property_definition(s)`, stored as a generic SQLite object store, with `crm pull`/`crm import` (done, checked on a portal).
-   - Blog posts (#34), forms (stub embed). Per-route `request` and `contact` come from `--site` (done).
+   - Blogs: `blog_*` functions and listing/post pages from a SQLite store, with `blog pull`/`blog import` (#34, draft in #66; not yet checked on a portal, which needs a blog).
+   - Forms (stub embed). Per-route `request` and `contact` come from `--site` (done).
    - A recorder for each.
 6. **Email templates and polish.**
    - Email templates: `pageType: "email"` gives the email variables, recipient tokens and wrappers (#41, checked on a portal).

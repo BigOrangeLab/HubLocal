@@ -1,0 +1,15 @@
+{# A blog post template. Render with:
+   hublocal render templates/blog-post.html --blog default --blog-path note-g #}
+<article>
+  <h1>{{ content.name }}</h1>
+  <p>By <a href="{{ content.blog_post_author.url }}">{{ content.blog_post_author.display_name }}</a></p>
+  {{ content.post_body }}
+  {% if content.previous_post_slug %}<a href="/{{ content.previous_post_slug }}">Previous: {{ content.previous_post_name }}</a>{% endif %}
+  {% if content.next_post_slug %}<a href="/{{ content.next_post_slug }}">Next: {{ content.next_post_name }}</a>{% endif %}
+</article>
+<aside>
+  <h2>Popular</h2>
+  <ul>{% for p in blog_popular_posts('default', 2) %}<li>{{ p.name }}</li>{% endfor %}</ul>
+  <h2>Topics</h2>
+  <ul>{% for t in blog_tags('default') %}<li><a href="{{ blog_tag_url('default', t.slug) }}">{{ t.name }}</a></li>{% endfor %}</ul>
+</aside>
