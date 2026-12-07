@@ -281,10 +281,10 @@ export function registerSite(env: Environment, site: SiteConfig = {}, opts: { lo
 /** Read a site config: an object, with the documented field types. Problems are thrown as messages. */
 export function checkSiteConfig(v: unknown): SiteConfig {
   if (!isObj(v)) throw new Error('should hold a JSON object, such as {"portalId": 123, "domain": "www.example.com"}');
-  const known = ['portalId', 'domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency', 'content', 'request', 'pageMeta', 'variables', 'themeSettings', 'menus', 'siteSettings', 'brandSettings', 'dynamicPage', 'followMeLinks'];
+  const known = ['portalId', 'hublet', 'domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency', 'content', 'request', 'pageMeta', 'variables', 'themeSettings', 'menus', 'siteSettings', 'brandSettings', 'dynamicPage', 'followMeLinks'];
   for (const k of Object.keys(v)) if (!known.includes(k)) throw new Error(`"${k}" isn't a site setting; the settings are ${known.join(', ')}`);
   if (v.portalId !== undefined && !Number.isInteger(v.portalId)) throw new Error('"portalId" should be a whole number');
-  for (const k of ['domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency']) {
+  for (const k of ['hublet', 'domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency']) {
     if (v[k] !== undefined && typeof v[k] !== 'string') throw new Error(`"${k}" should be text`);
   }
   for (const k of ['content', 'request', 'pageMeta', 'variables', 'themeSettings', 'siteSettings', 'brandSettings']) {

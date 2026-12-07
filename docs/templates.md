@@ -367,7 +367,9 @@ a local page when the site config has the portal's `portalId` (and its
 - `width` sets the player's `max-width` (`640` is `640px`; `50%` is kept);
   `full_width="true"` drops it.
 - `conversion_asset={"type": "CTA", "id": "x", "position": "PRE"}` adds
-  `ca=CTA_x_PRE__` to the URL.
+  `ca=CTA_x_PRE__` to the URL (as written; with whitespace in it, `ca=`).
+- In a `{% widget_block video_player %}`, `{% widget_attribute %}` blocks can
+  give the values; on a pulled page, the editor's saved values win.
 - `type`, the name, `no_wrapper` and `export_to_template_context` change
   nothing, and there's no `hs_cos_wrapper`.
 - HubSpot's `data-hsv-embed-id` is a new UUID each time; HubLocal's is a

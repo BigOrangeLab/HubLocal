@@ -7,6 +7,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHublEnvironment, MemoryLoader } from '../src/index.ts';
+import { checkSiteConfig } from '../src/hubl/site.ts';
 
 const make = (site = {}) => createHublEnvironment({ loader: new MemoryLoader({}), site });
 const render = (tpl: string, site = {}) => make(site).fromString(tpl, 'theme/templates/page.html').renderWithDetails({ content: { id: 42 } });
@@ -49,5 +50,26 @@ describe('video_player', () => {
     const out = render(`{% video_player "v" player_id="1" width='6<x"' %}`, { portalId: 1 }).output;
     assert.match(out, /data-hsv-width="6&lt;x&quot;"/);
     assert.match(out, /max-width: 6&lt;x&quot;; margin/);
+  });
+  test('the portal id comes from the site config, not a template variable', () => {
+    assert.equal(src(render('{% set portal_id = "abc" %}{% video_player "v" player_id="1" %}', { portalId: 77 }).output), 'https://play.hubspotvideo.com/v/77/id/1');
+  });
+  test('hublet is a site setting; a value that isn\'t text is ignored by the API', () => {
+    assert.doesNotThrow(() => checkSiteConfig({ portalId: 1, hublet: 'na2' }));
+    assert.throws(() => checkSiteConfig({ hublet: 2 }), /"hublet" should be text/);
+    assert.equal(src(render('{% video_player "v" player_id="1" %}', { portalId: 1, hublet: 2 }).output), 'https://play.hubspotvideo.com/v/1/id/1');
+  });
+  test('a widget_block, with widget_attribute values (video_player_widget_block)', () => {
+    const out = render('{% widget_block video_player "wb" player_id="5" %}{% widget_attribute "autoplay" %}true{% end_widget_attribute %}{% widget_attribute "loop" %}false{% end_widget_attribute %}{% end_widget_block %}', { portalId: 1 }).output;
+    assert.equal(src(out), 'https://play.hubspotvideo.com/v/1/id/5?autoplay=true');
+    assert.match(out, /data-hsv-autoplay="true" data-hsv-loop="false"/);
+  });
+  test('values saved in the page editor win over the tag', () => {
+    const page = { widgets: { embed_player: { body: { player_id: 987654, autoplay: true }, id: 'embed_player', name: 'embed_player', type: 'module' } } };
+    const env = createHublEnvironment({ loader: new MemoryLoader({ 't.html': '{% video_player "embed_player" player_id="1" %}' }), site: { portalId: 1 }, page });
+    assert.equal(src(env.getTemplate('t.html').render({})), 'https://play.hubspotvideo.com/v/1/id/987654?autoplay=true');
+  });
+  test('a conversion_asset with whitespace gives an empty ca (video_player_ca_space)', () => {
+    assert.equal(src(render(`{% video_player "v" player_id="1" conversion_asset='{"type":"CTA","id":"a b"}' %}`, { portalId: 1 }).output), 'https://play.hubspotvideo.com/v/1/id/1?ca=');
   });
 });

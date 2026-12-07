@@ -2850,5 +2850,40 @@
   "name": "mq_braces_quotes_mixed",
   "template": "{% module \"qb2\" path=\"./_fx/hl_mini\" t=x{{ 'y' }}\"z\" %}",
   "context": {}
+ },
+ {
+  "name": "video_player_ca_encode",
+  "template": "{% set v %}{% video_player \"e\" player_id=\"123456789\" conversion_asset='{\"type\":\"CTA\",\"id\":\"a&b c#d?e/f\",\"position\":\"POST\"}' %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_widget_block",
+  "template": "{% set v %}{% widget_block video_player \"wb\" player_id=\"123456789\" %}{% widget_attribute \"autoplay\" %}true{% end_widget_attribute %}{% widget_attribute \"loop\" %}false{% end_widget_attribute %}{% widget_attribute \"width\" %}640{% end_widget_attribute %}{% end_widget_block %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_ca_space",
+  "template": "{% set v %}{% video_player \"e\" player_id=\"123456789\" conversion_asset='{\"type\":\"CTA\",\"id\":\"a b\",\"position\":\"POST\"}' %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_ca_amp",
+  "template": "{% set v %}{% video_player \"e\" player_id=\"123456789\" conversion_asset='{\"type\":\"CTA\",\"id\":\"a&b\",\"position\":\"POST\"}' %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_ca_hash",
+  "template": "{% set v %}{% video_player \"e\" player_id=\"123456789\" conversion_asset='{\"type\":\"CTA\",\"id\":\"a#b\",\"position\":\"POST\"}' %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_ca_slash",
+  "template": "{% set v %}{% video_player \"e\" player_id=\"123456789\" conversion_asset='{\"type\":\"CTA\",\"id\":\"a/b?c\",\"position\":\"POST\"}' %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_ca_unicode",
+  "template": "{% set v %}{% video_player \"e\" player_id=\"123456789\" conversion_asset='{\"type\":\"CTA\",\"id\":\"é\",\"position\":\"POST\"}' %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
  }
 ]

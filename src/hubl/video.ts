@@ -6,7 +6,8 @@
 
 import type { Environment, RenderContext, TagCall } from '../core/environment.ts';
 import { escapeHtml, isTruthy, toStr, isUndefined } from '../core/runtime.ts';
-import { argValue, literalOrText, moduleParams, splitModuleArgs } from './modules.ts';
+import { argValue, literalOrText, moduleParams, splitModuleArgs, type ArgValue } from './modules.ts';
+import { storedArg, storedWidget } from './page.ts';
 import { addAsset, moduleNumber } from './assets.ts';
 import type { SiteConfig } from './site.ts';
 
@@ -22,41 +23,63 @@ function embedId(playerId: string, n: number): string {
   return `${a}-${b.slice(0, 4)}-4${b.slice(5, 8)}-8${c.slice(1, 4)}-${c.slice(4)}${d}`;
 }
 
-function renderVideoPlayer(call: TagCall, host: string): string {
+/** The portal's settings for each environment: the player host and the portal id. */
+const SETTINGS = new WeakMap<Environment, { host: string; portal: string }>();
+
+function renderVideoPlayer(call: TagCall): string {
   const { ctx } = call;
   const { name, params } = splitModuleArgs(call.raw ?? '');
   const tag = `video_player${name ? ` "${name}"` : ''}`;
   const args = moduleParams(ctx, tag, params, call.line);
-  const get = (k: string) => (args.has(k) ? argValue(args.get(k)!, ctx) : undefined);
+  // Values saved in the page editor win over the tag's (see page.ts).
+  const saved = name ? storedWidget(ctx, name) : null;
+  const cache = new Map<string, ArgValue>();
+  const get = (k: string): ArgValue | undefined => {
+    if (saved && Object.hasOwn(saved, k)) return storedArg(saved[k]);
+    if (!args.has(k)) return undefined;
+    if (!cache.has(k)) cache.set(k, argValue(args.get(k)!, ctx));
+    return cache.get(k);
+  };
+  return videoPlayer(ctx, tag, get, call.line);
+}
+
+/**
+ * The embed for a video_player tag, or a widget_block of that type, whose
+ * arguments `get` returns (undefined for one not given).
+ */
+export function videoPlayer(ctx: RenderContext, tag: string, get: (k: string) => ArgValue | undefined, line?: number): string {
+  const { host, portal } = SETTINGS.get(ctx.env) ?? { host: 'play.hubspotvideo.com', portal: '0' };
+  const has = (k: string) => get(k) !== undefined;
   const flag = (k: string) => isTruthy(literalOrText(get(k)!));
 
   // Without a numeric player_id HubSpot renders nothing (video_player_text_id, _empty_id, _none).
   const playerId = get('player_id')?.text.trim() ?? '';
   if (!/^\d+$/.test(playerId)) {
-    ctx.warn(`${tag}: ${args.has('player_id') ? `player_id "${playerId}" isn't a video's numeric id` : 'no player_id'}, so HubSpot renders nothing. Give the id from the video's embed code, quoted (player_id="123456789")`, call.line);
+    ctx.warn(`${tag}: ${has('player_id') ? `player_id "${playerId}" isn't a video's numeric id` : 'no player_id'}, so HubSpot renders nothing. Give the id from the video's embed code, quoted (player_id="123456789")`, line);
     return '';
   }
 
-  const portal = toStr(ctx.resolve('portal_id') ?? 0);
-  if (!Number(portal)) ctx.warn(`${tag}: the player URL needs the portal's id; set portalId in the site config, or the video won't load`, call.line);
+  if (portal === '0') ctx.warn(`${tag}: the player URL needs the portal's id; set portalId in the site config, or the video won't load`, line);
 
   const query: string[] = [];
-  for (const k of FLAGS) if (args.has(k) && flag(k)) query.push(`${k}=true`);
+  for (const k of FLAGS) if (has(k) && flag(k)) query.push(`${k}=true`);
   // conversion_asset {"type": "CTA", "id": "x", "position": "PRE"} becomes ca=CTA_x_PRE__ (video_player_ca_*).
   const ca = get('conversion_asset')?.value;
   if (ca !== null && typeof ca === 'object' && !Array.isArray(ca)) {
     const part = (k: string) => { const v = (ca as Record<string, unknown>)[k]; return v === null || v === undefined ? '' : toStr(v); };
-    query.push(`ca=${part('type')}_${part('id')}_${part('position')}__`);
+    const value = `${part('type')}_${part('id')}_${part('position')}__`;
+    // Other characters go in as written (&, #, ?, /, é: video_player_ca_*), but whitespace empties it (video_player_ca_space).
+    query.push(`ca=${/\s/.test(value) ? '' : value}`);
   }
   const src = `https://${host}/v/${portal}/id/${playerId}${query.length ? `?${query.join('&')}` : ''}`;
 
   const data = [`data-hsv-id="${attr(playerId)}"`];
-  for (const k of ['width', 'height']) if (args.has(k)) data.push(`data-hsv-${k}="${attr(get(k)!.text)}"`);
-  for (const k of [...FLAGS, 'full_width']) if (args.has(k)) data.push(`data-hsv-${k.replace('_', '-')}="${flag(k)}"`);
+  for (const k of ['width', 'height']) if (has(k)) data.push(`data-hsv-${k}="${attr(get(k)!.text)}"`);
+  for (const k of [...FLAGS, 'full_width']) if (has(k)) data.push(`data-hsv-${k.replace('_', '-')}="${flag(k)}"`);
 
   // full_width drops the max-width; a width sets it, in px when it's a bare number (video_player_size).
-  const width = args.has('width') ? get('width')!.text.trim() : '';
-  const maxWidth = args.has('full_width') && flag('full_width') ? '' : `max-width: ${width === '' ? '100%' : /^\d+(\.\d+)?$/.test(width) ? `${width}px` : width}; `;
+  const width = has('width') ? get('width')!.text.trim() : '';
+  const maxWidth = has('full_width') && flag('full_width') ? '' : `max-width: ${width === '' ? '100%' : /^\d+(\.\d+)?$/.test(width) ? `${width}px` : width}; `;
 
   // The page's footer gets HubSpot's loader once, which starts the players.
   const content = ctx.resolve('content') as Record<string, unknown> | undefined;
@@ -77,7 +100,8 @@ function renderVideoPlayer(call: TagCall, host: string): string {
 
 export function registerVideoPlayer(env: Environment, site: SiteConfig = {}): void {
   // na1 portals use play.hubspotvideo.com, others play-<hublet> (video_player_basic, on an na2 portal).
-  const hublet = (site.hublet ?? 'na1').toLowerCase();
-  const host = hublet === 'na1' ? 'play.hubspotvideo.com' : `play-${hublet}.hubspotvideo.com`;
-  env.addTag('video_player', { hasBody: false, rawArgs: true, render: (call) => renderVideoPlayer(call, host) });
+  const hublet = typeof site.hublet === 'string' ? site.hublet.trim().toLowerCase() : 'na1';
+  const host = hublet === 'na1' || hublet === '' ? 'play.hubspotvideo.com' : `play-${hublet}.hubspotvideo.com`;
+  SETTINGS.set(env, { host, portal: String(site.portalId ?? 0) });
+  env.addTag('video_player', { hasBody: false, rawArgs: true, render: renderVideoPlayer });
 }
