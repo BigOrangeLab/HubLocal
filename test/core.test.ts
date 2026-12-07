@@ -179,6 +179,8 @@ describe('macro scope', () => {
     assert.equal(mr("{% set x = 5 %}{% import 'lib.html' %}{{ m() }}{{ d }}"), '[5||D]D');
     assert.equal(mr("{% set d = 'C' %}{% import 'lib.html' %}{{ d }}"), 'D');
     assert.equal(mr("{% import 'lib2.html' with context %}{{ h() }}"), '<D2|>');
+    // Inside a loop, the values last until the loop ends, as a set there would.
+    assert.equal(mr("{% set d = 'C' %}{% for i in [1] %}{% import 'lib.html' %}{{ d }}{% endfor %}{{ d }}"), 'DC');
     const env = new Environment({ loader: new MemoryLoader({
       'vars.css': "body { color: red; }\n{% set brand = '#336699' %}",
       'main.css': "{% import './vars.css' %}\na { color: {{ brand }}; }",

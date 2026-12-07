@@ -203,8 +203,9 @@ Evaluates an expression and throws the result away, for its side effects:
   variables, but what it sets stays its own: its top-level macros and `set`
   variables become attributes of the import, and don't change the importer's.
 - A bare `{% import "./file" %}`, with no `as`, puts the file's macros and
-  top-level `set` variables straight into the current scope, replacing any of
-  the same name, and drops the file's output. Themes use it to share
+  top-level `set` variables straight into the current scope, as `{% set %}`
+  would (inside a `for` loop or macro, until it ends), and drops the file's
+  output. Themes use it to share
   variables between stylesheets. This follows Jinjava's source; see
   [fidelity.md](fidelity.md#macros).
 - A template's annotation, the comment at the very top that holds

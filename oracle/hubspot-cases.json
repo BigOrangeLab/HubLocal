@@ -2457,6 +2457,11 @@
   "context": {}
  },
  {
+  "name": "hs_bare_import",
+  "template": "{% set x = 5 %}{% set d = 'C' %}[{% import './_fx/macro-lib.html' %}]{{ m() }}|{{ d }}|{{ top }}|{{ t() }}|{% for i in [1] %}{% import './_fx/hello.html' %}{% endfor %}{{ d }}",
+  "context": {}
+ },
+ {
   "name": "hs_macro_import_own_vars",
   "template": "{% set d = 'C' %}{% from './_fx/macro-lib.html' import m %}{{ m() }}|{{ d }}",
   "context": {}
