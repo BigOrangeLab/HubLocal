@@ -8,16 +8,22 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const FILES = [
-  'oracle/cases.json',
-  'oracle/jinjava-results.json',
-  'oracle/hubspot-cases.json',
-  'oracle/hubspot-results.json',
-  'oracle/known-differences.json',
-  'oracle/hubspot/known-differences.json',
-];
+/** The repository root, so the tests work from any directory. */
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+
+/** Every JSON file under oracle/ (cases, results, known differences, portal fixtures), except Maven's build output. */
+function oracleJson(dir = join(ROOT, 'oracle')): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const full = join(dir, e.name);
+    if (e.isDirectory()) return e.name === 'target' ? [] : oracleJson(full);
+    return e.name.endsWith('.json') ? [full] : [];
+  });
+}
+const FILES = oracleJson();
 
 /** Each object in the JSON text that repeats a key: the key, and the object's "name" if it has one. */
 function duplicateKeys(src: string): string[] {
@@ -67,8 +73,12 @@ function duplicateKeys(src: string): string[] {
   return found;
 }
 
-for (const f of FILES.filter((x) => existsSync(x))) {
-  test(`${f}: no object repeats a key`, () => {
+test('the oracle files are found', () => {
+  for (const f of ['oracle/cases.json', 'oracle/hubspot-cases.json', 'oracle/hubspot/crm.json']) assert.ok(FILES.includes(join(ROOT, f)), f);
+});
+
+for (const f of FILES) {
+  test(`${relative(ROOT, f)}: no object repeats a key`, () => {
     const src = readFileSync(f, 'utf8');
     JSON.parse(src);
     assert.deepEqual(duplicateKeys(src), []);
@@ -79,7 +89,7 @@ for (const f of ['oracle/cases.json', 'oracle/hubspot-cases.json']) {
   test(`${f}: case names are unique, ignoring case`, () => {
     const seen = new Map<string, string>();
     const clashes: string[] = [];
-    for (const c of JSON.parse(readFileSync(f, 'utf8')) as Array<{ name: string }>) {
+    for (const c of JSON.parse(readFileSync(join(ROOT, f), 'utf8')) as Array<{ name: string }>) {
       const k = c.name.toLowerCase();
       if (seen.has(k)) clashes.push(`${seen.get(k)} / ${c.name}`);
       seen.set(k, c.name);
