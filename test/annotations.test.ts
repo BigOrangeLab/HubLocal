@@ -68,3 +68,9 @@ test('a template loses the whitespace at the end of its file, not inside a tag',
   }) });
   assert.equal(env.getTemplate('theme/page.html').render({}), '[x][y][z \n]');
 });
+
+test('strings rendered as HubL keep their trailing whitespace', () => {
+  const env = createHublEnvironment();
+  assert.equal(env.renderString('[{{ "a {{ 1 }} "|render }}]'), '[a 1 ]');
+  assert.equal(env.renderString("{% set s = 'a {{ 1 }}  ' %}[{{ s }}]"), '[a 1  ]');
+});

@@ -110,8 +110,8 @@ export function linkedPageUrl(ctx: RenderContext, id: unknown, where: string, li
     ctx.warn(key === null
       ? `${where}: a link to content "${shown}" isn't an id, so its href is empty`
       : store?.provider
-        ? `${where}: a link to page ${key} (url.type CONTENT) gets its href from that page, and there's no page with that id in the database, so the href is empty; pull it with "hublocal content pull"`
-        : `${where}: a link to page ${key} (url.type CONTENT) gets its href from that page, and no pages are loaded, so the href is empty; import some with "hublocal content import" or "hublocal content pull"`, line);
+        ? `${where}: a link to page ${key} (url.type CONTENT) gets its href from that page, and there's no page with that id in the database, so href is none (and href_with_scheme keeps what it had); pull it with "hublocal content pull"`
+        : `${where}: a link to page ${key} (url.type CONTENT) gets its href from that page, and no pages are loaded, so href is none (and href_with_scheme keeps what it had); import some with "hublocal content import" or "hublocal content pull"`, line);
   }
   return null;
 }

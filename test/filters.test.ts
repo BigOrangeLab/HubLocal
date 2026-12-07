@@ -35,6 +35,8 @@ describe('escaping', () => {
   test('escape_url keeps a /, # or ? path as written, mailto (unless it has a space) and tel (without spaces)', () =>
     assert.equal(r('{{ "/a b"|escape_url }}|{{ "#x"|escape_url }}|{{ "?q=1&r=2"|escape_url }}|{{ "//example.com/x"|escape_url }}|{{ "MAILTO:A@EXAMPLE.COM"|escape_url }}|{{ "mailto:a b@example.com"|escape_url }}|{{ "tel:+1 555"|escape_url }}'),
       '/a b|#x|?q=1&amp;r=2|//example.com/x|MAILTO:A@EXAMPLE.COM||tel:+1555'));
+  test('escape_url can\'t end an attribute: quotes and angle brackets are encoded in every form', () =>
+    assert.equal(r(`{{ 'tel:1"><b>x'|escape_url }}|{{ 'mailto:a"><b>@x'|escape_url }}|{{ '/p"q<r>'|escape_url }}`), 'tel:1%22%3E%3Cb%3Ex|mailto:a%22%3E%3Cb%3E@x|/p%22q%3Cr%3E'));
   test('escape_url gives nothing for anything else', () =>
     assert.equal(r('[{{ "page.html"|escape_url }}][{{ "./x"|escape_url }}][{{ "javascript:alert(1)"|escape_url }}][{{ "ftp://example.com/x"|escape_url }}][{{ 12|escape_url }}][{{ none|escape_url }}][{{ "not a url"|escape_url }}]'),
       '[][][][][][][]'));

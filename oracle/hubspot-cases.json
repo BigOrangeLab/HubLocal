@@ -2610,5 +2610,15 @@
   "name": "named_tags_in_module",
   "template": "{% module \"nt\" path=\"./_fx/hl_named\" %}",
   "context": {}
+ },
+ {
+  "name": "named_widget_block_in_module",
+  "template": "{% module \"nwb\" path=\"./_fx/hl_named_wb\" %}",
+  "context": {}
+ },
+ {
+  "name": "named_form_in_module",
+  "template": "{% module \"nf\" path=\"./_fx/hl_named_form\" %}",
+  "context": {}
  }
 ]

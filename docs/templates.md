@@ -211,7 +211,8 @@ Evaluates an expression and throws the result away, for its side effects:
 - A template loses the whitespace at the very end of its file, as on a
   portal, which printed an included `x\n\n` as `x` (most likely the design
   manager saves files that way). Whitespace inside a tag's body, such as before
-  an `{% endif %}`, stays.
+  an `{% endif %}`, stays, and so does a string rendered as HubL (`|render`, a
+  module argument).
 - A template's annotation, the comment at the very top that holds
   `templateType:` (`<!--\n  templateType: page\n  label: Card\n-->`), is left
   out of the page together with the whitespace right after it, as on HubSpot.

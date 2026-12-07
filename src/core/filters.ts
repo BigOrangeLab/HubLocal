@@ -673,11 +673,12 @@ function escapeUrl(v: unknown): string {
   } else if (scheme === 'tel') {
     out = raw.replace(/\s+/g, '');
   } else if (scheme === undefined && /^[/#?]/.test(raw)) {
-    // Kept as written on a portal (a space too). A quote or angle bracket,
-    // which no case showed, is percent-encoded so it can't end an attribute.
-    out = raw.replace(/["<>]/g, (c) => encodeURIComponent(c));
+    out = raw; // kept as written on a portal, a space too
   } else return '';
-  return out.replace(/&/g, '&amp;');
+  // A quote or angle bracket, which no case showed outside an http(s) URL
+  // (where they're percent-encoded), is encoded the same way here, so the
+  // result can't end the attribute it's printed in.
+  return out.replace(/["<>]/g, (c) => encodeURIComponent(c)).replace(/&/g, '&amp;');
 }
 
 export const defaultFilters: Record<string, Filter> = {

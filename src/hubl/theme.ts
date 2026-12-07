@@ -329,7 +329,8 @@ export interface ThemeOptions {
  * parent's (theme.json "extends", a path from the root). Null with a warning
  * when they can't be read.
  */
-function themeFields(ctx: RenderContext, root: string, seen = new Set<string>()): unknown[] | null {
+/** The theme's fields; `found.file` is set to the fields.json read (a parent theme's, for a child theme). */
+function themeFields(ctx: RenderContext, root: string, seen = new Set<string>(), found: { file?: string } = {}): unknown[] | null {
   const loader = ctx.env.loader!;
   const file = (name: string) => (root ? `${root}/${name}` : name);
   const r = loader.resolve(file('fields.json'));
@@ -347,8 +348,9 @@ function themeFields(ctx: RenderContext, root: string, seen = new Set<string>())
       return [];
     }
     seen.add(p);
-    return themeFields(ctx, p, seen);
+    return themeFields(ctx, p, seen, found);
   }
+  found.file = r.name;
   let text: string;
   try { text = r.load(); } catch (e) {
     ctx.warn(`Couldn't read ${r.name}, so theme is empty: ${(e as Error).message}`);
@@ -375,10 +377,11 @@ export function registerTheme(env: Environment, opts: ThemeOptions = {}): void {
       if (themeSettings) ctx.warn(`Theme settings were given, but there's no theme.json in a folder above ${ctx.page} (within the root), so theme is {}; make the root the theme's folder or one above it`);
       return {};
     }
-    const fields = themeFields(ctx, root);
+    const found: { file?: string } = {};
+    const fields = themeFields(ctx, root, new Set(), found);
     if (!fields) return {};
     // A portal refused a theme whose fields.json had a field named "body" (the upload fails).
-    for (const r of reservedFields(fields)) ctx.warn(`${root ? `${root}/` : ''}fields.json: HubSpot won't upload a theme field named "${r.name}" (${r.path}): the upload fails with "${r.error}". Rename the field, and its uses (theme.${r.path})`);
+    for (const r of reservedFields(fields)) ctx.warn(`${found.file ?? 'fields.json'}: HubSpot won't upload a theme field named "${r.name}" (${r.path}): the upload fails with "${r.error}". Rename the field, and its uses (theme.${r.path})`);
     return themeValues(fields, themeSettings, (m) => ctx.warn(m));
   });
 }
