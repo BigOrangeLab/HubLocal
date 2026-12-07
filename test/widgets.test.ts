@@ -128,4 +128,6 @@ test('inline_rich_text outside a module, and without a field', () => {
     + '|<div id="hs_cos_wrapper_" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_inline_rich_text" style="" data-hs-cos-general-type="widget" data-hs-cos-type="inline_rich_text" data-hs-cos-field="">y</div>');
   assert.equal(r.warnings.length, 1);
   assert.match(r.warnings[0].message, /inline_rich_text needs the field/);
+  const typo = createHublEnvironment().fromString('{% inline_rich_text field="t" html="x" %}').renderWithDetails({});
+  assert.match(typo.warnings[0].message, /inline_rich_text "t" has no value/);
 });
