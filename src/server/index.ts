@@ -249,6 +249,41 @@ export function createDevServer(opts: DevServerOptions): DevServer {
     return { template, context: r.context, ...(table !== undefined ? { hubdbTable: table } : {}), ...(found ? { page: found } : {}) };
   };
 
+  /** Render a file under root with the same environment, site and variables as a page; warnings go to stderr. */
+  const renderFile = (template: string, url: URL, routeContext: Record<string, unknown> = {}, dynamicPage?: DynamicPageConfig, pageRecord?: PageRecord) => {
+    const base = opts.site ? opts.site() : opts.env?.site ?? {};
+    // request follows the URL being viewed.
+    // Routes decide which pages are dynamic: a dynamicPage in --site doesn't apply here.
+    const { dynamicPage: _ignored, ...rest } = base;
+    const site: SiteConfig = { ...rest, request: { ...(base.request ?? {}), path: url.pathname, query: url.search.replace(/^\?/, '') }, ...(dynamicPage ? { dynamicPage } : {}) };
+    const env = createHublEnvironment({ ...opts.env, root, site, page: pageRecord });
+    const given = typeof opts.context === 'function' ? opts.context() : opts.context ?? {};
+    const out = env.getTemplate(template).renderWithDetails({ ...given, ...routeContext });
+    for (const w of out.warnings) process.stderr.write(`warning: ${url.pathname} ${w.template ?? ''}${w.line ? `:${w.line}` : ''} ${w.message}\n`);
+    return out;
+  };
+
+  /**
+   * A stylesheet renders through HubL first, as HubSpot renders HubL in
+   * design manager CSS (includes, theme values). A template error gives a
+   * 500 with the message in a CSS comment.
+   */
+  const sendCss = (req: IncomingMessage, res: ServerResponse, rel: string, url: URL): void => {
+    let body: string;
+    let status = 200;
+    try {
+      body = renderFile(rel, url).output;
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      process.stderr.write(`error: ${url.pathname} ${message}\n`);
+      status = 500;
+      body = `/* HubLocal: template error in ${rel}: ${message} */\n`.replace(/\*\/(?=.)/g, '* /');
+    }
+    const type = MIME['.css'];
+    if (req.method === 'HEAD') { res.writeHead(status, { 'Content-Type': type, 'Content-Length': Buffer.byteLength(body), 'Cache-Control': 'no-store' }); res.end(); return; }
+    send(res, status, type, body);
+  };
+
   const render = (res: ServerResponse, template: string, url: URL, routeContext: Record<string, unknown> = {}, dynamicPage?: DynamicPageConfig, pageRecord?: PageRecord): void => {
     const tf = inside(root, template);
     // Only .html templates render, and never a private file (the database, --site, ...).
@@ -257,15 +292,7 @@ export function createDevServer(opts: DevServerOptions): DevServer {
       return;
     }
     try {
-      const base = opts.site ? opts.site() : opts.env?.site ?? {};
-      // request follows the URL being viewed.
-      // Routes decide which pages are dynamic: a dynamicPage in --site doesn't apply here.
-      const { dynamicPage: _ignored, ...rest } = base;
-      const site: SiteConfig = { ...rest, request: { ...(base.request ?? {}), path: url.pathname, query: url.search.replace(/^\?/, '') }, ...(dynamicPage ? { dynamicPage } : {}) };
-      const env = createHublEnvironment({ ...opts.env, root, site, page: pageRecord });
-      const given = typeof opts.context === 'function' ? opts.context() : opts.context ?? {};
-      const out = env.getTemplate(template).renderWithDetails({ ...given, ...routeContext });
-      for (const w of out.warnings) process.stderr.write(`warning: ${url.pathname} ${w.template ?? ''}${w.line ? `:${w.line}` : ''} ${w.message}\n`);
+      const out = renderFile(template, url, routeContext, dynamicPage, pageRecord);
       sendPage(res, 200, out.output, out.warnings);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
@@ -368,10 +395,14 @@ export function createDevServer(opts: DevServerOptions): DevServer {
     if (file && extname(file) === '.html' && isFile(file)) { render(res, path.slice(1), url); return; }
     const template = resolveRoute(root, path);
     if (template) { render(res, template, url); return; }
-    // A file under root that isn't a template: serve it as it is.
+    // A file under root that isn't a template: a stylesheet renders through
+    // HubL (but not a module's own CSS, inside a .module folder); anything
+    // else, JavaScript included, is served as it is.
     if (file && !isPrivate(file)) {
       let size = -1;
       try { const st = statSync(file); if (st.isFile()) size = st.size; } catch { /* not there */ }
+      const rel = relative(root, file).split(sep).join('/');
+      if (size >= 0 && extname(file).toLowerCase() === '.css' && !rel.split('/').some((p) => p.endsWith('.module'))) { sendCss(req, res, rel, url); return; }
       if (size >= 0) { sendFile(req, res, file, size); return; }
     }
     notFound();

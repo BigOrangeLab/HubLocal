@@ -80,7 +80,7 @@ It takes the same options as `render` (`--db`, `--context`, `--locale`,
 2. With `--pages`, a pulled page whose URL path is the request's, or a row of a pulled HubDB dynamic page below it.
 3. A template's own path, such as `/templates/about.html`.
 4. `/about` is `templates/about.html`, `about.html`, `about/index.html` or `templates/about/index.html`, whichever exists first. `/` is `templates/home.html`, `templates/index.html`, `home.html` or `index.html`.
-5. Otherwise, a file under `--root` (CSS, JavaScript, images, fonts) is served as it is, so the paths `get_asset_url` gives load.
+5. Otherwise, a file under `--root` is served, so the paths `get_asset_url` gives load. A `.css` file renders through HubL first, as HubSpot renders HubL in design manager stylesheets: `{% include %}` lines are expanded and `{{ theme.… }}` values filled in, with the same theme, `--site`, `--context` and `--theme-settings` a page gets (`hublocal render css/main.css` gives the same output). Its warnings go to the terminal; a template error gives a 500 with the message in a CSS comment. A module's own `module.css` (inside a `.module` folder), JavaScript, images and fonts are served as they are.
 
 A route matches with or without a trailing slash. HubL source files (`.html`)
 are never served raw. `/__hublocal` lists the templates, with a link that
