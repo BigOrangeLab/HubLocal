@@ -161,11 +161,12 @@ code can read the importer's variables too.
 
 `{% import './file' %}` with no `as` isn't in HubSpot's documentation, but
 HubSpot accepts it and themes use it. **HubL**ocal does what Jinjava's
-`ImportTag` source does: the file's macros and top-level variables are put in
-the current scope, replacing variables of the same name, and the file's
-output is dropped. That a portal does the same is assumed, not checked: a
-stylesheet that used it rendered without errors, but which variables it
-received wasn't looked at.
+`ImportTag` source does: the file's macros and top-level variables are set in
+the current scope, as `{% set %}` would set them, and the file's output is
+dropped. Inside a `for` loop or a macro they last until it ends. That a
+portal does the same is assumed, not checked: a stylesheet that used it
+rendered without errors, but which variables it received wasn't looked at.
+The proposed portal case `hs_bare_import` checks it once rendered.
 
 ### Syntax that doesn't exist in HubL
 

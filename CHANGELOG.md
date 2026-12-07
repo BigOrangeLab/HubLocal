@@ -110,7 +110,8 @@ All notable changes to this project are documented here. The format follows
   with the `hl_theme_font` fixture theme (skipped until rendered on a portal).
 - A bare `{% import './file' %}`, with no `as`, no longer stops the render
   with `Expected "as"` (#93). As in Jinjava, the file's macros and top-level
-  variables go into the current scope and its output is dropped.
+  variables go into the current scope and its output is dropped. Proposed
+  portal case `hs_bare_import` (skipped until rendered on a portal).
 - A `{% module %}` argument that is a dict or list holding variables or
   expressions (`settings={"category": {"id": cat_id}}`,
   `hero={"src": row.image.url|escape_url}`) is evaluated in the template's
