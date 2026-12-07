@@ -108,3 +108,24 @@ test('widget_block: no_wrapper, export, tag-vs-attribute, attribute aliases, ser
   assert.match(form.output, /type_form.*hublocal-placeholder/);
   assert.match(render('[{{ cta(guid="a") }}]').warnings[0].message, /^cta\("a"\)/);
 });
+
+// A published page: the Contact Us module's
+// {% inline_rich_text field="text_after_form" value="{{ module.text_after_form }}" %}
+// printed its rich text as saved, in a <div> naming the field, with the module's id.
+test('inline_rich_text prints the value in a div that names the field', () => {
+  const env = createHublEnvironment({ loader: new MemoryLoader({
+    'theme/modules/contact.module/module.html': '<p>{% inline_rich_text field="text_after_form" value="{{ module.text_after_form }}" %}</p>',
+    'theme/modules/contact.module/fields.json': JSON.stringify([{ name: 'text_after_form', label: 'After', type: 'richtext', default: '<span style="color: #333333;">A &amp; B</span>' }]),
+  }) });
+  const r = env.fromString('{% module "widget_17" path="./modules/contact" %}', 'theme/page.html').renderWithDetails({});
+  assert.match(r.output, /<p><div id="hs_cos_wrapper_widget_17_" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_inline_rich_text" style="" data-hs-cos-general-type="widget" data-hs-cos-type="inline_rich_text" data-hs-cos-field="text_after_form"><span style="color: #333333;">A &amp; B<\/span><\/div><\/p>/);
+  assert.deepEqual(r.warnings, []);
+});
+
+test('inline_rich_text outside a module, and without a field', () => {
+  const r = createHublEnvironment().fromString('{% inline_rich_text field="a\\"b" value="<b>x</b>" %}|{% inline_rich_text value="y" %}').renderWithDetails({});
+  assert.equal(r.output, '<div id="hs_cos_wrapper_" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_inline_rich_text" style="" data-hs-cos-general-type="widget" data-hs-cos-type="inline_rich_text" data-hs-cos-field="a&quot;b"><b>x</b></div>'
+    + '|<div id="hs_cos_wrapper_" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_inline_rich_text" style="" data-hs-cos-general-type="widget" data-hs-cos-type="inline_rich_text" data-hs-cos-field="">y</div>');
+  assert.equal(r.warnings.length, 1);
+  assert.match(r.warnings[0].message, /inline_rich_text needs the field/);
+});

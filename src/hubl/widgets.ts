@@ -381,6 +381,22 @@ export function registerWidgets(env: Environment): void {
       return '';
     },
   });
+  // {% inline_rich_text field="text_after_form" value="{{ module.text_after_form }}" %}:
+  // a module's rich text field, editable in place in the page editor. A
+  // published page printed the value as given inside a <div> wrapper that
+  // names the field; inside a module the id is the module's name and "_",
+  // as for any tag with no name (namelessTagId).
+  env.addTag('inline_rich_text', {
+    hasBody: false,
+    rawArgs: true,
+    render(call) {
+      const { name, get } = args(call);
+      const field = text(get, 'field');
+      if (!field) call.ctx.warn('inline_rich_text needs the field it edits, as in {% inline_rich_text field="text" value="{{ module.text }}" %}', call.line);
+      const id = idName(name || (namelessTagId(call.ctx) ?? ''));
+      return `<div id="hs_cos_wrapper_${id}" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_inline_rich_text" style="${wrapperStyle(call.ctx)}" data-hs-cos-general-type="widget" data-hs-cos-type="inline_rich_text" data-hs-cos-field="${attr(field)}">${text(get, 'value')}</div>`;
+    },
+  });
   // cta(guid) renders a CTA from portal data; a template preview gives "" for
   // an unknown guid or none (hs_cta_missing, hs_cta_no_args).
   env.addGlobal('cta', function (this: RenderContext, ...all: unknown[]) {
