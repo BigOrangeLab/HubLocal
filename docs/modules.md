@@ -112,7 +112,7 @@ repeater's items):
   `content_by_id(id).absolute_url` gives it). HubLocal reads the page from the
   content store (see [Content lookups](content.md)); if it isn't loaded, the
   `href` stays empty and HubLocal warns once per module and page. A tag
-  argument that points a link somewhere new (a `type` or `content_id` and no
+  argument that points a link at a page (`type` `CONTENT` with a `content_id`, no
   `href`) drops the default's `href`. **Not checked:** an `href` saved with
   the link is kept, and other types (`BLOG`, `FILE`, ...) are left as they
   are. HubSpot's default modules (`@hubspot/...`) don't get this.

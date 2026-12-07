@@ -301,7 +301,7 @@ function linkValue(v: Values): Values {
  */
 function hubDbRowValue(f: Field, v: Values): Values {
   const table = f.table_name_or_id;
-  if (v.table_id != null || (typeof table !== 'string' && typeof table !== 'number') || table === '') return v;
+  if ((v.table_id != null && v.table_id !== '') || (typeof table !== 'string' && typeof table !== 'number') || table === '') return v;
   return { ...v, table_id: table };
 }
 
@@ -309,7 +309,7 @@ function hubDbRowValue(f: Field, v: Values): Values {
 function groupValue(f: Field, v: Values): Values {
   const out: Values = { ...v };
   for (const c of Array.isArray(f.children) ? f.children : []) {
-    if (!c || typeof c.name !== 'string' || !Object.hasOwn(out, c.name)) continue;
+    if (!c || typeof c.name !== 'string' || c.name === '__proto__' || !Object.hasOwn(out, c.name)) continue;
     const x = out[c.name];
     if (!c.occurrence) out[c.name] = normalize(c, x);
     else if (Array.isArray(x)) out[c.name] = x.map((item) => normalize(c, item));
@@ -343,9 +343,12 @@ function merge(base: unknown, over: unknown): unknown {
   return out;
 }
 
-/** A url value without its href, when `over` points it somewhere else (a type or content_id, and no href of its own). */
+/** A url value without its href, when `over` points it at a page (type CONTENT with a content_id, and no href of its own). */
 function dropHref(base: unknown, over: unknown): unknown {
   if (!isPlainObject(base) || !isPlainObject(over) || 'href' in over || !('type' in over || 'content_id' in over)) return base;
+  const type = 'type' in over ? over.type : base.type;
+  const id = 'content_id' in over ? over.content_id : base.content_id;
+  if (type !== 'CONTENT' || id == null || id === '') return base;
   const { href: _h, href_with_scheme: _s, ...rest } = base;
   return rest;
 }
@@ -363,6 +366,7 @@ function mergeField(f: Field, base: unknown, over: unknown): unknown {
   const children = Array.isArray(f.children) ? f.children : [];
   const out: Values = { ...base };
   for (const [k, v] of Object.entries(over)) {
+    if (k === '__proto__') continue;
     const c = children.find((x) => x && x.name === k);
     out[k] = c && !c.occurrence ? mergeField(c, base[k], v) : merge(base[k], v);
   }
@@ -453,7 +457,7 @@ function storedItem(f: Field, item: unknown): unknown {
  */
 function fromPortalData(ctx: RenderContext, fields: Field[], values: Values, where: string, line?: number): void {
   const fill = (u: unknown) => {
-    if (!isPlainObject(u) || u.type !== 'CONTENT' || u.content_id == null || (typeof u.href === 'string' && u.href !== '')) return;
+    if (!isPlainObject(u) || u.type !== 'CONTENT' || u.content_id == null || u.content_id === '' || (typeof u.href === 'string' && u.href !== '')) return;
     const url = linkedPageUrl(ctx, u.content_id, where, line);
     if (url !== null) { u.href = url; u.href_with_scheme = url; }
   };
