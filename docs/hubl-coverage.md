@@ -110,19 +110,22 @@ Methods on lists and dicts (`append`, `pop`, `update`, ...) aren't listed; see
 
 | Function | HubLocal |
 |---|---|
-| `blog_all_posts_url` | #34 |
-| `blog_author_url` | #34 |
-| `blog_authors` | #34 |
-| `blog_by_id` | #34 |
-| `blog_page_link` | #34 |
-| `blog_popular_posts` | #34 |
-| `blog_post_archive_url` | #34 |
-| `blog_recent_author_posts` | #34 |
-| `blog_recent_posts` | #34 |
-| `blog_recent_tag_posts` | #34 |
-| `blog_tag_url` | #34 |
-| `blog_tags` | #34 |
-| `blog_total_post_count` | #34 |
+| `blog_all_posts_url` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_author_url` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_authors` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_by_id` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_page_link` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_popular_posts` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_post_archive_url` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_post_by_id` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_recent_author_posts` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_recent_posts` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_recent_tag_posts` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_recent_topic_posts` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_tag_url` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_tags` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_topics` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_total_post_count` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
 | `color_contrast` | yes |
 | `color_variant` | yes |
 | `content_by_id` | yes (`hublocal content`) |

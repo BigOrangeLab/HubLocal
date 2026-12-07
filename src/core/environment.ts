@@ -5,7 +5,7 @@ import { parse, type ExtensionTagSpec } from './parser.ts';
 import { TemplateError, TemplateNotFoundError, ExpressionAbort, type RenderWarning } from './errors.ts';
 import { replaceLoneSurrogates } from './java.ts';
 import {
-  Undefined, undef, isUndefined, SafeString, Kwargs, MACRO, type Callable,
+  Undefined, undef, isUndefined, SafeString, Kwargs, MACRO, LIST_ATTRS, type Callable,
   isTruthy, toStr, toNumber, elEquals, elContains, compare, toList, contains, isDict, dictGet, dictKeys, setOwn, hasOwn,
   builtinMethod, ATTR_FALLBACK, escapeHtml, markSafe, splitKwargs, isString, str, length,
   MapEntry, JDouble, dbl, isNum, isFloat, isJavaBean, beanPropertyName,
@@ -801,6 +801,10 @@ export class Renderer {
         if (typeof v === 'function' && !(v as Callable)[MACRO]) return (v as Function).bind(obj);
         return v;
       }
+    }
+    if (Array.isArray(obj)) {
+      const extra = (obj as { [LIST_ATTRS]?: Record<string, unknown> })[LIST_ATTRS];
+      if (extra && hasOwn(extra, name)) return extra[name];
     }
     const fallback = (obj as { [ATTR_FALLBACK]?: unknown })[ATTR_FALLBACK];
     if (typeof fallback === 'function') return fallback(name);

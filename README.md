@@ -90,6 +90,7 @@ const { output, warnings } = env.getTemplate('templates/home.html').renderWithDe
 | [Email templates](docs/email.md) | `pageType: "email"`, unsubscribe links, `contact` tokens, email wrappers |
 | [Content lookups](docs/content.md) | `content_by_id`, `file_by_id`, `follow_me_links` and `hublocal content` |
 | [CRM objects](docs/crm.md) | `crm_object(s)`, `crm_associations`, property definitions, and `crm pull` |
+| [Blogs](docs/blog.md) | `blog_*` functions, listing and post pages, and `blog pull` |
 | [Fidelity: HubL vs Jinja2](docs/fidelity.md) | How HubSpot's engine differs from Jinja2, and how we test for it |
 | [Architecture](docs/architecture.md) | How the engine and the data providers fit together |
 | [Troubleshooting](docs/troubleshooting.md) | What each warning means, and FAQs |
@@ -132,7 +133,7 @@ Early, but usable for templates that rely on core HubL and HubDB.
 | Drag-and-drop areas (`dnd_area` and the `dnd_*` tags) | ✅ markup checked against a real portal |
 | Dev server with live reload (`hublocal serve`) | ✅ |
 | Menus (`menu()`, `{% menu %}`, from `--site`) | ✅ |
-| Blog posts | 🚧 draft (#66), waiting on a test blog |
+| Blogs (`blog_*` functions, listing and post pages) from SQLite, with `blog pull` and `blog import` | 🚧 draft, not yet checked on a portal |
 | Forms | 🗓 placeholder only |
 
 ## License

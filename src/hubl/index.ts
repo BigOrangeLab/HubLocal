@@ -25,6 +25,7 @@ import { registerGeo } from './geo.ts';
 import { registerWidgets } from './widgets.ts';
 import { registerTranslations } from './translations.ts';
 import { registerEmail } from './email.ts';
+import { createBlog } from './blog.ts';
 
 export interface HublEnvironmentOptions extends EnvironmentOptions {
   /** Theme / design-manager root. Used to build a FileSystemLoader when no loader is given. */
@@ -65,8 +66,12 @@ export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Enviro
   registerWidgets(env);
   registerTranslations(env);
   registerTheme(env, { themeSettings: opts.themeSettings });
-  registerSite(env, opts.site, { locale: opts.locale });
-  registerEmail(env, opts.site);
+  const site = opts.site?.blogPage && !opts.site.pageType ? { ...opts.site, pageType: 'blog' } : opts.site;
+  const blog = createBlog({ provider: opts.providers?.blog, page: site?.blogPage, urls: { scheme: site?.scheme ?? 'https', domain: site?.domain ?? 'localhost', timeZone: opts.timeZone } });
+  registerSite(env, site, { locale: opts.locale, pageContent: blog.content });
+  registerEmail(env, site);
+  // After registerSite, whose is_listing_view and group it replaces on a blog page.
+  blog.register(env);
   registerMenus(env, opts.site?.menus, { domain: opts.site?.domain });
   registerAssets(env);
   registerDnd(env);
@@ -85,4 +90,5 @@ function javaLocale(tag: string): string {
 
 export { registerHubDb, registerModules, registerAssets, registerDnd, registerTheme, registerSite, registerMenus };
 export type { SiteConfig };
+export type { BlogPageConfig } from './blog.ts';
 export type { MenuConfig, MenuItemConfig } from './menus.ts';

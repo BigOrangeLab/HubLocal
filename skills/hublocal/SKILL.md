@@ -1,6 +1,6 @@
 ---
 name: hublocal
-description: Render and check HubSpot HubL templates locally with HubLocal, with HubDB and CRM data in SQLite. Use when previewing or testing HubSpot CMS templates without uploading them, linting HubL in CI, loading HubDB data from CSV, hs hubdb fetch or the API, using crm_object/crm_objects/crm_associations with local records, or working out why a template renders differently on HubSpot than in Jinja2.
+description: Render and check HubSpot HubL templates locally with HubLocal, with HubDB, CRM and blog data in SQLite. Use when previewing or testing HubSpot CMS templates without uploading them, linting HubL in CI, loading HubDB data from CSV, hs hubdb fetch or the API, using crm_object/crm_objects/crm_associations or blog_* functions with local records, rendering blog listing and post pages, or working out why a template renders differently on HubSpot than in Jinja2.
 ---
 
 # **HubL**ocal
@@ -93,6 +93,22 @@ page gives null. `follow_me_links()` reads `followMeLinks` from `--site`.
 `postal_location`, `oembed`, `get_public_template_url_by_id` and
 `topic_cluster_by_content_id` only give empty values, with a warning. See
 `docs/content.md`.
+
+## Blogs
+
+`blog_recent_posts`, `blog_tags` and the other `blog_*` functions read posts from
+the same database. Render listing and post pages with `--blog`:
+
+```console
+hublocal blog pull --account <hs-account>              # blogs, posts, authors, tags (read-only)
+hublocal blog import blog.json                         # or a snapshot file
+hublocal render templates/blog-listing.html --blog default --blog-path tag/news
+hublocal render templates/blog-post.html --blog default --blog-path my-post
+```
+
+In `serve`, a route `{"/blog": {"template": "...listing.html", "postTemplate": "...post.html", "blog": "default"}}`
+serves the listing, `page/N`, `tag/<slug>`, `author/<slug>` and posts. Only
+published posts render. Blog output isn't yet checked against HubSpot. See `docs/blog.md`.
 
 ## HubDB data
 

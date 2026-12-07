@@ -87,7 +87,8 @@ HubSpot data call a **provider** defined in `src/providers/types.ts`:
 interface Providers {
   hubdb?: HubDbProvider;
   crm?: CrmProvider;
-  // planned: blog, forms, ... (menus come from the site config)
+  blog?: BlogProvider;   // blogs, posts, authors, tags (src/hubl/blog.ts)
+  // planned: forms, ... (menus come from the site config)
 }
 ```
 
@@ -130,7 +131,7 @@ in SQL. SQL is used only to store and load records, with bound parameters.
 
 - `src/server` (`hublocal serve`, see [CLI](cli.md#hublocal-serve)) maps URLs
   to templates, serves theme assets, reloads on changes and shows warnings in
-  the page. Routes with `hubdbTable` serve HubDB dynamic pages (src/hubl/dynamic-pages.ts). Still to come: blog pages.
-- More providers: blog posts and forms.
+  the page. Routes with `hubdbTable` serve HubDB dynamic pages (src/hubl/dynamic-pages.ts), and routes with `blog` serve blog listings and posts (src/hubl/blog.ts).
+- More providers: forms.
 
 See [PLAN.md](../PLAN.md).

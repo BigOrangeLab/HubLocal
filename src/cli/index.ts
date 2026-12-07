@@ -4,7 +4,7 @@
 // hublocal command-line interface.
 //
 //   hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict]
-//                    [--hubdb-table TABLE [--hubdb-path PATH]]
+//                    [--hubdb-table TABLE [--hubdb-path PATH]] [--blog BLOG [--blog-path PATH]]
 //   hublocal serve [--root DIR] [--port N] [--host HOST] [--routes FILE] [--no-reload] [--no-overlay] [render options]
 //   hublocal hubdb list [--db FILE]
 //   hublocal hubdb import <file.json|file.csv> [--db FILE] [--name NAME] [--id ID] [--replace] [--type col=TYPE ...]
@@ -17,6 +17,9 @@
 //   hublocal content list [--db FILE]
 //   hublocal content import <file.json> [--db FILE] [--replace]
 //   hublocal content pull [--db FILE] [--account NAME] [--out FILE]
+//   hublocal blog list [--db FILE]
+//   hublocal blog import <file.json> [--db FILE] [--replace]
+//   hublocal blog pull [--db FILE] [--account NAME] [--out FILE]
 
 import { parseArgs } from 'node:util';
 import { readFileSync, existsSync, writeFileSync, realpathSync, statSync } from 'node:fs';
@@ -30,6 +33,9 @@ import { importCrmJson, fetchCrm, DEFAULT_CRM_TYPES } from '../providers/crm-imp
 import { applyCrmQuery, parseCrmQuery } from '../providers/crm-query.ts';
 import { SqliteContent } from '../providers/content-sqlite.ts';
 import { importContentJson, fetchContent } from '../providers/content-import.ts';
+import { SqliteBlog } from '../providers/blog-sqlite.ts';
+import { importBlogJson, fetchBlog } from '../providers/blog-import.ts';
+import { BlogIndex, resolveBlogPage } from '../hubl/blog.ts';
 import { TemplateError } from '../core/errors.ts';
 import { checkSiteConfig, type SiteConfig } from '../hubl/site.ts';
 import { createDevServer, checkRoutes, type Route } from '../server/index.ts';
@@ -52,6 +58,9 @@ Usage:
   hublocal content list [--db FILE]
   hublocal content import <file.json> [--db FILE] [--replace]
   hublocal content pull [--db FILE] [--account NAME] [--out FILE]
+  hublocal blog list [--db FILE]
+  hublocal blog import <file.json> [--db FILE] [--replace]
+  hublocal blog pull [--db FILE] [--account NAME] [--out FILE]
 
 Options:
   --root DIR      Theme / design-manager root for includes (default: the template's folder).
@@ -69,6 +78,9 @@ Options:
   --hubdb-table TABLE  render: render as a HubDB dynamic page of TABLE (name or id)
   --hubdb-path PATH    render: the row's path ("ada", or "parent/child" for a child table's row);
                   without it, the listing page
+  --blog BLOG     render: render as a page of this blog (an id, or "default")
+  --blog-path PATH  render: the path under the blog: a post's slug, "tag/news",
+                  "author/ada", "page/2", "archive/2026/11" or "all"; without it, the listing
   --port N        serve: port to listen on (default: 3000)
   --host HOST     serve: address to listen on (default: 127.0.0.1, this computer only)
   --routes FILE   serve: JSON of URL paths to templates, such as {"/": "templates/home.html"}
@@ -78,8 +90,8 @@ Options:
   --type col=T    Column type for CSV import, e.g. --type category=SELECT
   --id ID         Table id to use when the file has none (hs hubdb fetch files don't)
   --all           hubdb pull: every table in the account
-  --account NAME  hubdb pull, crm pull, content pull: use this HubSpot CLI account ("hs api"), not a token
-  --out FILE      crm pull, content pull: write a snapshot file (for crm/content import) instead of the database
+  --account NAME  hubdb pull, crm pull, content pull, blog pull: use this HubSpot CLI account ("hs api"), not a token
+  --out FILE      crm pull, content pull, blog pull: write a snapshot file (for crm/content/blog import) instead of the database
 
 serve renders a template for each URL: a route from --routes, else
 templates/<path>.html, <path>.html or <path>/index.html ("/" is home.html or
@@ -93,6 +105,8 @@ private app token with the hubdb scope) or, with --account, the HubSpot CLI's lo
 crm pull copies records, property definitions and associations (read-only) for
 the types named (default: ${DEFAULT_CRM_TYPES.join(', ')}). The token needs the
 matching crm.objects.*.read and crm.schemas.*.read scopes.
+blog pull copies blogs, published and draft posts, authors and tags (read-only);
+the token needs the content scope.
 `;
 
 const DEFAULT_DB = 'hublocal.sqlite';
@@ -151,6 +165,8 @@ async function main(argv: string[]): Promise<void> {
       routes: { type: 'string' },
       'hubdb-table': { type: 'string' },
       'hubdb-path': { type: 'string' },
+      blog: { type: 'string' },
+      'blog-path': { type: 'string' },
       'no-reload': { type: 'boolean', default: false },
       'no-overlay': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
@@ -161,7 +177,7 @@ async function main(argv: string[]): Promise<void> {
   const dbPath = values.db ?? DEFAULT_DB;
   // Rendering and querying only read the database: never create one, or write a schema into some other file.
   const openExisting = (): SqliteHubDb => {
-    if (!existsSync(dbPath)) fail(`no database at ${dbPath}; create one with "hublocal hubdb import", "hublocal hubdb pull", "hublocal crm import" or "hublocal crm pull", or pass --db`);
+    if (!existsSync(dbPath)) fail(`no database at ${dbPath}; create one with "hublocal hubdb import", "hublocal hubdb pull", "hublocal crm import", "hublocal crm pull" or "hublocal blog import", or pass --db`);
     return new SqliteHubDb(dbPath, { readOnly: true });
   };
 
@@ -175,6 +191,7 @@ async function main(argv: string[]): Promise<void> {
     const hubdb = values.db !== undefined || existsSync(dbPath) ? openExisting() : undefined;
     const crm = hubdb ? new SqliteCrm(dbPath, { readOnly: true }) : undefined;
     const content = hubdb ? new SqliteContent(dbPath, { readOnly: true }) : undefined;
+    const blog = hubdb ? new SqliteBlog(dbPath, { readOnly: true }) : undefined;
     const site = readSite();
     if (values['hubdb-path'] !== undefined && values['hubdb-table'] === undefined) fail('--hubdb-path needs --hubdb-table');
     if (values['hubdb-table'] !== undefined) {
@@ -185,17 +202,24 @@ async function main(argv: string[]): Promise<void> {
     }
     const timeZone = values.timezone ?? site.timeZone;
     if (timeZone) { try { new Intl.DateTimeFormat('en-US', { timeZone }); } catch { fail(`${values.timezone ? '--timezone' : `timeZone in ${values.site}`} ${timeZone} isn't a time zone; use an IANA id such as America/New_York`); } }
+    if (values['blog-path'] !== undefined && values.blog === undefined) fail('--blog-path needs --blog (a blog id, or "default")');
+    if (values.blog !== undefined) {
+      site.blogPage = { blog: values.blog, path: values['blog-path'] ?? '' };
+      if (!blog) fail('--blog needs a database: pass --db, or create hublocal.sqlite');
+      try { resolveBlogPage(new BlogIndex(blog, { scheme: 'https', domain: 'localhost', timeZone }), site.blogPage); } catch (e) { fail(`--blog ${values.blog}${values['blog-path'] ? ` --blog-path ${values['blog-path']}` : ''}: ${(e as Error).message} (HubSpot would show its 404 page)`); }
+    }
     let themeSettings: Record<string, unknown> | undefined = site.themeSettings;
     if (values['theme-settings']) {
       try { themeSettings = JSON.parse(readFileSync(values['theme-settings'], 'utf8')); } catch (e) { fail(`--theme-settings ${values['theme-settings']}: ${(e as Error).message}`); }
       if (typeof themeSettings !== 'object' || themeSettings === null || Array.isArray(themeSettings)) fail(`--theme-settings ${values['theme-settings']} should hold a JSON object, such as {"colors": {"primary": {"color": "#336699"}}}`);
     }
-    return { strict: values.strict, locale: values.locale ?? site.locale, currency: values.currency ?? site.currency, timeZone, themeSettings, site, providers: { hubdb, crm, content } };
+    return { strict: values.strict, locale: values.locale ?? site.locale, currency: values.currency ?? site.currency, timeZone, themeSettings, site, providers: { hubdb, crm, content, blog } };
   };
 
   if (cmd === 'serve') {
     if (sub) fail(`serve takes no folder; use --root ${sub}`);
     if (values['hubdb-table'] !== undefined || values['hubdb-path'] !== undefined) fail('--hubdb-table and --hubdb-path are for render; in serve, add "hubdbTable" to a route in --routes');
+    if (values.blog !== undefined || values['blog-path'] !== undefined) fail('--blog and --blog-path are for render; in serve, add "blog" to a route in --routes');
     const root = resolve(values.root ?? '.');
     if (!existsSync(root)) fail(`no such folder: ${root}`);
     const port = values.port === undefined ? 3000 : Number(values.port);
@@ -423,6 +447,50 @@ async function main(argv: string[]): Promise<void> {
       }
     }
     fail(`unknown content command "${sub ?? ''}"; try list, import or pull`);
+  }
+
+  if (cmd === 'blog') {
+    switch (sub) {
+      case 'list': {
+        if (!existsSync(dbPath)) fail(`no database at ${dbPath}; create one with "hublocal blog import" or "hublocal blog pull", or pass --db`);
+        const db = new SqliteBlog(dbPath, { readOnly: true });
+        const blogs = db.list('blog');
+        if (!blogs.length) process.stderr.write(`no blogs in ${dbPath}; load some with "hublocal blog import" or "hublocal blog pull"\n`);
+        const posts = db.list('post');
+        for (const b of blogs) process.stdout.write(`${b.id}\t${String(b.data.slug ?? '')}\t${String(b.data.name ?? '')}\t${posts.filter((p) => String(p.data.contentGroupId) === b.id).length} posts\n`);
+        process.stdout.write(`${db.list('author').length} authors, ${db.list('tag').length} tags\n`);
+        return;
+      }
+      case 'import': {
+        const file = rest[0];
+        if (!file) fail('blog import needs a snapshot file');
+        let data: unknown;
+        try { data = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { fail(`blog import ${file}: ${(e as Error).message}`); }
+        let res;
+        try { res = importBlogJson(new SqliteBlog(dbPath), data, { replace: values.replace }); } catch (e) { fail(`blog import ${file}: ${(e as Error).message}`); }
+        process.stdout.write(`Imported ${res.blogs} blogs, ${res.posts} posts, ${res.authors} authors and ${res.tags} tags into ${dbPath}\n`);
+        return;
+      }
+      case 'pull': {
+        let get: ApiGet;
+        if (values.account) get = hsCliApi(values.account);
+        else {
+          const token = process.env.HUBSPOT_ACCESS_TOKEN;
+          if (!token) fail('set HUBSPOT_ACCESS_TOKEN to a service key or private app token with the content scope, or pass --account <name> to use the HubSpot CLI\'s login');
+          get = tokenApi(token, undefined, undefined, { forbidden: 'the token needs the content scope', notFound: 'that API isn\'t available on this portal' });
+        }
+        const snap = await fetchBlog(get, (m) => process.stderr.write(`${m}\n`));
+        if (values.out) {
+          writeFileSync(values.out, JSON.stringify(snap, null, 1) + '\n');
+          process.stdout.write(`Wrote ${values.out}\n`);
+          return;
+        }
+        const res = importBlogJson(new SqliteBlog(dbPath), snap, { replace: true });
+        process.stdout.write(`Pulled ${res.blogs} blogs, ${res.posts} posts, ${res.authors} authors and ${res.tags} tags into ${dbPath}\n`);
+        return;
+      }
+    }
+    fail(`unknown blog command "${sub ?? ''}"; try list, import or pull`);
   }
 
   fail(`unknown command "${cmd}"; run hublocal --help`);

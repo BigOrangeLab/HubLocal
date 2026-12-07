@@ -1,0 +1,27 @@
+{
+ "blogs": [
+  {"id": "100", "name": "Field Notes", "slug": "notes", "publicTitle": "Field Notes", "htmlTitle": "Field Notes | Example Co", "description": "Notes from the workshop.", "postsPerListingPage": 2, "language": "en"}
+ ],
+ "authors": [
+  {"id": "200", "displayName": "Ada Lovelace", "fullName": "Ada Lovelace", "slug": "ada-lovelace", "bio": "Writes about engines.", "website": "https://example.com/ada"},
+  {"id": "201", "displayName": "Grace Hopper", "fullName": "Grace Hopper", "slug": "grace-hopper", "bio": "Writes about compilers."}
+ ],
+ "tags": [
+  {"id": "300", "name": "Engines", "slug": "engines"},
+  {"id": "301", "name": "Compilers", "slug": "compilers"},
+  {"id": "302", "name": "Unused", "slug": "unused"}
+ ],
+ "posts": [
+  {"id": "400", "contentGroupId": "100", "name": "The Analytical Engine", "slug": "notes/analytical-engine", "blogAuthorId": "200", "tagIds": [300],
+   "postBody": "<p>It weaves algebraic patterns.</p><!--more--><p>More on the mill and the store.</p>", "publishDate": "2026-09-01T12:00:00Z", "state": "PUBLISHED",
+   "featuredImage": "https://example.com/engine.png", "featuredImageAltText": "The engine", "metaDescription": "On the engine.", "views": 40},
+  {"id": "401", "contentGroupId": "100", "name": "A-0 and After", "slug": "notes/a-0", "blogAuthorId": "201", "tagIds": [301],
+   "postBody": "<p>The first compiler.</p>", "postSummary": "<p>Why compilers.</p>", "publishDate": "2026-10-01T12:00:00Z", "state": "PUBLISHED", "views": 90},
+  {"id": "402", "contentGroupId": "100", "name": "Notes on Note G", "slug": "notes/note-g", "blogAuthorId": "200", "tagIds": [300, 301],
+   "postBody": "<p>Bernoulli numbers.</p>", "publishDate": "2026-11-01T12:00:00Z", "state": "PUBLISHED", "views": 10},
+  {"id": "403", "contentGroupId": "100", "name": "Draft", "slug": "notes/draft", "blogAuthorId": "200", "tagIds": [],
+   "postBody": "<p>Not yet.</p>", "state": "DRAFT"},
+  {"id": "404", "contentGroupId": "100", "name": "Scheduled", "slug": "notes/later", "blogAuthorId": "200", "tagIds": [],
+   "postBody": "<p>Later.</p>", "publishDate": "2999-01-01T00:00:00Z", "state": "SCHEDULED"}
+ ]
+}

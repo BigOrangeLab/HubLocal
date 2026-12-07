@@ -12,7 +12,7 @@ Run `hublocal --help` for a summary. If you haven't run `npm link`, use
 Renders a template to standard output. Warnings go to standard error.
 
 ```
-hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict] [--hubdb-table TABLE [--hubdb-path PATH]]
+hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict] [--hubdb-table TABLE [--hubdb-path PATH]] [--blog BLOG [--blog-path PATH]]
 ```
 
 | Option | Default | Description |
@@ -29,6 +29,8 @@ hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale T
 | `--strict` | off | Stop with an error at the first warning, instead of finishing the render. Useful in CI. |
 | `--hubdb-table TABLE` | none | Render as a HubDB [dynamic page](hubdb.md#dynamic-pages) of this table (name or id). Without `--hubdb-path`, the listing page. |
 | `--hubdb-path PATH` | none | The row's `hs_path` (`boston`), or `parent/child` for a child table's row. A path with no row is an error, where HubSpot would show its 404 page. |
+| `--blog BLOG` | none | Render as a page of this blog (an id, or `default`). Without `--blog-path`, the listing. See [Blogs](blog.md#blog-pages). |
+| `--blog-path PATH` | none | The path under the blog: a post's slug, `tag/<slug>`, `author/<slug>`, `page/2`, `archive/2026/09` or `all`. A path that names nothing is an error. |
 
 Examples:
 
@@ -112,7 +114,10 @@ serves `/events`, `/events/{hs_path}` and, for child tables,
 `/events/{hs_path}/{child hs_path}`. A path with no row is a 404. See
 [HubDB](hubdb.md#dynamic-pages).
 
-Not yet: blog listing and post pages (#34; a draft is in #66).
+**Blogs.** A route with `blog` (an id or `"default"`) serves the blog's listing
+at its own path, and its pages, tag and author listings and posts below it:
+`{"/notes": {"template": "templates/blog-listing.html", "postTemplate": "templates/blog-post.html", "blog": "default"}}`.
+See [Blogs](blog.md#in-hublocal-serve).
 
 ## `hublocal hubdb list`
 
@@ -230,3 +235,21 @@ hublocal content list [--db FILE]
 | `import` | Loads a snapshot file: `{"pages": [...], "files": [...]}`, in the API's shapes. `--replace` removes the pages and files that aren't in it. |
 | `list` | Each page and file, with its id and name. |
 
+## `hublocal blog ...`
+
+Blogs, posts, authors and tags for the `blog_*` functions and blog pages live in
+the same database. See [Blogs](blog.md).
+
+```
+hublocal blog pull --account <hs-account> [--db FILE] [--out FILE]
+HUBSPOT_ACCESS_TOKEN=<token> hublocal blog pull [--db FILE] [--out FILE]
+hublocal blog import <snapshot.json> [--db FILE] [--replace]
+hublocal blog list [--db FILE]
+```
+
+| Command | Description |
+|---|---|
+| `pull` | Reads every blog, post (drafts too, which never render), author and tag. It only reads from HubSpot, and needs the `content` scope. What it pulls replaces those kinds in the database. |
+| `pull --out FILE` | Writes a snapshot file instead of changing the database. |
+| `import` | Loads a snapshot file (the format is in [Blogs](blog.md#loading-posts)). `--replace` clears each kind in the file first. |
+| `list` | Each blog with its id, slug, name and number of posts, then the number of authors and tags. |

@@ -13,3 +13,6 @@ export { parseCrmQuery, applyCrmQuery } from './crm-query.ts';
 export { SqliteContent, CONTENT_KINDS } from './content-sqlite.ts';
 export { importContentJson, fetchContent } from './content-import.ts';
 export type { ContentSnapshot } from './content-import.ts';
+export { SqliteBlog, BLOG_KINDS } from './blog-sqlite.ts';
+export { importBlogJson, fetchBlog } from './blog-import.ts';
+export type { BlogSnapshot, BlogImportResult } from './blog-import.ts';

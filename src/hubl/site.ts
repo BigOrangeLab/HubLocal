@@ -17,6 +17,7 @@ import type { Environment, RenderContext } from '../core/environment.ts';
 import { HUBL_OBJECT } from './functions.ts';
 import { checkMenus, type MenuConfig } from './menus.ts';
 import type { DynamicPageConfig } from './dynamic-pages.ts';
+import type { BlogPageConfig } from './blog.ts';
 import { SITE_SETTINGS_DEFAULTS } from './site-settings-defaults.ts';
 import { copyTree } from './theme.ts';
 import { beanPropertyName, JAVA_BEAN, JAVA_TYPE, repr, TO_JSON, TO_STRING } from '../core/runtime.ts';
@@ -55,6 +56,8 @@ export interface SiteConfig {
   dynamicPage?: DynamicPageConfig;
   /** follow_me_links(): the portal's social accounts, as a list of dicts. */
   followMeLinks?: Values[];
+  /** Render as a blog page: a blog id (or "default") and the path under it ("", "my-post", "tag/news", ...). See docs/blog.md. */
+  blogPage?: BlogPageConfig;
 }
 
 const isObj = (v: unknown): v is Values => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -140,9 +143,10 @@ function parseQuery(q: string): Values {
   return out;
 }
 
-export function contentFor(ctx: RenderContext, site: SiteConfig): Values {
+export function contentFor(ctx: RenderContext, site: SiteConfig, page: Values | null = null): Values {
   const now = Date.now();
-  const given = isObj(site.content) ? site.content : {};
+  // A blog page's own fields (the post), then the site's content over them.
+  const given = { ...(page ?? {}), ...(isObj(site.content) ? site.content : {}) };
   const slug = typeof given.slug === 'string' ? given.slug : slugFor(ctx.page);
   const domain = site.domain ?? 'localhost';
   const scheme = site.scheme ?? 'https';
@@ -220,14 +224,15 @@ function pageMetaFor(content: Values, site: SiteConfig): Values {
   return hublObject({ ...out, ...given });
 }
 
-export function registerSite(env: Environment, site: SiteConfig = {}, opts: { locale?: string } = {}): void {
+export function registerSite(env: Environment, site: SiteConfig = {}, opts: { locale?: string; pageContent?: (ctx: RenderContext) => Values | null } = {}): void {
+  const pageContent = (ctx: RenderContext) => opts.pageContent?.(ctx) ?? null;
   // The content request, page_meta and builtin_body_classes follow: a
   // `content` passed to the render (only the render's own variables, never a
   // loop or set variable of the same name) laid over the defaults.
   const content = (ctx: RenderContext): Values => {
     if (ctx.extras.has('hubl:content')) return ctx.extras.get('hubl:content') as Values;
     const given = ctx.root.vars.get('content');
-    const base = contentFor(ctx, site);
+    const base = contentFor(ctx, site, pageContent(ctx));
     const out = merged(base, given);
     ctx.extras.set('hubl:content', out);
     return out;
@@ -238,7 +243,7 @@ export function registerSite(env: Environment, site: SiteConfig = {}, opts: { lo
     const scheme = site.scheme ?? 'https';
     return { ...base, absolute_url: `${scheme}://${site.domain ?? 'localhost'}/${String(slug)}`, ...given };
   };
-  env.addLazyGlobal('content', (ctx) => contentFor(ctx, site));
+  env.addLazyGlobal('content', (ctx) => contentFor(ctx, site, pageContent(ctx)));
   env.addLazyGlobal('request', (ctx) => requestFor(content(ctx), site));
   env.addLazyGlobal('page_meta', (ctx) => pageMetaFor(content(ctx), site));
   // An email has no "-page" classes (hs_email_content).
@@ -266,7 +271,7 @@ export function registerSite(env: Environment, site: SiteConfig = {}, opts: { lo
 /** Read a site config: an object, with the documented field types. Problems are thrown as messages. */
 export function checkSiteConfig(v: unknown): SiteConfig {
   if (!isObj(v)) throw new Error('should hold a JSON object, such as {"portalId": 123, "domain": "www.example.com"}');
-  const known = ['portalId', 'domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency', 'content', 'request', 'pageMeta', 'variables', 'themeSettings', 'menus', 'siteSettings', 'brandSettings', 'dynamicPage', 'followMeLinks'];
+  const known = ['portalId', 'domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency', 'content', 'request', 'pageMeta', 'variables', 'themeSettings', 'menus', 'siteSettings', 'brandSettings', 'dynamicPage', 'followMeLinks', 'blogPage'];
   for (const k of Object.keys(v)) if (!known.includes(k)) throw new Error(`"${k}" isn't a site setting; the settings are ${known.join(', ')}`);
   if (v.portalId !== undefined && !Number.isInteger(v.portalId)) throw new Error('"portalId" should be a whole number');
   for (const k of ['domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency']) {
@@ -281,6 +286,11 @@ export function checkSiteConfig(v: unknown): SiteConfig {
     const d = v.dynamicPage;
     if (!isObj(d) || (typeof d.table !== 'string' && !Number.isInteger(d.table))) throw new Error('"dynamicPage" should be {"table": "team", "path": "ada"}: a HubDB table name or id, and the row\'s path');
     if (d.path !== undefined && typeof d.path !== 'string') throw new Error('"dynamicPage.path" should be text, such as "ada" or "parent/child"');
+  }
+  if (v.blogPage !== undefined) {
+    const b = v.blogPage;
+    if (!isObj(b) || (b.blog !== undefined && typeof b.blog !== 'string' && !Number.isInteger(b.blog))) throw new Error('"blogPage" should be {"blog": "default", "path": "my-post"}: a blog id or "default", and the path under the blog');
+    if (b.path !== undefined && typeof b.path !== 'string') throw new Error('"blogPage.path" should be text, such as "my-post", "tag/news" or "page/2"');
   }
   return v as SiteConfig;
 }
