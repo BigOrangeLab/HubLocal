@@ -118,6 +118,22 @@ written to the page as `?`.
 | `{{ '😀abc'[0:1] }}` | `😀` | `?` |
 | `{% set café = 1 %}` | works | works (identifiers can use any letters) |
 
+### Macros
+
+A macro reads variables from the scope it's **called** in (Jinja2 uses the
+scope it was defined in):
+
+| Template | Jinja2 | HubL |
+|---|---|---|
+| `{% set x = 5 %}{% macro m() %}{{ x }}{% endmacro %}{% for x in [7] %}{{ m() }}{% endfor %}` | `5` | `7` |
+| `{% macro a() %}{{ y }}{% endmacro %}{% macro b(y) %}{{ a() }}{% endmacro %}{{ b(3) }}` | nothing | `3` |
+| `{% set a = 'out' %}{% macro m(a) %}{{ a }}{% endmacro %}{{ m() }}` | nothing | `out`: a parameter left out isn't set |
+| `{% from "lib.html" import m %}{{ m() }}`, where `m` prints `{{ module.heading }}`, inside a module | nothing | the module's heading |
+
+A macro from another file (`import`, `from`) sees the caller's variables
+plus that file's own top-level variables, which win. The file's top-level
+code can read the importer's variables too.
+
 ### Syntax that doesn't exist in HubL
 
 | Syntax | What happens on HubSpot (and in **HubL**ocal) |

@@ -2399,5 +2399,35 @@
   "name": "f_dict_method_vs_key",
   "template": "{% set d = {\"items\":1,\"keys\":2,\"get\":3,\"update\":4} %}[{{ d.items() }}|{{ d.keys() }}|{{ d.get(\"items\") }}|{% do d.update({\"z\":1}) %}{{ d|length }}|{{ d.items }}]",
   "context": {}
+ },
+ {
+  "name": "macro_scope_loop_var",
+  "template": "{% set x = 5 %}{% macro n() %}[{{ x }}]{% endmacro %}{% for x in [7] %}{{ n() }}{% endfor %}{{ n() }}",
+  "context": {}
+ },
+ {
+  "name": "macro_scope_callers_param",
+  "template": "{% macro a() %}[{{ y }}]{% endmacro %}{% macro b(y) %}{{ a() }}{% endmacro %}{{ b(3) }}{{ a() }}",
+  "context": {}
+ },
+ {
+  "name": "macro_scope_caller_body",
+  "template": "{% macro w(t) %}{% set q = 'Q' %}<{{ caller() }}>{% endmacro %}{% call w('b') %}{{ t }}{{ q }}{% endcall %}",
+  "context": {}
+ },
+ {
+  "name": "macro_scope_missing_param",
+  "template": "{% set a = 'out' %}{% macro m(a) %}[{{ a }}]{% endmacro %}{{ m('in') }}{{ m() }}",
+  "context": {}
+ },
+ {
+  "name": "macro_scope_set_local",
+  "template": "{% macro m() %}{% set z = 1 %}{{ z }}{% endmacro %}{{ m() }}[{{ z }}]",
+  "context": {}
+ },
+ {
+  "name": "macro_scope_set_after",
+  "template": "{% macro m() %}{{ late }}{% endmacro %}{% set late = 'L' %}{{ m() }}",
+  "context": {}
  }
 ]

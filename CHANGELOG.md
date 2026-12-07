@@ -41,6 +41,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed (to match HubSpot, as checked on a live portal)
 
+- **Macros** read variables from the scope they're called in, as Jinjava's
+  do, not the one they were defined in. A helper macro imported into a
+  module's `module.html` now sees `module`, and a loop variable at the call
+  wins. A macro from another file also sees that file's top-level variables,
+  and an imported file's top-level code can read the importer's variables.
+  A parameter left out with no default no longer hides a variable of the
+  same name.
 - **Includes:**
   - A bare include path (`partials/x.html`) resolves from the root only.
   - A missing include leaves `<!-- Missing Template at Path: '...' -->`.

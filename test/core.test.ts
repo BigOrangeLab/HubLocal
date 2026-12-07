@@ -141,6 +141,46 @@ describe('tags', () => {
   });
 });
 
+// Jinjava runs a macro in a child of the scope it's called from. A macro from
+// another file also brings that file's top-level variables (checked with
+// Jinjava 2.8.3; the same-file cases are macro_scope_* in oracle/cases.json).
+describe('macro scope', () => {
+  const loader = new MemoryLoader({
+    'lib.html': "{% macro m() %}[{{ x }}|{{ module.heading }}|{{ d }}]{% endmacro %}{% set d = 'D' %}",
+    'lib2.html': "{% set d = 'D2' %}{% macro h() %}<{{ d }}|{{ x }}>{% endmacro %}{% macro m() %}{% set x = 'inner' %}{{ h() }}|{{ d }}{% endmacro %}"
+      + "{% macro w() %}({{ caller() }}){% endmacro %}{% set top = x %}{% macro t() %}{{ top }}{% endmacro %}",
+    'inc.html': '{% macro im() %}[{{ x }}]{% endmacro %}',
+  });
+  const menv = new Environment({ loader });
+  const mr = (src: string) => menv.fromString(src).render();
+
+  test('an imported macro sees the caller\'s variables', () => {
+    assert.equal(mr("{% set x = 5 %}{% set module = {'heading': 'H'} %}{% from 'lib.html' import m %}{{ m() }}"), '[5|H|D]');
+    assert.equal(mr("{% set x = 5 %}{% import 'lib.html' as L %}{{ L.m() }}"), '[5||D]');
+  });
+  test('a loop variable at the call wins', () => {
+    assert.equal(mr("{% from 'lib.html' import m %}{% set x = 6 %}{% for x in [7] %}{{ m() }}{% endfor %}"), '[7||D]');
+  });
+  test('the macro file\'s own variables win over the caller\'s, and don\'t leak', () => {
+    assert.equal(mr("{% set d = 'C' %}{% from 'lib.html' import m %}{{ m() }}{{ d }}"), '[||D]C');
+  });
+  test('macros from the same file call each other in the calling macro\'s scope', () => {
+    assert.equal(mr("{% set x = 1 %}{% from 'lib2.html' import m %}{{ m() }}[{{ x }}]"), '<D2|inner>|D2[1]');
+  });
+  test('a call block body sees the page\'s variables', () => {
+    assert.equal(mr("{% set x = 1 %}{% from 'lib2.html' import w %}{% set y = 'Y' %}{% call w() %}{{ y }}{{ x }}{% endcall %}"), '(Y1)');
+  });
+  test('an imported file\'s top-level code reads the importer\'s variables', () => {
+    assert.equal(mr("{% set x = 9 %}{% from 'lib2.html' import t %}{{ t() }}"), '9');
+  });
+  test('a macro from an include follows the call site', () => {
+    assert.equal(mr("{% set x = 3 %}{% include 'inc.html' %}{{ im() }}{% for x in [4] %}{{ im() }}{% endfor %}"), '[3][4]');
+  });
+  test('a parameter given no value lets the caller\'s variable show through', () => {
+    assert.equal(mr("{% set a = 'out' %}{% macro m(a) %}[{{ a }}]{% endmacro %}{{ m('in') }}{{ m() }}"), '[in][out]');
+  });
+});
+
 describe('tests', () => {
   test('defined / none / number', () => assert.equal(r('{{ x is defined }} {{ y is not defined }} {{ none is none }} {{ 3 is number }}', { x: 1 }), 'true true true true'));
   test('divisibleby without parens', () => assert.equal(r('{{ 9 is divisibleby 3 }}'), 'true'));

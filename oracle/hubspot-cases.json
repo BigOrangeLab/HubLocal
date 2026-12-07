@@ -2444,5 +2444,25 @@
   "name": "hs_global_partial_missing",
   "template": "a{% global_partial path=\"./_fx/nope.html\" %}b",
   "context": {}
+ },
+ {
+  "name": "hs_macro_import_scope",
+  "template": "{% set x = 5 %}{% set module = {'heading': 'H'} %}{% from './_fx/macro-lib.html' import m %}{{ m() }}|{% import './_fx/macro-lib.html' as L %}{{ L.m() }}|{% for x in [7] %}{{ m() }}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "hs_macro_import_own_vars",
+  "template": "{% set d = 'C' %}{% from './_fx/macro-lib.html' import m %}{{ m() }}|{{ d }}",
+  "context": {}
+ },
+ {
+  "name": "hs_macro_import_reads_importer",
+  "template": "{% set x = 9 %}{% from './_fx/macro-lib.html' import t %}{{ t() }}",
+  "context": {}
+ },
+ {
+  "name": "hs_macro_in_module",
+  "template": "{% module \"mm1\" path=\"./_fx/hl_macro\" heading=\"Hi\" %}|{% module \"mm2\" path=\"./_fx/hl_macro\" %}",
+  "context": {}
  }
 ]

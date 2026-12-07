@@ -163,6 +163,7 @@ When a template looks right but renders wrong, it's usually one of these
 | `'1,000' * 2` | renders nothing | `('1,000'|int) * 2` |
 | `{% set a, b = pair %}` | **blanks the whole page** | `{% set a, b = x, y %}` |
 | `{% filter %}`, `{% with %}` | not HubL; tags ignored | a macro, or `set` |
+| a macro that relies on its definition's variables | macros read the **caller's** scope (a loop variable at the call wins; an imported macro sees `module`) | pass values as arguments |
 | `|min`, `|max` | not filters; renders nothing | `|sort|first`, `|sort|last` |
 | `4 / 2` | `2.0` | `(4 / 2)|int` |
 | `format_currency_value('de-DE', 'EUR')` | positional args ignored | `format_currency_value(locale='de-DE', currency='EUR')` |

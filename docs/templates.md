@@ -172,6 +172,14 @@ Evaluates an expression and throws the result away, for its side effects:
   extra keyword arguments.
 - Macros can call themselves.
 - `{% call(x) ... %}` (passing arguments to `caller`) isn't supported in HubL.
+- A macro reads variables from where it's **called**, not where it's defined,
+  as in Jinjava. A loop variable at the call wins over a page variable of the
+  same name, and a helper macro imported into a module's `module.html` can
+  print `{{ module.heading }}`. A macro from another file (`import` or `from`)
+  also sees that file's top-level variables, which win over the caller's. A
+  parameter the call leaves out, with no default, isn't set, so a variable of
+  the same name at the call shows through. A `{% set %}` inside a macro stays
+  inside it.
 
 ### `include`, `import`, `from`
 
@@ -190,8 +198,9 @@ Evaluates an expression and throws the result away, for its side effects:
   `include ... without context` gives it a fresh scope instead.
 - A missing include leaves `<!-- Missing Template at Path: '...' -->` in the
   output, as HubSpot does, plus a warning. `ignore missing` leaves nothing.
-- An imported template is rendered in isolation. Its top-level macros and `set`
-  variables become attributes of the import.
+- An imported template's top-level code can read the importing template's
+  variables, but what it sets stays its own: its top-level macros and `set`
+  variables become attributes of the import, and don't change the importer's.
 
 ### `global_partial`
 
