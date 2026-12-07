@@ -16,6 +16,9 @@ All notable changes to this project are documented here. The format follows
   formatting, `|int`/`|float` parsing and the HubL `locale` variable follow the
   portal's language, as on HubSpot.
 - An Agent Skill for coding agents, `skills/hublocal/SKILL.md`.
+- `{% require_head %}...{% end_require_head %}` puts its body in
+  `standard_header_includes`, before the page's CSS, as on HubSpot. It used to
+  warn `Unknown tag` and leave the body where the tag was.
 - `{% global_partial path="..." %}` renders the partial inside the
   `<div data-global-resource-path="...">` wrapper a HubSpot page has, so
   headers and footers placed with it no longer disappear locally.

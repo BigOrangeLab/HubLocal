@@ -31,6 +31,19 @@ describe('require_css and require_js', () => {
       + '<link class="hs-async-css" rel="preload" href="https://e.com/q.css" as="style" onload="this.onload=null;this.rel=\'stylesheet\'">\n<noscript><link rel="stylesheet" href="https://e.com/q.css"></noscript>\n'
       + '<script defer src="https://e.com/a.js"></script>\n<script>var h;</script></h>');
   });
+  test('{% require_head %} puts its body in the head, before the CSS, and prints nothing where it is', () => {
+    const res = env.fromString(`<h>${H}</h><b>{{ require_css("https://e.com/t.css") }}{% require_head %}\n  <meta name="robots" content="noindex">\n{% end_require_head %}{% require_head %}\n  <meta name="robots" content="noindex">\n{% end_require_head %}</b>`, 'theme/templates/page.html').renderWithDetails({});
+    assert.equal(res.output, '<h>\n  <meta name="robots" content="noindex">\n\n<link rel="stylesheet" href="https://e.com/t.css"></h><b></b>');
+    assert.deepEqual(res.warnings, []);
+  });
+  test('{% require_head %} in a module reaches the head too', () => {
+    const e = createHublEnvironment({ loader: new MemoryLoader({
+      'theme/modules/m.module/module.html': '{% require_head %}<link rel="canonical" href="{{ module.u }}">{% end_require_head %}M',
+      'theme/modules/m.module/fields.json': '[{ "name": "u", "type": "text", "default": "https://e.com/c" }]',
+    }) });
+    assert.equal(e.fromString(`<h>${H}</h>{% module "m" path="../modules/m" no_wrapper=True %}`, 'theme/templates/page.html').render({}),
+      '<h><link rel="canonical" href="https://e.com/c"></h>M');
+  });
   test('the footer gets scripts by default', () => {
     assert.equal(out(`{{ require_js("https://e.com/b.js", {"async": true}) }}{{ require_js("https://e.com/b.js") }}{% require_js %}<script>var y;</script>{% end_require_js %}<f>${F}</f>`),
       '<f><script async src="https://e.com/b.js"></script>\n<script>var y;</script></f>');
