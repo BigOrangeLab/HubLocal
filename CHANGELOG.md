@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `hublocal render` and `serve` write the page out as a published HubSpot page
+  has it, parsed as HTML and written again as jsoup does (#107): names in lower
+  case (SVG too), double-quoted attributes, no `/` on void elements, `&` and
+  `<` escaped in text, `<!doctype html>`. `--raw-html` turns it off; in the
+  library it's the `normalizeHtml` option, off by default as in a template
+  preview.
 - `{% inline_rich_text field="..." value="..." %}`, the in-place editable rich
   text tag, prints its value inside HubSpot's `<div ... data-hs-cos-field="...">`
   wrapper, as on a published page. It used to warn `Unknown tag` and print

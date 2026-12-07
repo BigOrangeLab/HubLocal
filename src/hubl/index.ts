@@ -12,6 +12,7 @@ import { registerGlobalPartial } from './global-partial.ts';
 import { registerTemplateAnnotations } from './annotations.ts';
 import { registerAssets } from './assets.ts';
 import { registerImages } from './images.ts';
+import { registerHtmlNormalize } from './html-normalize.ts';
 import { registerDnd } from './dnd.ts';
 import { registerCrm } from './crm.ts';
 import { registerContent } from './content.ts';
@@ -45,6 +46,13 @@ export interface HublEnvironmentOptions extends EnvironmentOptions {
    * variables. See docs/content.md.
    */
   page?: PageRecord;
+  /**
+   * Write the finished page out as a published HubSpot page has it: parsed
+   * as HTML and written again, as jsoup does (see html-normalize.ts). Off by
+   * default, as in a template preview; `hublocal render` and `serve` turn it
+   * on (unless --raw-html).
+   */
+  normalizeHtml?: boolean;
 }
 
 export function createHublEnvironment(options: HublEnvironmentOptions = {}): Environment {
@@ -81,6 +89,8 @@ export function createHublEnvironment(options: HublEnvironmentOptions = {}): Env
   registerMenus(env, opts.site?.menus, { domain: opts.site?.domain });
   registerAssets(env);
   registerImages(env, opts.site);
+  // Last, after the other finishers have filled in the page. Emails aren't published pages.
+  if (opts.normalizeHtml && opts.site?.pageType !== 'email') registerHtmlNormalize(env);
   registerDnd(env);
   registerPage(env, opts.page);
   return env;

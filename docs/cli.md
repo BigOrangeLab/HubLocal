@@ -12,7 +12,7 @@ Run `hublocal --help` for a summary. If you haven't run `npm link`, use
 Renders a template to standard output. Warnings go to standard error.
 
 ```
-hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict] [--hubdb-table TABLE [--hubdb-path PATH]]
+hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict] [--raw-html] [--hubdb-table TABLE [--hubdb-path PATH]]
 hublocal render --page ID|PATH [<template>] [same options]
 ```
 
@@ -28,6 +28,7 @@ hublocal render --page ID|PATH [<template>] [same options]
 | `--site FILE` | none | JSON site config: `portalId`, `domain`, `language`, `content`, `request`, `variables`, ... for `content`, `request`, `page_meta`, `hub_id` and the other page variables, plus defaults for `locale`, `currency`, `timeZone` and `themeSettings` (the flags win). See [Site and page variables](site.md). |
 | `--theme-settings FILE` | none | JSON object of theme settings (such as `{"colors": {"primary": {"color": "#ff0000"}}}`), laid over the defaults in the theme's `fields.json` for `theme`. The theme is the nearest folder above the template with a `theme.json`, so make `--root` that folder or one above it. See [Theme settings](templates.md#theme-settings-theme). |
 | `--strict` | off | Stop with an error at the first warning, instead of finishing the render. Useful in CI. |
+| `--raw-html` | off | Print the template's markup as it renders. Without it, the page is written out as a published HubSpot page has it: tag and attribute names in lower case, attributes double-quoted, no `/` on `<br>` and `<img>`, `&` and `<` escaped in text (see [fidelity.md](fidelity.md#published-pages-are-written-out-again)). `serve` takes it too. |
 | `--hubdb-table TABLE` | none | Render as a HubDB [dynamic page](hubdb.md#dynamic-pages) of this table (name or id). Without `--hubdb-path`, the listing page. |
 | `--hubdb-path PATH` | none | The row's `hs_path` (`boston`), or `parent/child` for a child table's row. A path with no row is an error, where HubSpot would show its 404 page. |
 | `--page ID\|PATH` | none | Render a page pulled with `content pull` (by id, or URL path such as `/about`), with the values saved in its editor and its name, title and URL as the page variables. The template is the page's `templatePath` under `--root` unless you name one. A path below a HubDB dynamic page (`/events/boston`) renders that row. See [Rendering a pulled page](content.md#rendering-a-pulled-page). |

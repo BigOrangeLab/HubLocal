@@ -3,7 +3,7 @@
 //
 // hublocal command-line interface.
 //
-//   hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict]
+//   hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict] [--raw-html]
 //                    [--hubdb-table TABLE [--hubdb-path PATH]]
 //   hublocal render --page ID|PATH [<template>] [render options]
 //   hublocal serve [--root DIR] [--port N] [--host HOST] [--routes FILE] [--pages] [--no-reload] [--no-overlay] [render options]
@@ -40,7 +40,7 @@ import { findPage, outsideThemeProblem, pageHubDbTable, pageTemplate, type Found
 const HELP = `hublocal — render HubL templates locally
 
 Usage:
-  hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict]
+  hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict] [--raw-html]
                   [--hubdb-table TABLE [--hubdb-path PATH]]
   hublocal render --page ID|PATH [<template>] [render options]
   hublocal serve [--root DIR] [--port N] [--host HOST] [--routes FILE] [--pages] [--no-reload] [--no-overlay] [render options]
@@ -69,6 +69,8 @@ Options:
   --theme-settings FILE  JSON file of theme settings, laid over the defaults in fields.json
                   for the theme variable (a theme is a folder with theme.json, inside --root)
   --strict        Fail on the first warning
+  --raw-html      Print the template's markup as it renders, not written out again as a
+                  published HubSpot page has it (lower-case names, quoted attributes, ...)
   --hubdb-table TABLE  render: render as a HubDB dynamic page of TABLE (name or id)
   --hubdb-path PATH    render: the row's path ("ada", or "parent/child" for a child table's row);
                   without it, the listing page
@@ -162,6 +164,7 @@ async function main(argv: string[]): Promise<void> {
       pages: { type: 'boolean', default: false },
       'no-reload': { type: 'boolean', default: false },
       'no-overlay': { type: 'boolean', default: false },
+      'raw-html': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
@@ -212,7 +215,7 @@ async function main(argv: string[]): Promise<void> {
       try { themeSettings = JSON.parse(readFileSync(values['theme-settings'], 'utf8')); } catch (e) { fail(`--theme-settings ${values['theme-settings']}: ${(e as Error).message}`); }
       if (typeof themeSettings !== 'object' || themeSettings === null || Array.isArray(themeSettings)) fail(`--theme-settings ${values['theme-settings']} should hold a JSON object, such as {"colors": {"primary": {"color": "#336699"}}}`);
     }
-    return { strict: values.strict, locale: values.locale ?? site.locale, currency: values.currency ?? site.currency, timeZone, themeSettings, site, page: found?.page, providers: { hubdb, crm, content } };
+    return { strict: values.strict, locale: values.locale ?? site.locale, currency: values.currency ?? site.currency, timeZone, themeSettings, site, page: found?.page, providers: { hubdb, crm, content }, normalizeHtml: !values['raw-html'] };
   };
 
   if (cmd === 'serve') {
