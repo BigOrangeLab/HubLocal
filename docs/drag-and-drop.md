@@ -61,7 +61,8 @@ HubSpot reads the tags inside an area as a layout, not as template code:
 
 Arguments work as they do for [`{% module %}`](modules.md#tag-arguments): they
 aren't HubL expressions, and **an unquoted value swallows the arguments after
-it**. `width=8 offset=4` sets neither; write `width="8" offset="4"`.
+it** unless a comma ends it. `width=8 offset=4` sets neither; write
+`width="8" offset="4"`, or `width=8, offset=4`.
 
 - `dnd_area`: the name comes first. `class` is added to the outer `<div>`.
 - `dnd_column` and `dnd_module`: `width` (default 12) and `offset` (default 0)

@@ -76,6 +76,11 @@ export function splitModuleArgs(raw: string): ModuleArgs {
     }
     // Commas between arguments are allowed (md_comma).
     if (lastEq !== -1) params.push([raw.slice(i, lastEq).replace(/^[\s,]+/, '').trim(), raw.slice(lastEq + 1, j).trim()]);
+    else {
+      // Text with no "=", such as " World" after t=Hello, World: HubSpot ignores it (mq_comma_text_end).
+      const rest = raw.slice(i, j).replace(/^[\s,]+|[\s,]+$/g, '');
+      if (rest) params.push(['', rest]);
+    }
     i = j;
   }
   return { name, params };
@@ -175,6 +180,8 @@ export interface ArgValue {
   text: string; value: unknown;
   /** Saved in the page editor (page.ts storedArg), not written in the template. */
   saved?: boolean;
+  /** From a module_attribute with is_json=true: `value` is the JSON as read. */
+  json?: boolean;
 }
 
 export function argValue(raw: string, ctx: RenderContext): ArgValue {
@@ -568,6 +575,10 @@ function checkFieldNames(ctx: RenderContext, fields: unknown[], file: string, li
 export function moduleParams(ctx: RenderContext, tag: string, params: Array<[string, string]>, line?: number): Map<string, string> {
   const args = new Map<string, string>();
   for (const [k, v] of params) {
+    if (k === '') {
+      ctx.warn(`${tag}: "${v}" isn't an argument (it has no "="), so HubSpot ignores it. If it's the rest of a value that has a comma in it, quote the value: a comma ends an unquoted one`, line);
+      continue;
+    }
     if (/[\s=]/.test(k)) {
       ctx.warn(`${tag}: "${k}" isn't one argument. On HubSpot an unquoted value runs on into the next argument, so none of these are set; quote each value (count="7" show="false"), or end it with a comma`, line);
       continue;
@@ -638,7 +649,10 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
     }
     const text = attrs?.get(k);
     if (text === undefined) return undefined;
-    return { text, value: attrs!.parsed.has(k) ? attrs!.parsed.get(k) : parseLiteral(text) };
+    if (!attrs!.parsed.has(k)) return { text, value: parseLiteral(text) };
+    // A JSON string is its text, without the quotes (mb_json_scalar_text).
+    const value = attrs!.parsed.get(k);
+    return { text: typeof value === 'string' ? value : text, value, json: true };
   };
   const flag = (k: string) => { const a = get(k); return a !== undefined && isTruthy(literalOrText(a)); };
   const noWrapper = flag('no_wrapper');
@@ -690,7 +704,7 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
       continue;
     }
     const a = get(f.name);
-    if (a) values[f.name] = override(f, values[f.name], a);
+    if (a) values[f.name] = a.json && a.value === null ? null : override(f, values[f.name], a);
   }
   for (const k of attrs?.keys() ?? []) {
     if (!OPTIONS.has(k) && !fields.some((f) => f && f.name === k)) warn(`${tag} "${name}": {% module_attribute "${k}" %} sets nothing; the module has no field named "${k}"`);
@@ -751,12 +765,12 @@ export function tagId(ctx: RenderContext, name: string): string | null {
   return prefix === null ? (name || null) : prefix + name;
 }
 
-/** Store a module_attribute or widget_attribute value; false outside a block. */
 /** The values of module_attribute and widget_attribute tags as text, and the is_json ones as read. */
 export class AttrMap extends Map<string, string> {
   readonly parsed = new Map<string, unknown>();
 }
 
+/** Store a module_attribute or widget_attribute value; false outside a block. */
 export function setAttribute(ctx: RenderContext, field: string, text: string, parsed?: { value: unknown }): boolean {
   const sink = ctx.extras.get(ATTRS) as AttrMap | undefined;
   if (!sink) return false;
@@ -779,14 +793,19 @@ function jsonAttribute(call: TagCall, field: string): { text: string; value: unk
   const holes: string[] = [];
   // Private-use characters, which JSON allows inside a string and nowhere else.
   const src = outs.map((o) => (o.text ? o.out : `\uE000${holes.push(o.out) - 1}\uE001`)).join('');
-  let value: unknown;
-  try { value = JSON.parse(src); } catch { value = undefined; }
-  if (value === undefined) {
-    call.ctx.warn(holes.length
+  // An empty body sets the field to null (mb_json_empty).
+  if (src.trim() === '') return { text, value: null };
+  const parse = (s: string) => { try { return { value: JSON.parse(s) as unknown }; } catch { return null; } };
+  const parsed = parse(src);
+  if (!parsed) {
+    // Blame the HubL only if the body would be valid JSON with a value in its place.
+    const hublToBlame = holes.length > 0 && parse(src.replace(/\uE000\d+\uE001/g, '0')) !== null;
+    call.ctx.warn(hublToBlame
       ? `module_attribute "${field}" is_json=true: HubSpot reads the body as JSON before it runs the HubL in it, so HubL outside a quoted string makes the JSON invalid and the field gets the text instead. Put the HubL in quotes ("{{ x }}"), or drop is_json=true, which runs the HubL first`
       : `module_attribute "${field}" is_json=true: the body isn't valid JSON, so the field gets it as text`, call.line);
     return { text, value: text };
   }
+  const value = parsed.value;
   const fill = (s: string) => s.replace(/\uE000(\d+)\uE001/g, (_, i: string) => holes[Number(i)]);
   const walk = (v: unknown): unknown => typeof v === 'string' ? fill(v)
     : Array.isArray(v) ? v.map(walk)
@@ -839,8 +858,11 @@ export function registerModules(env: Environment): void {
     render(call) {
       const field = toStr(call.args[0] ?? '');
       if (!field) { call.ctx.warn('module_attribute needs a field name, as in {% module_attribute "heading" %}'); return ''; }
+      if (!call.ctx.extras.get(ATTRS)) { call.ctx.warn('module_attribute only works inside a module_block, dnd_module or widget_block; HubSpot renders nothing for it here'); return ''; }
       let ok: boolean;
-      if (isTruthy(call.kwargs.is_json)) {
+      // is_json="false" is false (mb_json_false_str).
+      const json = call.kwargs.is_json;
+      if (typeof json === 'string' ? json.trim().toLowerCase() === 'true' : isTruthy(json)) {
         const { text, value } = jsonAttribute(call, field);
         ok = setAttribute(call.ctx, field, text, { value });
       } else ok = setAttribute(call.ctx, field, call.body());

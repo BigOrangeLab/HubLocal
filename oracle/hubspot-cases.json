@@ -2705,5 +2705,50 @@
   "name": "mq_nl_dict",
   "template": "{% module \"qc8\" path=\"./_fx/hl_mini\" n=7\n  g={\"y\": 9} %}",
   "context": {}
+ },
+ {
+  "name": "mq_comma_text_end",
+  "template": "{% module \"qd1\" path=\"./_fx/hl_mini\" t=Hello, World %}",
+  "context": {}
+ },
+ {
+  "name": "mq_comma_text_mid",
+  "template": "{% module \"qd2\" path=\"./_fx/hl_mini\" t=Hello, World n=\"7\" %}",
+  "context": {}
+ },
+ {
+  "name": "mq_comma_paren",
+  "template": "{% module \"qd3\" path=\"./_fx/hl_mini\" t=f(a, b), n=\"7\" %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_column_comma",
+  "template": "{% dnd_area \"fc\" %}{% dnd_section %}{% dnd_column width=8, offset=4 %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "mb_json_empty",
+  "template": "{% module_block module \"j8\" path=\"./_fx/hl_card\" %}{% module_attribute \"meta\" is_json=true %}{% end_module_attribute %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_json_false_str",
+  "template": "{% set n = 5 %}{% module_block module \"j9\" path=\"./_fx/hl_card\" %}{% module_attribute \"meta\" is_json=\"false\" %}{\"kicker\": \"K\", \"level\": {{ n }}}{% end_module_attribute %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_json_scalar_text",
+  "template": "{% module_block module \"j10\" path=\"./_fx/hl_card\" %}{% module_attribute \"heading\" is_json=true %}\"abc\"{% end_module_attribute %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_json_comment",
+  "template": "{% module_block module \"j11\" path=\"./_fx/hl_card\" %}{% module_attribute \"meta\" is_json=true %}{# c #}{\"kicker\": \"K\"}{% end_module_attribute %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_json_trailing_comma_hubl",
+  "template": "{% set k = \"KK\" %}{% module_block module \"j12\" path=\"./_fx/hl_card\" %}{% module_attribute \"meta\" is_json=true %}{\"kicker\": \"{{ k }}\",}{% end_module_attribute %}{% end_module_block %}",
+  "context": {}
  }
 ]

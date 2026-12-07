@@ -152,6 +152,10 @@ describe('module tag arguments', () => {
     assert.deepEqual(splitModuleArgs('b=false, t="x"').params, [['b', 'false'], ['t', '"x"']]);
     assert.deepEqual(splitModuleArgs('n=7\n t="x"').params, [['n=7\n t', '"x"']]);
     assert.deepEqual(splitModuleArgs('g={"a": 1, "b": 2}, t="x"').params, [['g', '{"a": 1, "b": 2}'], ['t', '"x"']]);
+    // A comma cuts an unquoted value short; the rest is ignored, with a warning (mq_comma_text_end).
+    const cut = r('{% module "m" path="../modules/card" no_wrapper="true" t=Hello, World %}');
+    assert.equal(JSON.parse(cut.output).t, 'Hello');
+    assert.match(cut.warnings[0].message, /"World" isn't an argument/);
   });
   test('splitModuleArgs and parseLiteral', () => {
     assert.deepEqual(splitModuleArgs(' "a" path="p" t="x"n=7 heading=heading ~ "!"'), { name: 'a', params: [['path', '"p"'], ['t', '"x"'], ['n=7 heading', 'heading ~ "!"']] });
@@ -226,6 +230,17 @@ describe('module_block', () => {
     assert.match(bad.warnings[0], /reads the body as JSON before it runs the HubL/);
     // Without is_json the body runs first, then is read (mb_nojson_hubl_number).
     assert.deepEqual(g('{"x": "K", "y": {{ n }}}', ''), { g: { x: 'K', y: 5 }, warnings: [] });
+    // is_json="false" is false; an empty body is null; a JSON string loses its quotes (mb_json_false_str, _empty, _scalar_text).
+    assert.deepEqual(g('{"x": "K", "y": {{ n }}}', ' is_json="false"'), { g: { x: 'K', y: 5 }, warnings: [] });
+    assert.deepEqual(g(''), { g: null, warnings: [] });
+    assert.deepEqual(g('{"x": {{ k|tojson }}}').g, '{"x": "KK"}');
+    const trailing = g('{"x": "{{ k }}",}');
+    assert.equal(trailing.g, '{"x": "KK",}');
+    assert.match(trailing.warnings[0], /isn't valid JSON/);
+    const t = r('{% module_block module "b" path="../modules/m" %}{% module_attribute "t" is_json=true %}"abc"{% end_module_attribute %}{% end_module_block %}');
+    assert.equal(t.output, W('b', 'b:abc:2:a'));
+    // Outside a block: one warning, not a JSON one too.
+    assert.equal(r('{% module_attribute "g" is_json=true %}{"y": {{ n }}}{% end_module_attribute %}').warnings.length, 1);
   });
   test('the body runs as template code; the last attribute wins (mb_body_code, mb_attr_twice)', () => {
     assert.equal(r('{% module_block module "b" path="../modules/m" %}TEXT{% set leak = "L" %}{% if true %}{% module_attribute "t" %}one{% end_module_attribute %}{% endif %}{% module_attribute "t" %}two{% end_module_attribute %}{% end_module_block %}[{{ leak }}]').output,
