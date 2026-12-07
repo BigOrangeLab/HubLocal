@@ -426,6 +426,38 @@ assets. HubSpot also serves `module.css` and `module.js` from its CDN on a live
 page; this is how a template preview shows them. Use
 `require_css(get_asset_url("../css/main.css"))` for a theme's own files.
 
+### File Manager images
+
+On a published page, HubSpot serves a File Manager image at the size its
+`<img>` asks for, and **HubL**ocal does the same to the rendered page. Every
+`<img>` on the page counts (in a template, a module or a rich-text value)
+when its `src` is a File Manager URL, `https://<domain>/hubfs/<path>`, and it
+has a `width` in whole pixels:
+
+```html
+<img src="https://www.example.com/hubfs/badge.png" alt="Badge" width="136" height="45">
+```
+
+becomes
+
+```html
+<img src="https://www.example.com/hs-fs/hubfs/badge.png?width=136&amp;height=45&amp;name=badge.png" alt="Badge" width="136" height="45" srcset="https://www.example.com/hs-fs/hubfs/badge.png?width=68&amp;height=23&amp;name=badge.png 68w, …?width=136&amp;height=45… 136w, …204w, …272w, …340w, …?width=408&amp;height=135… 408w" sizes="(max-width: 136px) 100vw, 136px">
+```
+
+The `srcset` has the image at half, one, one and a half, two, two and a half
+and three times the width (and the height, when there is one), rounded half
+up. The URLs are on the site's `domain` (see [site.md](site.md)), as HubSpot
+puts them on the page's own domain. Without a domain, or with one HubSpot
+can't be serving (`localhost`, an IP address, a domain with a port), they
+stay on the file's domain, so the images still load. Left as they are:
+images without a `width` (a CSS width doesn't count), a `width` or `height`
+that isn't a whole number of pixels (`100%`, `""`), SVG files, an `<img>`
+that already has a `srcset` or `sizes`, a `src` with a query, a relative
+`/hubfs/` path, files on HubSpot's file hosts (`*.hubspotusercontent*.net`),
+other URLs, images inside comments, scripts, styles and textareas, emails,
+and the `.css` and `.js` files `hublocal serve` renders. See [fidelity.md](fidelity.md#file-manager-images) for what was
+checked.
+
 ### Theme settings (`theme`)
 
 In a template inside a theme (the nearest folder above the page template

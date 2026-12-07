@@ -11,6 +11,7 @@ import { registerModules } from './modules.ts';
 import { registerGlobalPartial } from './global-partial.ts';
 import { registerTemplateAnnotations } from './annotations.ts';
 import { registerAssets } from './assets.ts';
+import { registerImages } from './images.ts';
 import { registerDnd } from './dnd.ts';
 import { registerCrm } from './crm.ts';
 import { registerContent } from './content.ts';
@@ -79,6 +80,7 @@ export function createHublEnvironment(options: HublEnvironmentOptions = {}): Env
   registerEmail(env, opts.site);
   registerMenus(env, opts.site?.menus, { domain: opts.site?.domain });
   registerAssets(env);
+  registerImages(env, opts.site);
   registerDnd(env);
   registerPage(env, opts.page);
   return env;

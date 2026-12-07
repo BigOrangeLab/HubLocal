@@ -122,6 +122,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- An `<img>` of a File Manager file (`https://<domain>/hubfs/…`) with a
+  `width` now gets the resized `src`, `srcset` and `sizes` a published HubSpot
+  page gives it, wherever it is on the page: rich text, a template or a
+  module (#110). The URLs go on the site's `domain`. SVGs, images without a
+  `width`, and other URLs are left alone. See docs/templates.md.
 - A module's CSS (`module.css`, and anything its `module.html` requires
   with `require_css`) now comes after the stylesheets the template requires,
   wherever the template requires them (#109). A layout that called
