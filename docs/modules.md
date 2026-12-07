@@ -88,7 +88,7 @@ Field values are the `default` from `fields.json`, with these extras:
 | `color` | Also `css`, `hex`, `rgb` and `rgba`. `css` is the hex color at opacity 100, otherwise `rgba(r, g, b, N%)`. With no opacity, `opacity` is `none` and the color counts as opaque. |
 | `link` | Also `rel` (`nofollow`, `noopener`, `sponsored` and `ugc`, from the flags), and `sponsored` and `user_generated_content` default to `false`. Its `url` is filled in as for a `url` field. |
 | `url` | Also `href_with_scheme`, the same as `href`, and `content_id: none`. |
-| `hubdbrow` | Also `table_id`: the field's `table_name_or_id`, unless the value has one. |
+| `hubdbrow` | Also `table_id`: the field's `table_name_or_id`, unless the value has one. With an `id`, also `columns`: the row from HubDB. |
 
 Two of these come from a published page rather than a template preview, and
 apply wherever a value comes from (defaults, tag arguments, a group's or
@@ -96,9 +96,16 @@ repeater's items):
 
 - **hubdbrow.** The page editor saves only `{"id": ...}`, but on the page the
   value also has the table, so `hubdb_table_row(row.table_id, row.id)` finds the
-  row. **Not checked:** whether HubSpot gives `table_id` as a number or as
-  text (HubLocal keeps `table_name_or_id` as written), and whether it adds other
-  keys, such as the row's name or columns.
+  row, and `columns`: the row's values by column name, with `hs_name` and
+  `hs_path` (`row.columns.hs_name`). HubLocal reads the row from the local
+  HubDB database, in the shape `hubdb_table_row` gives (images, select
+  options, foreign rows). If the table or row isn't loaded, `columns` is left
+  out and HubLocal warns once per module and row. These lookups don't count
+  against any HubDB call limit (HubLocal enforces none). **Not checked:**
+  whether HubSpot gives `table_id` as a number or as text (HubLocal keeps
+  `table_name_or_id` as written), what `columns` is for a missing row, and
+  whether it adds other keys, such as the row's name or path at the top
+  level.
 - **Links to pages.** A `link` or `url` value whose `type` is `CONTENT` is
   saved with a `content_id` and no `href`. On the page, `href` and
   `href_with_scheme` are the linked page's full URL (its `url`, as

@@ -143,7 +143,48 @@ function tableView(t: HubDbTable) {
   };
 }
 
+/** Each environment's HubDB provider, for hubDbRowColumns. */
+const providers = new WeakMap<Environment, HubDbProvider | undefined>();
+const WARNED_ROWS = 'hubdbrow-warned';
+
+/**
+ * The row a module's hubdbrow value points to, as hubdb_table_row gives it
+ * (hs_name, hs_path and every column): HubSpot puts it in the value's
+ * `columns` on a published page. Null, with one warning per module, table, row
+ * and render, when the table or row isn't loaded. Not counted against any
+ * per-page HubDB call limit (HubLocal enforces none).
+ */
+export function hubDbRowColumns(ctx: RenderContext, table: unknown, rowId: unknown, where: string, line?: number): Record<string, unknown> | null {
+  const p = providers.get(ctx.env);
+  let problem: string;
+  try {
+    const t = p?.getTable(toStr(table)) ?? null;
+    const r = t ? p!.getRow(t.id, toStr(rowId)) : null;
+    if (t && r) {
+      const seen = new Map<number, HubDbTable | null>();
+      return rowView(r, t, (id) => {
+        if (!seen.has(id)) seen.set(id, p!.getTable(id));
+        return seen.get(id)!;
+      });
+    }
+    problem = !p ? 'no HubDB data source is configured'
+      : !t ? `HubDB table "${toStr(table)}" does not exist`
+      : `there's no row ${toStr(rowId)} in table "${t.name}"`;
+  } catch (e) {
+    problem = (e as Error).message;
+  }
+  let warned = ctx.extras.get(WARNED_ROWS) as Set<string> | undefined;
+  if (!warned) ctx.extras.set(WARNED_ROWS, warned = new Set());
+  const key = `${where}\n${toStr(table)}\n${toStr(rowId)}`;
+  if (!warned.has(key)) {
+    warned.add(key);
+    ctx.warn(`${where}: a hubdbrow value gets the row's values as columns, and ${problem}, so it has no columns; load the table with "hublocal hubdb import" or "hublocal hubdb pull"`, line);
+  }
+  return null;
+}
+
 export function registerHubDb(env: Environment, provider: HubDbProvider | undefined): void {
+  providers.set(env, provider);
   const guard = <T>(ctx: RenderContext, fn: string, fallback: T, run: (p: HubDbProvider) => T): T => {
     if (!provider) { ctx.warn(`${fn}: no HubDB data source configured`); return fallback; }
     try { return run(provider); } catch (e) {

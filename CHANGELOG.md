@@ -111,7 +111,9 @@ All notable changes to this project are documented here. The format follows
   `href` values passed through it broke locally (#85).
 - Module field values, as on a published page: a `hubdbrow` value gets
   `table_id` from the field's `table_name_or_id`, so
-  `hubdb_table_row(row.table_id, row.id)` finds the row; and a `link` or `url`
+  `hubdb_table_row(row.table_id, row.id)` finds the row, and `columns` (the
+  row from the local HubDB database, as `hubdb_table_row` gives it, with a
+  warning when it isn't loaded); and a `link` or `url`
   value of type `CONTENT` (a `content_id` with no `href`) gets `href` and
   `href_with_scheme` from the linked page in the content store, with a warning
   when the page isn't loaded. Values merged into a group get the extra keys
