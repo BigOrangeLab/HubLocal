@@ -290,6 +290,25 @@ into the next argument. A dict or list value is the exception: variables and
 expressions inside it are evaluated (`settings={"id": row_id}`). See
 [modules.md](modules.md#tag-arguments).
 
+### Module field names
+
+Some field names render fine locally but stop the module uploading to
+HubSpot. **HubL**ocal warns about each one it reads in a module's
+`fields.json`, at any depth (an error under `--strict`), and still renders
+the field.
+
+| Field name | Status | What HubSpot does |
+|---|---|---|
+| `name` | **Confirmed** on a portal (#98) | The upload fails with `field name cannot be 'name'`. The module's HTML and CSS upload but its fields don't, so it's left half updated. In `module.html`, `name` is the module's own name. |
+
+**Suspected, unverified:** `label`, `type`, `id`, `module_id` and
+`css_class` are other names a module or field already uses, so HubSpot may
+refuse them too. HubSpot's public field reference
+([Module and theme fields](https://developers.hubspot.com/docs/cms/reference/fields/module-theme-fields))
+lists no reserved names; it only says a field's `name` can't contain spaces
+or special characters. **HubL**ocal doesn't warn about these. If an upload
+rejects one, please open an issue with the error.
+
 ### Theme fields
 
 A published stylesheet showed what a theme font field's `.style` prints:

@@ -100,6 +100,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A module field named `name`, at any depth, now warns (an error under
+  `--strict`), naming the module's `fields.json` and the field's path (#98).
+  It still renders locally, but HubSpot refuses to upload the module ("field
+  name cannot be 'name'"). Other names HubSpot may reserve are listed in
+  docs/fidelity.md as unverified.
 - Theme font fields (#94): `.style` is no longer empty for a font that
   inherits its family from another field through `inherited_value`
   (`property_value_paths` or `default_value_path`, followed for every theme

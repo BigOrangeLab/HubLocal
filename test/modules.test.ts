@@ -5,7 +5,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHublEnvironment, MemoryLoader } from '../src/index.ts';
+import { createHublEnvironment, MemoryLoader, TemplateError } from '../src/index.ts';
 import { splitModuleArgs, parseLiteral } from '../src/hubl/modules.ts';
 
 const fields = [
@@ -269,5 +269,46 @@ describe('macros imported into module.html', () => {
   test('the macro sees the module\'s fields', () => {
     const out = menv.getTemplate('theme/templates/page.html').render();
     assert.match(out, /<h2>Hello<\/h2>.*\|.*<h2>Default<\/h2>/s);
+  });
+});
+
+describe('field names HubSpot refuses on upload (#98)', () => {
+  const files = {
+    'theme/modules/team.module/module.html': '{% for item in module.people %}{{ item.name }};{% endfor %}',
+    'theme/modules/team.module/fields.json': JSON.stringify([
+      { name: 'people', label: 'People', type: 'group', occurrence: { min: 0, max: 5, default: 2 }, children: [
+        { name: 'name', label: 'Name', type: 'text', default: 'Ann' },
+      ], default: [{ name: 'Ann' }, { name: 'Bo' }] },
+    ]),
+    'theme/modules/top.module/module.html': '{{ module.name }}',
+    'theme/modules/top.module/fields.json': JSON.stringify([{ name: 'name', label: 'Name', type: 'text', default: 'Top' }]),
+    'theme/modules/ok.module/module.html': '{{ module.title }}',
+    'theme/modules/ok.module/fields.json': JSON.stringify([{ name: 'title', label: 'name', type: 'text', default: 'name' }]),
+  };
+  const render = (tpl: string, strict = false) => createHublEnvironment({ loader: new MemoryLoader(files), strict }).fromString(tpl, 'theme/templates/page.html').renderWithDetails({});
+  test('a field named "name" inside a repeater still renders, with a warning naming the module and the field', () => {
+    const res = render('{% module "t" path="../modules/team" no_wrapper=true %}');
+    assert.equal(res.output, 'Ann;Bo;');
+    assert.equal(res.warnings.length, 1);
+    assert.match(res.warnings[0].message, /^theme\/modules\/team\.module\/fields\.json: HubSpot won't upload a field named "name" \(people\.name\)/);
+    assert.match(res.warnings[0].message, /field name cannot be 'name'/);
+  });
+  test('at the top level too', () => {
+    const res = render('{% module "t" path="../modules/top" no_wrapper=true %}');
+    assert.equal(res.output, 'Top');
+    assert.deepEqual(res.warnings.map((w) => /\((.*?)\)/.exec(w.message)?.[1]), ['name']);
+  });
+  test('once per module and render, however often it is used', () => {
+    const res = render('{% module "a" path="../modules/top" %}{% module "b" path="../modules/top" %}{% module "c" path="../modules/team" %}');
+    assert.equal(res.warnings.length, 2);
+  });
+  test('a label or default of "name" is fine', () => {
+    const res = render('{% module "o" path="../modules/ok" no_wrapper=true %}');
+    assert.equal(res.output, 'name');
+    assert.deepEqual(res.warnings, []);
+    assert.equal(res.extras.size, 0);
+  });
+  test('is an error under --strict', () => {
+    assert.throws(() => render('{% module "t" path="../modules/team" %}', true), (e: unknown) => e instanceof TemplateError && /field named "name" \(people\.name\)/.test(e.message));
   });
 });
