@@ -124,3 +124,34 @@ test('a pulled page prints the block in standard_header_includes, after its CSS;
   const plain = createHublEnvironment({ loader: new MemoryLoader(files) }).getTemplate('theme/templates/page.html').render({});
   assert.doesNotMatch(plain, /hs_editor_style|-padding/);
 });
+
+test('review follow-ups: module types, bare gradient colors, warnings, escaping', () => {
+  const warnings: string[] = [];
+  const area = {
+    ...cell('main', [[cell('cell_1', [[
+      // Any node that isn't a "cell" is a module, as dnd.ts treats it.
+      { name: 'widget_5', type: 'module', params: { css: { color: 'red</style><script>x()</script>' } }, rows: [], rowMetaData: [], styles: { breakpointStyles: { default: { padding: { top: px(10) } } } } },
+    ]], { styles: { backgroundImage: { imageUrl: 'https://example.com/i.png' }, breakpointStyles: { tablet: { padding: { top: px(1) } } } } })]]),
+    rowMetaData: [{ styles: { backgroundGradient: { colors: [{ r: 255, g: 0, b: 0, a: 1 }, { r: 0, g: 0, b: 255, a: 1 }] } } }],
+  };
+  const css = editorStyles({ main: area }, (m) => warnings.push(m));
+  assert.match(css, /#hs_cos_wrapper_widget_5 {2}\{ display: block !important; color: red\\3c \/style>\\3c script>x\(\)\\3c \/script> !important \}/);
+  assert.doesNotMatch(css, /<\//);
+  assert.match(css, /\.widget_5-padding > #hs_cos_wrapper_widget_5 \{/);
+  assert.match(css, /linear-gradient\(rgba\(255, 0, 0, 1\), rgba\(0, 0, 255, 1\)\)/);
+  assert.equal(warnings.length, 3);
+  assert.match(warnings.join('\n'), /cell_1 has a background image/);
+  assert.match(warnings.join('\n'), /"tablet" breakpoint aren't printed/);
+  assert.match(warnings.join('\n'), /contains "<"/);
+});
+
+test('a saved module with a margin gets "-margin" for its CSS (assumed, as for padding)', () => {
+  const files = {
+    'theme/modules/m.module/module.html': 'M', 'theme/modules/m.module/fields.json': '[]',
+    'theme/templates/page.html': '{{ standard_header_includes }}{% dnd_area "main" %}{% dnd_section %}{% dnd_module path="../modules/m" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}',
+  };
+  const saved = cell('main', [[cell('cell_1', [[mod('widget_8', { styles: { breakpointStyles: { default: { margin: { top: px(5) } } } } })]])]]);
+  const out = createHublEnvironment({ loader: new MemoryLoader(files), page: { id: '1', layoutSections: { main: saved } } }).getTemplate('theme/templates/page.html').render({});
+  assert.match(out, /\.widget_8-margin > #hs_cos_wrapper_widget_8 \{\n {2}margin-top: 5px !important;/);
+  assert.match(out, /class="[^"]*widget_8-margin[^"]*"/);
+});

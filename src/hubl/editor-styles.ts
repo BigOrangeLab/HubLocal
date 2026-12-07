@@ -14,6 +14,9 @@
 //   breakpoint ("mobile" is an @media (max-width: 768px) block).
 // - Within each group, sections come first, in order, then columns and
 //   modules in Java HashSet order of their names (cell_123, widget_456).
+//   Unverified: where rows nested inside a column go (kept with the sections
+//   here), and whether HubSpot's set holds only styled elements (on a page
+//   with more than 12 columns and modules the order could differ).
 // - A group with no rules is left out, and so is the whole block when
 //   nothing is saved.
 // Seen only partly: flexbox positioning (only TOP_CENTER), breakpoints
@@ -43,7 +46,8 @@ function collect(area: string, root: Obj): Element[] {
         const child = row[k];
         if (!isObj(child) || typeof child.name !== 'string') continue;
         const params = isObj(child.params) ? child.params : {};
-        if (child.type === 'custom_widget') {
+        // As in dnd.ts (savedCells): a "cell" is a column, anything else a module.
+        if (child.type !== 'cell') {
           const css = isObj(params.css) && Object.keys(params.css).length ? params.css : undefined;
           if (isObj(child.styles) || css) out.push({ key: child.name, kind: 'module', styles: isObj(child.styles) ? child.styles : {}, css });
         } else {
@@ -76,7 +80,7 @@ const rgba = (c: unknown) => {
 function backgroundLayers(styles: Obj): string | null {
   const g = styles.backgroundGradient;
   if (isObj(g) && Array.isArray(g.colors) && g.colors.length) {
-    const colors = g.colors.map((c) => rgba(isObj(c) ? c.color : c));
+    const colors = g.colors.map((c) => rgba(isObj(c) && isObj(c.color) ? c.color : c));
     const side = isObj(g.sideOrCorner) ? [g.sideOrCorner.verticalSide, g.sideOrCorner.horizontalSide].filter((s) => typeof s === 'string').map((s) => String(s).toLowerCase()) : [];
     return `linear-gradient(${side.length ? `to ${side.join(' ')}, ` : ''}${colors.join(', ')})`;
   }
@@ -134,7 +138,8 @@ function breakpointRules(e: Element, bp: string, indent: string): string[] {
   if (padding.length) out.push(rule(target('padding'), padding, indent));
   const margin = sides('margin', b.margin); // assumed to follow padding; not seen
   if (margin.length) out.push(rule(target('margin'), margin, indent));
-  if (typeof b.hidden === 'boolean') out.push(rule(`.${e.key}-hidden`, [`display: ${b.hidden ? 'none' : 'block'} !important;`], indent)); // only false was seen
+  // Only false, and only on sections, was seen; a module gets no "-hidden" class (dnd.ts), so none here.
+  if (typeof b.hidden === 'boolean' && e.kind !== 'module') out.push(rule(`.${e.key}-hidden`, [`display: ${b.hidden ? 'none' : 'block'} !important;`], indent));
   if (bp === 'default' && e.kind !== 'module') {
     const layers = backgroundLayers(e.styles);
     if (layers) {
@@ -151,11 +156,21 @@ const MEDIA: Record<string, string> = { mobile: '@media (max-width: 768px)' };
  * The body of the hs_editor_style block for a page's saved layouts, or ""
  * when it has no saved styles.
  */
-export function editorStyles(layoutSections: unknown): string {
+export function editorStyles(layoutSections: unknown, warn: (message: string) => void = () => {}): string {
   if (!isObj(layoutSections)) return '';
   const elements: Element[] = [];
   for (const [area, root] of Object.entries(layoutSections)) if (isObj(root)) elements.push(...collect(area, root));
   if (!elements.length) return '';
+  const seen = new Set<string>();
+  const unknown = new Set<string>();
+  for (const e of elements) {
+    if (seen.has(e.key)) warn(`Two elements saved in the page editor are both named "${e.key}"; only the last one's styles are printed`);
+    seen.add(e.key);
+    const bg = e.styles.backgroundImage;
+    if (isObj(bg) && bg.imageUrl) warn(`${e.key} has a background image saved in the page editor; HubLocal doesn't print the CSS for saved background images yet, so it's missing locally`);
+    if (isObj(e.styles.breakpointStyles)) for (const bp of Object.keys(e.styles.breakpointStyles)) if (bp !== 'default' && !MEDIA[bp]) unknown.add(bp);
+  }
+  for (const bp of unknown) warn(`Styles saved for the "${bp}" breakpoint aren't printed: HubLocal only knows the default and mobile breakpoints`);
   // Sections and rows come first, in order; columns and modules follow in
   // Java HashSet order of their names.
   const rows = elements.filter((e) => e.kind === 'row');
@@ -168,11 +183,10 @@ export function editorStyles(layoutSections: unknown): string {
     const rules = ordered.flatMap((e) => breakpointRules(e, bp, '  '));
     if (rules.length) lines.push(`/* HubSpot Styles (${bp}) */`, `${media} {`, ...rules, '}');
   }
-  return lines.length ? `\n${lines.join('\n')}\n` : '';
-}
-
-/** Whether a saved module's styles give it the "-padding" class (as a published page showed). */
-export function savedModulePadding(styles: unknown): boolean {
-  if (!isObj(styles) || !isObj(styles.breakpointStyles)) return false;
-  return Object.values(styles.breakpointStyles).some((b) => isObj(b) && isObj(b.padding) && Object.keys(b.padding).length > 0);
+  if (!lines.length) return '';
+  // The rules themselves never hold "<": one in a saved value could close the
+  // <style> element, so it's written as a CSS escape.
+  const css = lines.join('\n');
+  if (css.includes('<')) warn('A style saved in the page editor contains "<"; HubLocal writes it as \\3c so it can\'t end the <style> block');
+  return `\n${css.replace(/</g, '\\3c ')}\n`;
 }

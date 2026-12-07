@@ -181,10 +181,13 @@ exactly:
   `HashSet` order of their names.
 
 Seen only in part, and assumed to follow the same patterns: flexbox positions
-other than `TOP_CENTER`, `hidden: true` (`display: none`), margins,
-breakpoints other than `default` and `mobile`, and background images (which
-print no rule yet). Two published pages printed a module's `css` rule twice
-for no reason visible in their records; **HubL**ocal prints it once.
+other than `TOP_CENTER`, `hidden: true` (`display: none`; printed for
+sections and columns, not modules), and margins (a saved module with one gets
+`-margin`, as for padding). Not printed, with a warning: breakpoints other
+than `default` and `mobile`, and background images. A `<` in a saved value is
+written as the CSS escape `\3c `, with a warning, so it can't end the
+`<style>` block. Two published pages printed a module's `css` rule twice for
+no reason visible in their records; **HubL**ocal prints it once.
 
 ### Page variables
 
