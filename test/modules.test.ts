@@ -142,6 +142,11 @@ describe('module tag arguments', () => {
     assert.equal(v.t, 'dt');
     assert.match(res.warnings[0].message, /"n=7 t" isn't one argument/);
   });
+  test('HubL in an unquoted value keeps its quotes (mq_braces_quotes)', () => {
+    const v = values(`t={{ "a" ~ 'b' }} n={{ 'x' == 'x' }}`);
+    assert.equal(v.t, 'ab');
+    assert.equal(v.n, 'true');
+  });
   test('a comma ends an unquoted value; a line break alone does not (mq_comma_*, mq_nl)', () => {
     for (const sep of [', ', ',', ',\n  ']) {
       const res = r(`{% module "m" path="../modules/card" no_wrapper="true" n=7${sep}g={"y": 9} %}`);

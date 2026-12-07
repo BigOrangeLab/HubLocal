@@ -27,6 +27,8 @@ type Values = Record<string, unknown>;
 export interface SiteConfig {
   /** The portal (hub) id: hub_id and portal_id (default 0). */
   portalId?: number;
+  /** The data center the portal is hosted on: "na1" (default), "na2", "eu1", ... It picks HubSpot's video player host. */
+  hublet?: string;
   /** The page's domain, such as "www.example.com". */
   domain?: string;
   /** "https" (default) or "http". */

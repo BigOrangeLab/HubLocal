@@ -281,7 +281,7 @@ export function renderHubSpotModule(ctx: RenderContext, path: string, name: stri
 
 /** Tags HubSpot renders from portal data or its own assets. */
 const SERVER_TAGS = [
-  'form', 'cta', 'icon', 'logo', 'video_player', 'google_search', 'social', 'follow_me',
+  'form', 'cta', 'icon', 'logo', 'google_search', 'social', 'follow_me',
   'email_simple_subscription', 'gallery', 'page_footer', 'post_filter', 'post_listing',
   'blog_subscribe', 'blog_comments', 'blog_social_sharing', 'language_switcher', 'password_prompt',
 ];

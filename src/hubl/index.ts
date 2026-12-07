@@ -26,6 +26,7 @@ import { registerPageHelpers } from './page-helpers.ts';
 import { registerSanitize } from './sanitize.ts';
 import { registerGeo } from './geo.ts';
 import { registerWidgets } from './widgets.ts';
+import { registerVideoPlayer } from './video.ts';
 import { registerTranslations } from './translations.ts';
 import { registerEmail } from './email.ts';
 import { registerPage, pageSiteConfig, type PageRecord } from './page.ts';
@@ -82,6 +83,7 @@ export function createHublEnvironment(options: HublEnvironmentOptions = {}): Env
   registerSanitize(env);
   registerGeo(env);
   registerWidgets(env);
+  registerVideoPlayer(env, opts.site);
   registerTranslations(env);
   registerTheme(env, { themeSettings: opts.themeSettings });
   registerSite(env, opts.site, { locale: opts.locale });

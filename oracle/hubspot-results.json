@@ -3700,5 +3700,85 @@
  {
   "name": "mb_json_trailing_comma_hubl",
   "output": "<div id=\"hs_cos_wrapper_j12\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><b>Hello</b>|{\"blurb\":\"<p>Body text</p>\",\"cards\":[{\"title\":\"A\"},{\"title\":\"B\"}],\"count\":3,\"cta\":{\"no_follow\":false,\"open_in_new_tab\":true,\"rel\":\"noopener\",\"sponsored\":false,\"url\":{\"content_id\":null,\"href\":\"https://example.com\",\"href_with_scheme\":\"https://example.com\",\"type\":\"EXTERNAL\"},\"user_generated_content\":false},\"heading\":\"Hello\",\"items\":[\"One\",\"Two\"],\"meta\":\"{\\\"kicker\\\": \\\"KK\\\",}\",\"page\":{\"content_id\":null,\"href\":\"https://example.org\",\"href_with_scheme\":\"https://example.org\",\"type\":\"EXTERNAL\"},\"photo\":{\"alt\":\"A\",\"height\":50,\"loading\":\"lazy\",\"src\":\"https://example.com/a.png\",\"width\":100},\"show\":true,\"size\":\"l\",\"tint\":{\"color\":\"#ff0000\",\"css\":\"rgba(255, 0, 0, 50%)\",\"hex\":\"#ff0000\",\"opacity\":50,\"rgb\":\"rgb(255, 0, 0)\",\"rgba\":\"rgba(255, 0, 0, 0.5)\"},\"type\":\"module\"}|j12|One,Two|B|https://example.com/a.png|https://example.com||true0</div>"
+ },
+ {
+  "name": "video_player_basic",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_flags",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?autoplay=true&amp;loop=true&amp;muted=true&amp;hidden_controls=true\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-autoplay=\"true\" data-hsv-loop=\"true\" data-hsv-muted=\"true\" data-hsv-hidden-controls=\"true\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_order",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?autoplay=true&amp;hidden_controls=true\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-width=\"640\" data-hsv-height=\"360\" data-hsv-autoplay=\"true\" data-hsv-loop=\"false\" data-hsv-hidden-controls=\"true\" data-hsv-full-width=\"true\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_full_width_false",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-full-width=\"false\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_size",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 640px; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-width=\"640\" data-hsv-height=\"360\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_width_pct",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 50%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-width=\"50%\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_ca",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?autoplay=true&amp;muted=true&amp;ca=CTA_x_PRE__\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-autoplay=\"true\" data-hsv-muted=\"true\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_ca_partial",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?ca=FORM_f1___\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_ca_null",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_string_flag",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?autoplay=true\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-autoplay=\"true\" data-hsv-muted=\"false\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_runon",
+  "output": ""
+ },
+ {
+  "name": "video_player_unquoted_last",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?autoplay=true\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-autoplay=\"true\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_comma",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?autoplay=true\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-autoplay=\"true\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_braces",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?autoplay=true&amp;loop=true&amp;muted=true\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-autoplay=\"true\" data-hsv-loop=\"true\" data-hsv-muted=\"true\" data-hsv-hidden-controls=\"false\" data-hsv-full-width=\"true\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_text_id",
+  "output": ""
+ },
+ {
+  "name": "video_player_empty_id",
+  "output": ""
+ },
+ {
+  "name": "video_player_none",
+  "output": ""
+ },
+ {
+  "name": "video_player_unnamed",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "mq_braces_quotes",
+  "output": "<div id=\"hs_cos_wrapper_qb1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"ab\",\"t\":\"true\",\"type\":\"module\"}||2|true</div>"
+ },
+ {
+  "name": "mq_braces_quotes_mixed",
+  "output": "<div id=\"hs_cos_wrapper_qb2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"xy\",\"type\":\"module\"}||2|true</div>"
  }
 ]

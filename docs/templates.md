@@ -343,13 +343,38 @@ nothing renders; the arguments go to `widget_data.n`, with HubSpot's
 `parent_widget_container` (`none`).
 
 Tags HubSpot renders from portal data or its own assets (`form`, `cta`, `icon`,
-`logo`, `video_player`, `google_search`, `social`, `follow_me`,
+`logo`, `google_search`, `social`, `follow_me`,
 `email_simple_subscription`, `gallery`, `page_footer`, `post_filter`,
 `post_listing`, `blog_subscribe`, `blog_comments`, `blog_social_sharing`,
 `language_switcher`, `password_prompt`) render the same wrapper around a
 `<div class="hublocal-placeholder" data-tag="form">` placeholder, with a
 warning. The `cta(guid)` function renders nothing, as in a template preview
 with no such CTA, with a warning.
+
+`{% video_player "name" player_id="123456789" %}` renders HubSpot's video
+embed, as a portal does (the `video_player_*` cases), so the video plays on
+a local page when the site config has the portal's `portalId` (and its
+`hublet`, if it isn't `na1`):
+
+- `player_id` is the video's id from its embed code. If it's missing or not
+  a number, HubSpot renders nothing (**HubL**ocal warns). Arguments follow the
+  module rules: an unquoted value runs on into the next argument unless a
+  comma ends it, so `autoplay=true player_id=123` renders nothing. Quote
+  each value.
+- `autoplay`, `loop`, `muted` and `hidden_controls` go into the player URL
+  when true, and each one given becomes a `data-hsv-*` attribute
+  (`"true"` or `"false"`), as do `width`, `height` and `full_width`.
+- `width` sets the player's `max-width` (`640` is `640px`; `50%` is kept);
+  `full_width="true"` drops it.
+- `conversion_asset={"type": "CTA", "id": "x", "position": "PRE"}` adds
+  `ca=CTA_x_PRE__` to the URL.
+- `type`, the name, `no_wrapper` and `export_to_template_context` change
+  nothing, and there's no `hs_cos_wrapper`.
+- HubSpot's `data-hsv-embed-id` is a new UUID each time; HubLocal's is a
+  stable stand-in. The aspect ratio comes from the video, which is portal
+  data, so it's always 16:9 (`56.25%`) locally.
+- The page's footer includes get HubSpot's video loader script once, which
+  starts the player.
 
 `{% widget_block %}` gives a widget tag its values from `{% widget_attribute %}`
 blocks (the `widget_block_*` cases):
