@@ -112,6 +112,11 @@ All notable changes to this project are documented here. The format follows
   with `Expected "as"` (#93). As in Jinjava, the file's macros and top-level
   variables go into the current scope and its output is dropped. Proposed
   portal case `hs_bare_import` (skipped until rendered on a portal).
+- `hublocal serve` renders `.css` files under `--root` through HubL, with the
+  page's theme, site and variables, as HubSpot renders design manager
+  stylesheets (#92). A stylesheet made of `{% include %}` lines or using
+  `{{ theme.… }}` values used to reach the browser unrendered. A module's own
+  `module.css` and JavaScript files are still served as they are.
 - A `{% module %}` argument that is a dict or list holding variables or
   expressions (`settings={"category": {"id": cat_id}}`,
   `hero={"src": row.image.url|escape_url}`) is evaluated in the template's

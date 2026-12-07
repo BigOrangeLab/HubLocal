@@ -22,6 +22,13 @@ write('css/main.css', 'body { color: red }');
 write('blog/index.html', 'Blog index');
 write('mod.module/module.html', 'module');
 write('templates/routed.html', 'Routed {{ who }} {{ extra }}');
+write('theme/theme.json', '{"label": "T"}');
+write('theme/fields.json', '[{"name": "max_width", "type": "number", "default": 1200}]');
+write('theme/css/main.css', "{% include './reset.css' %}\n.w { max-width: {{ theme.max_width }}px; color: {{ who }}; }");
+write('theme/css/reset.css', 'body { margin: 0; }');
+write('theme/css/broken.css', '{% if %}*/');
+write('theme/js/app.js', 'const t = "{{ theme.max_width }}";');
+write('theme/m.module/module.css', '.m { width: {{ theme.max_width }}px; }');
 
 let dev: DevServer;
 let base: string;
@@ -79,6 +86,24 @@ describe('serve', () => {
     assert.equal(css.status, 200);
     assert.match(css.type, /text\/css/);
     assert.equal(css.body, 'body { color: red }');
+  });
+  test('stylesheets render through HubL, with the theme and context a page gets (#92)', async () => {
+    const css = await get('/theme/css/main.css');
+    assert.equal(css.status, 200);
+    assert.match(css.type, /text\/css/);
+    assert.equal(css.body, 'body { margin: 0; }\n.w { max-width: 1200px; color: World; }');
+    assert.doesNotMatch(css.body, /EventSource|hublocal-overlay/);
+  });
+  test('a stylesheet with a template error is a 500 with the message in a CSS comment', async () => {
+    const css = await get('/theme/css/broken.css');
+    assert.equal(css.status, 500);
+    assert.match(css.type, /text\/css/);
+    assert.match(css.body, /^\/\* HubLocal: template error in theme\/css\/broken\.css: .* \*\/\n$/);
+    assert.equal(css.body.match(/\*\//g)?.length, 1);
+  });
+  test('JavaScript and a module\'s own module.css are served as they are', async () => {
+    assert.equal((await get('/theme/js/app.js')).body, 'const t = "{{ theme.max_width }}";');
+    assert.equal((await get('/theme/m.module/module.css')).body, '.m { width: {{ theme.max_width }}px; }');
   });
   test('warnings show in an overlay; syntax errors get an error page', async () => {
     const w = await get('/warn');
