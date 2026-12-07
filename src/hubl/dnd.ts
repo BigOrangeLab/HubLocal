@@ -191,6 +191,9 @@ function styleClasses(st: State, item: Item, s: Styles): string[] {
   if (item.kind === 'dnd_module') {
     if (item.aligned) style('vertical-alignment');
     if (s.flexbox) style('flexbox-positioning');
+    // A module saved with padding gets "-padding", which its saved CSS targets
+    // (seen on a published page); a template's padding argument doesn't.
+    if (item.saved && s.padding) style('padding');
     return out;
   }
   if (s.fullWidth && s.maxWidth) {

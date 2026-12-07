@@ -24,6 +24,12 @@ All notable changes to this project are documented here. The format follows
   They used to render as missing modules.
 - A saved drag-and-drop section with a `hidden` setting gets HubSpot's
   `<area>-row-<i>-hidden` class, as on a published page.
+- A page rendered with `--page` gets HubSpot's `<style id="hs_editor_style">`
+  block in `standard_header_includes`: the CSS behind its saved drag-and-drop
+  styles (padding, backgrounds, max and full width, flexbox positioning,
+  hidden) and its modules' old-style `css`, matching 61 published pages
+  exactly. A saved module with padding gets the `-padding` class that CSS
+  targets. See docs/content.md.
 - Render a page pulled with `hublocal content pull` with the values saved in
   its page editor: `hublocal render --page /about` (or an id, or a dynamic
   page's row such as `/events/boston`), `hublocal serve --pages`, a route's
