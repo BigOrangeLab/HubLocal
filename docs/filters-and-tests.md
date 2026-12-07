@@ -56,7 +56,7 @@ as on HubSpot.
 | `escapejson`, `escape_json` | Escape for a JSON string, plus `/` as `\/` and non-ASCII as `\uXXXX`. |
 | `escape_jinjava` | Replace `{` and `}` with entities. |
 | `urlencode` | URL-encode a string or a dict with Java's `URLEncoder` rules (space becomes `+`, `/` becomes `%2F`). |
-| `escape_url` | `encodeURIComponent`. |
+| `escape_url` | A URL with no scheme, or an `http`, `https`, `mailto` or `tel` URL, made only of characters a URL can hold (RFC 3986 and `%`), is left unchanged, as on a published HubSpot page. Anything else is still percent-encoded with `encodeURIComponent`: what HubSpot does with spaces, quotes, other schemes and `none` hasn't been checked ([#85](https://github.com/BigOrangeLab/HubLocal/issues/85)). |
 | `urldecode` | Decode a URL-encoded string. |
 | `xmlattr` | `autospace=true`. Turn a dict into HTML attributes, joined by **newlines**, with `none` written as `""` (Jinjava). `autospace` is read as a Java boolean, so `xmlattr("no")` adds no space. Keys that aren't valid attribute names are dropped with a warning. Inside a complete element (`<div ...></div>`), a HubSpot page shows spaces between the attributes, because HubSpot rewrites the page's HTML. |
 | `tojson` | Compact JSON, with dict keys in alphabetical order at every level, as on HubSpot (open-source Jinjava keeps insertion order). |

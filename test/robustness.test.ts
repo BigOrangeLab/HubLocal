@@ -55,7 +55,7 @@ describe('inputs Java handles gracefully are handled the same way', () => {
     assert.match(res.warnings[0].message, /not a valid character reference/);
   });
   test('urlencode writes a lone surrogate as "?" (Java URLEncoder)', () => {
-    assert.equal(render('{{ s|urlencode }}|{{ s|escape_url }}', { s: '\uD83Dx' }).output, '%3Fx|%3Fx');
+    assert.equal(render('{{ s|urlencode }}|{{ s|escape_url }}', { s: '\uD83Dx' }).output, '%3Fx|?x');
   });
 });
 

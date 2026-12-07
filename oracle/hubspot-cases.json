@@ -2479,5 +2479,25 @@
   "name": "menu_id_hubl_arg",
   "template": "{% set a %}{% menu \"a\" %}{% endset %}{% set id = a|regex_replace('(?s).*data-menu-id=\"([0-9]+)\".*', '$1') %}{% set b %}{% menu \"b\" id=\"{{ id }}\" %}{% endset %}{{ b|regex_replace('data-menu-id=\"[0-9]+\"','data-menu-id=\"N\"') }}",
   "context": {}
+ },
+ {
+  "name": "escape_url_plain",
+  "template": "[{{ 'https://www.example.com/a/b?x=1&y=2#f'|escape_url }}][{{ 'http://example.com'|escape_url }}][{{ '/rel/path'|escape_url }}][{{ 'page.html'|escape_url }}]",
+  "context": {}
+ },
+ {
+  "name": "escape_url_chars",
+  "template": "[{{ 'https://example.com/a b'|escape_url }}][{{ 'https://example.com/?q=<b>\"x\"'|escape_url }}][{{ \"https://example.com/it's\"|escape_url }}][{{ 'https://example.com/%20x'|escape_url }}][{{ 'https://example.com/é'|escape_url }}]",
+  "context": {}
+ },
+ {
+  "name": "escape_url_schemes",
+  "template": "[{{ 'javascript:alert(1)'|escape_url }}][{{ 'data:text/html,x'|escape_url }}][{{ 'mailto:a@example.com'|escape_url }}][{{ 'tel:+15551234'|escape_url }}][{{ 'ftp://example.com/x'|escape_url }}][{{ '//example.com/x'|escape_url }}]",
+  "context": {}
+ },
+ {
+  "name": "escape_url_odd",
+  "template": "[{{ none|escape_url }}][{{ 12|escape_url }}][{{ ''|escape_url }}][{{ 'not a url'|escape_url }}]",
+  "context": {}
  }
 ]
