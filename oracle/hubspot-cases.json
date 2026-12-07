@@ -2529,6 +2529,9 @@
  {
   "name": "mq_dict_var_filter",
   "template": "{% set outer = \"O\" %}{% module \"q\" path=\"./_fx/hl_mini\" g={\"x\": outer|lower, \"y\": outer|length} %}",
+  "context": {}
+ },
+ {
   "name": "escape_url_plain",
   "template": "[{{ 'https://www.example.com/a/b?x=1&y=2#f'|escape_url }}][{{ 'http://example.com'|escape_url }}][{{ '/rel/path'|escape_url }}][{{ 'page.html'|escape_url }}]",
   "context": {}
