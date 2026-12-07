@@ -53,6 +53,10 @@ test('a row page\'s title is the row\'s hs_name; the listing page keeps the page
   assert.equal(r('boston/keynote'), 'Keynote|Keynote|Events page');
   assert.equal(r(), 'Events|Events|Events page');
   assert.equal(r('nowhere'), 'Events|Events|Events page');
+  // A missing row is still one 404 warning, even when only page_meta is read.
+  const missing = createHublEnvironment({ loader: new MemoryLoader({ p: tpl }), providers: { hubdb: makeDb() }, site: { dynamicPage: { table: 'events', path: 'nowhere' } } }).getTemplate('p').renderWithDetails({});
+  assert.equal(missing.warnings.length, 1);
+  assert.match(missing.warnings[0].message, /404/);
 });
 
 test('a path with no row warns and leaves the globals empty', () => {

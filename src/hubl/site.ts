@@ -184,7 +184,7 @@ export function contentFor(ctx: RenderContext, site: SiteConfig): Values {
 function rowTitle(ctx: RenderContext, site: SiteConfig): Values {
   if (!site.dynamicPage) return {};
   const name = currentDynamicPage(ctx)?.row?.hs_name;
-  return typeof name === 'string' && name ? { html_title: name } : {};
+  return typeof name === 'string' && name.trim() ? { html_title: name } : {};
 }
 
 function requestFor(content: Values, site: SiteConfig): Values {
