@@ -397,5 +397,16 @@ test('default modules saved by module_id alone: spacer, divider, form and header
   assert.match(r.output, /<div id="hs_cos_wrapper_widget_d" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module"[^>]*>\n{8}<hr><\/div>/);
   assert.match(r.output, /<div id="hs_cos_wrapper_widget_f" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-form"/);
   assert.match(r.output, /<div id="hs_cos_wrapper_widget_h" class="[^"]*widget-type-header"[^>]*>[\s\S]*?<h1>Saved header<\/h1>/);
-  assert.equal(r.warnings.filter((w) => /module_id/.test(w.message)).length, 0);
+  // Only the form, which HubLocal shows as a placeholder, warns (the shared
+  // fixture's field named "body" warns too, from fields.json).
+  const ours = r.warnings.filter((w) => !/won't upload a field/.test(w.message));
+  assert.equal(ours.length, 1);
+  assert.match(ours[0].message, /^dnd_module "widget_f": HubLocal doesn't render @hubspot\/form/);
+});
+
+test('a module under the root with the same module_id wins over a default module', () => {
+  const files = { ...FILES, 'theme/modules/spacer.module/meta.json': '{"module_id": 1847337}', 'theme/modules/spacer.module/module.html': 'my spacer', 'theme/modules/spacer.module/fields.json': '[]' };
+  const area = { ...MAIN, rows: [{ 0: cell('cell_9', 0, 12, [{ 0: mod('widget_s', 0, 12, { module_id: 1847337 }) }]) }], rowMetaData: [{ cssClass: 'dnd-section' }] };
+  const out = createHublEnvironment({ loader: new MemoryLoader(files), page: { ...PAGE, layoutSections: { main: area } } }).getTemplate('theme/templates/page.html').render({});
+  assert.match(out, /id="hs_cos_wrapper_widget_s"[^>]*>my spacer</);
 });

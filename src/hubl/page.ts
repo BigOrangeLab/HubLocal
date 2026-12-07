@@ -107,7 +107,6 @@ const moduleIndexes = new WeakMap<Environment, Map<string, string>>();
 export function modulePathById(ctx: RenderContext, id: unknown): string | null {
   if (typeof id !== 'number' && typeof id !== 'string') return null;
   const key = String(id);
-  if (Object.hasOwn(HUBSPOT_MODULE_IDS, key)) return HUBSPOT_MODULE_IDS[key];
   let index = moduleIndexes.get(ctx.env);
   if (!index) {
     index = new Map();
@@ -125,7 +124,9 @@ export function modulePathById(ctx: RenderContext, id: unknown): string | null {
     }
     moduleIndexes.set(ctx.env, index);
   }
-  return index.get(key) ?? null;
+  // A module under the root wins, so an id HubLocal maps to a default module
+  // by its published markup can't hide the theme's own module with that id.
+  return index.get(key) ?? (Object.hasOwn(HUBSPOT_MODULE_IDS, key) ? HUBSPOT_MODULE_IDS[key] : null);
 }
 
 // ---------------------------------------------------------------------------

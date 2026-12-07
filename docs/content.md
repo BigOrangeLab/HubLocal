@@ -132,7 +132,9 @@ An area the page has no content for renders the template's layout.
   records pair them with those paths; `1847337` is
   `@hubspot/horizontal_spacer`, `8247500` `@hubspot/divider`, `1155238`
   `@hubspot/form` and `1155826` `@hubspot/header`, identified from the markup
-  published pages gave them). A module that can't be found renders
+  published pages gave them; a module under `--root` with the same
+  `module_id` wins over these, and they render with their default markup, so
+  settings saved on them are ignored, with a warning). A module that can't be found renders
   as a missing module, with a warning. Its saved `params` are its values.
 - Saved styles give the classes the matching template arguments give:
   padding and margin (from any breakpoint), background color and image,
