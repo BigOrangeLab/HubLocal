@@ -36,6 +36,10 @@ hublocal render templates/about.html --root . --site site.json
 }
 ```
 
+To render a page pulled from HubSpot, `--page` fills in `content`, `request`
+and `page_meta` from the page itself: see
+[Rendering a pulled page](content.md#rendering-a-pulled-page).
+
 Every field is optional. An unknown field is an error, which catches
 misspellings such as `portalID`. `locale`, `currency`, `timeZone` and `themeSettings`
 are defaults for the matching CLI flags, which win. In the library, pass

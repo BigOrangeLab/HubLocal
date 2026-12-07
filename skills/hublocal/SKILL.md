@@ -94,6 +94,21 @@ page gives null. `follow_me_links()` reads `followMeLinks` from `--site`.
 `topic_cluster_by_content_id` only give empty values, with a warning. See
 `docs/content.md`.
 
+To see a real page as it is published, render it with the values its page
+editor saved (module values and drag-and-drop content), not the `fields.json`
+defaults:
+
+```console
+hublocal content pull --account <hs-account>
+hublocal render --page /about --root <design-manager-top-level>      # or --page <id>
+hublocal render --page /events/boston --root .                       # a HubDB dynamic page's row
+hublocal serve --root . --pages                                      # every pulled page at its own path
+```
+
+The template is the page's `templatePath` under `--root`; name another to try
+it with the page's values. Saved modules in drag-and-drop areas are found by
+path or by the `module_id` in their `meta.json` (from `hs fetch`).
+
 ## HubDB data
 
 Templates call `hubdb_table_rows("table", "query")` and friends against
@@ -200,8 +215,7 @@ annotation: without it, HubSpot renders nothing for the tag (HubLocal warns).
 
 ## Not supported yet
 
-Page-editor values (a
-`dnd_area` renders the template's layout), most HubL globals (`blog_*`, ...), and blog data. HubDB dynamic pages work with `render --hubdb-table T --hubdb-path P` or a `hubdbTable` route in `serve`.
+Page-editor values except for pulled pages (`render --page`), most HubL globals (`blog_*`, ...), and blog data. HubDB dynamic pages work with `render --hubdb-table T --hubdb-path P` or a `hubdbTable` route in `serve`.
 docs/hubl-coverage.md lists every HubL filter, function and test and which exist.
 Built-in widget tags (`text`, `rich_text`, `image`, ...) render as on HubSpot, and so does their `{% widget_block %}` form with `{% widget_attribute %}`; `form`, `cta`, `icon` and other server-rendered tags render a `hublocal-placeholder` with a warning. `@hubspot/...` default modules render as on a portal where their markup doesn't depend on portal data (rich_text, text, header, section_header, image, divider, ...); the rest, such as `@hubspot/form` and `@hubspot/menu`, show a placeholder with a warning. Other unsupported tags render nothing and produce an `Unknown tag` warning. Pass stand-in values
 through `--context` where you can, and check those parts on HubSpot itself.

@@ -29,8 +29,10 @@ portal (the `dnd_*` cases in `oracle/hubspot-cases.json`) unless it says
 otherwise.
 
 On HubSpot, once someone edits the page, the editor's saved layout replaces
-what the template says. That's stored in the portal, so **HubL**ocal always
-renders the template's layout.
+what the template says. That's stored in the portal: **HubL**ocal renders the
+template's layout, unless you render a page pulled from HubSpot, which prints
+its saved layout with the same markup (see
+[Rendering a pulled page](content.md#rendering-a-pulled-page)).
 
 ## What goes where
 

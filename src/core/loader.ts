@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { readFileSync, statSync, realpathSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, realpathSync } from 'node:fs';
 import { posix, resolve as resolvePath, sep } from 'node:path';
 
 export interface ResolvedTemplate {
@@ -12,6 +12,8 @@ export interface ResolvedTemplate {
 
 export interface Loader {
   resolve(name: string, from?: string): ResolvedTemplate | null;
+  /** Every file's root-relative path, if the loader can list them. Dot folders and node_modules are skipped. */
+  list?(): string[];
 }
 
 /**
@@ -54,6 +56,22 @@ export class FileSystemLoader implements Loader {
     }
     return null;
   }
+
+  list(): string[] {
+    const out: string[] = [];
+    const walk = (dir: string, rel: string): void => {
+      let entries: import('node:fs').Dirent[];
+      try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+      for (const e of entries) {
+        if (e.name.startsWith('.') || e.name === 'node_modules') continue;
+        const r = rel ? `${rel}/${e.name}` : e.name;
+        if (e.isDirectory()) walk(resolvePath(dir, e.name), r);
+        else if (e.isFile()) out.push(r);
+      }
+    };
+    walk(this.root, '');
+    return out.sort();
+  }
 }
 
 /** Loads templates from an in-memory map; handy for tests. */
@@ -70,4 +88,6 @@ export class MemoryLoader implements Loader {
     }
     return null;
   }
+
+  list(): string[] { return Object.keys(this.files).sort(); }
 }

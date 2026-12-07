@@ -5,7 +5,8 @@
 //
 //   hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict]
 //                    [--hubdb-table TABLE [--hubdb-path PATH]]
-//   hublocal serve [--root DIR] [--port N] [--host HOST] [--routes FILE] [--no-reload] [--no-overlay] [render options]
+//   hublocal render --page ID|PATH [<template>] [render options]
+//   hublocal serve [--root DIR] [--port N] [--host HOST] [--routes FILE] [--pages] [--no-reload] [--no-overlay] [render options]
 //   hublocal hubdb list [--db FILE]
 //   hublocal hubdb import <file.json|file.csv> [--db FILE] [--name NAME] [--id ID] [--replace] [--type col=TYPE ...]
 //   hublocal hubdb query <table> [query] [--db FILE]
@@ -34,13 +35,15 @@ import { TemplateError } from '../core/errors.ts';
 import { checkSiteConfig, type SiteConfig } from '../hubl/site.ts';
 import { createDevServer, checkRoutes, type Route } from '../server/index.ts';
 import { resolveDynamicPage } from '../hubl/dynamic-pages.ts';
+import { findPage, pageHubDbTable, pageTemplate, type FoundPage } from '../hubl/page.ts';
 
 const HELP = `hublocal — render HubL templates locally
 
 Usage:
   hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict]
                   [--hubdb-table TABLE [--hubdb-path PATH]]
-  hublocal serve [--root DIR] [--port N] [--host HOST] [--routes FILE] [--no-reload] [--no-overlay] [render options]
+  hublocal render --page ID|PATH [<template>] [render options]
+  hublocal serve [--root DIR] [--port N] [--host HOST] [--routes FILE] [--pages] [--no-reload] [--no-overlay] [render options]
   hublocal hubdb list [--db FILE]
   hublocal hubdb import <file.json|file.csv> [--db FILE] [--name NAME] [--id ID] [--replace] [--type col=TYPE]...
   hublocal hubdb query <table> [query] [--db FILE]
@@ -69,6 +72,10 @@ Options:
   --hubdb-table TABLE  render: render as a HubDB dynamic page of TABLE (name or id)
   --hubdb-path PATH    render: the row's path ("ada", or "parent/child" for a child table's row);
                   without it, the listing page
+  --page ID|PATH  render: a page pulled with "content pull", by id or URL path ("/about",
+                  "/events/boston" for a dynamic page's row), with the values saved in its
+                  editor. Its template is its templatePath under --root, unless you name one
+  --pages         serve: render pulled pages at their own URL paths
   --port N        serve: port to listen on (default: 3000)
   --host HOST     serve: address to listen on (default: 127.0.0.1, this computer only)
   --routes FILE   serve: JSON of URL paths to templates, such as {"/": "templates/home.html"}
@@ -151,6 +158,8 @@ async function main(argv: string[]): Promise<void> {
       routes: { type: 'string' },
       'hubdb-table': { type: 'string' },
       'hubdb-path': { type: 'string' },
+      page: { type: 'string' },
+      pages: { type: 'boolean', default: false },
       'no-reload': { type: 'boolean', default: false },
       'no-overlay': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
@@ -170,18 +179,33 @@ async function main(argv: string[]): Promise<void> {
     if (!values.site) return {};
     try { return checkSiteConfig(JSON.parse(readFileSync(values.site, 'utf8'))); } catch (e) { fail(`--site ${values.site}: ${(e as Error).message}`); }
   };
+  /** The page --page names, from the database. */
+  let found: FoundPage | null = null;
   /** Environment options from the flags and the site config (flags win). */
   const envOptions = () => {
     const hubdb = values.db !== undefined || existsSync(dbPath) ? openExisting() : undefined;
     const crm = hubdb ? new SqliteCrm(dbPath, { readOnly: true }) : undefined;
     const content = hubdb ? new SqliteContent(dbPath, { readOnly: true }) : undefined;
     const site = readSite();
-    if (values['hubdb-path'] !== undefined && values['hubdb-table'] === undefined) fail('--hubdb-path needs --hubdb-table');
-    if (values['hubdb-table'] !== undefined) {
+    if (values.page !== undefined) {
+      if (!content) fail('--page needs a database with pulled pages: pass --db, or run "hublocal content pull"');
+      found = findPage(content, values.page);
+      if (!found) fail(`--page ${values.page}: no page with that id or URL path in ${dbPath}; "hublocal content list" shows the pages there`);
+      for (const o of found.others) process.stderr.write(`warning: --page ${values.page}: page ${String(o.id)} has the same path; using page ${String(found.page.id)} (${String(found.page.currentState ?? found.page.state ?? '')}). Give an id to pick another\n`);
+    }
+    // A dynamic page's own table, unless --hubdb-table names one.
+    const pageTable = found ? pageHubDbTable(found.page) : null;
+    if (values['hubdb-path'] !== undefined && values['hubdb-table'] === undefined && !pageTable) fail(found ? `--hubdb-path needs --hubdb-table: page ${String(found.page.id)} isn't a HubDB dynamic page` : '--hubdb-path needs --hubdb-table');
+    if (found && found.rowPath.length && values['hubdb-path'] !== undefined) fail(`--page ${values.page} already names a row of a dynamic page; leave out --hubdb-path`);
+    const table = values['hubdb-table'] ?? pageTable ?? undefined;
+    if (table !== undefined) {
       // As in routes: a table id, or the name (an id wins when both match).
-      site.dynamicPage = { table: values['hubdb-table'], path: values['hubdb-path'] ?? '' };
-      if (!hubdb) fail('--hubdb-table needs a database: pass --db, or create hublocal.sqlite');
-      try { resolveDynamicPage(hubdb, site.dynamicPage); } catch (e) { fail(`--hubdb-table ${values['hubdb-table']}${values['hubdb-path'] ? ` --hubdb-path ${values['hubdb-path']}` : ''}: ${(e as Error).message} (HubSpot would show its 404 page)`); }
+      site.dynamicPage = { table, path: values['hubdb-path'] ?? found?.rowPath ?? '' };
+      const what = values['hubdb-table'] !== undefined ? `--hubdb-table ${table}${values['hubdb-path'] ? ` --hubdb-path ${values['hubdb-path']}` : ''}` : `--page ${values.page}`;
+      if (!hubdb) fail(`${what} needs a database: pass --db, or create hublocal.sqlite`);
+      try { resolveDynamicPage(hubdb, site.dynamicPage); } catch (e) { fail(`${what}: ${(e as Error).message} (HubSpot would show its 404 page)`); }
+    } else if (found?.rowPath.length) {
+      fail(`--page ${values.page}: no page has that path`);
     }
     const timeZone = values.timezone ?? site.timeZone;
     if (timeZone) { try { new Intl.DateTimeFormat('en-US', { timeZone }); } catch { fail(`${values.timezone ? '--timezone' : `timeZone in ${values.site}`} ${timeZone} isn't a time zone; use an IANA id such as America/New_York`); } }
@@ -190,12 +214,13 @@ async function main(argv: string[]): Promise<void> {
       try { themeSettings = JSON.parse(readFileSync(values['theme-settings'], 'utf8')); } catch (e) { fail(`--theme-settings ${values['theme-settings']}: ${(e as Error).message}`); }
       if (typeof themeSettings !== 'object' || themeSettings === null || Array.isArray(themeSettings)) fail(`--theme-settings ${values['theme-settings']} should hold a JSON object, such as {"colors": {"primary": {"color": "#336699"}}}`);
     }
-    return { strict: values.strict, locale: values.locale ?? site.locale, currency: values.currency ?? site.currency, timeZone, themeSettings, site, providers: { hubdb, crm, content } };
+    return { strict: values.strict, locale: values.locale ?? site.locale, currency: values.currency ?? site.currency, timeZone, themeSettings, site, page: found?.page, providers: { hubdb, crm, content } };
   };
 
   if (cmd === 'serve') {
     if (sub) fail(`serve takes no folder; use --root ${sub}`);
     if (values['hubdb-table'] !== undefined || values['hubdb-path'] !== undefined) fail('--hubdb-table and --hubdb-path are for render; in serve, add "hubdbTable" to a route in --routes');
+    if (values.page !== undefined) fail('--page is for render; in serve, add "page" to a route in --routes, or pass --pages to serve every pulled page at its own path');
     const root = resolve(values.root ?? '.');
     if (!existsSync(root)) fail(`no such folder: ${root}`);
     const port = values.port === undefined ? 3000 : Number(values.port);
@@ -220,8 +245,9 @@ async function main(argv: string[]): Promise<void> {
       if (!values.site) return {};
       try { return checkSiteConfig(JSON.parse(readFileSync(values.site, 'utf8'))); } catch (e) { process.stderr.write(`warning: --site ${values.site}: ${(e as Error).message}\n`); return {}; }
     };
+    if (values.pages && !env.providers.content) fail('--pages needs a database with pulled pages: pass --db, or run "hublocal content pull"');
     const dev = createDevServer({
-      root, routes, env, site: siteNow,
+      root, routes, env, site: siteNow, pages: values.pages,
       context: values.context ? () => readJson(values.context!, '--context') : undefined,
       reload: !values['no-reload'], overlay: !values['no-overlay'],
       watchFiles: [values.site, values.context, values.routes, values.db ?? (existsSync(dbPath) ? dbPath : undefined)].filter((f): f is string => !!f).map((f) => resolve(f)),
@@ -238,10 +264,18 @@ async function main(argv: string[]): Promise<void> {
   }
 
   if (cmd === 'render') {
-    if (!sub) fail('render needs a template path');
-    let file = resolve(sub);
-    if (!existsSync(file) && values.root && existsSync(resolve(values.root, sub))) file = resolve(values.root, sub);
-    if (!existsSync(file)) fail(`no such file: ${sub}${values.root ? ` (also looked under ${values.root})` : ''}`);
+    const opts = envOptions();
+    let tpl: string | undefined = sub;
+    if (!tpl && opts.page) {
+      tpl = pageTemplate(opts.page) ?? undefined;
+      if (!tpl) fail(`--page ${values.page}: the page has no templatePath; name the template to render it with`);
+      if (!values.root) fail(`--page ${values.page}: give --root, the design manager's top level, where the page's template ${tpl} is`);
+      if (!existsSync(resolve(values.root, tpl))) fail(`--page ${values.page}: the page's template ${tpl} isn't under --root ${values.root}; --root should be the design manager's top level (the folder "hs fetch" wrote), or name the template to use`);
+    }
+    if (!tpl) fail('render needs a template path, or --page');
+    let file = resolve(tpl);
+    if (!existsSync(file) && values.root && existsSync(resolve(values.root, tpl))) file = resolve(values.root, tpl);
+    if (!existsSync(file)) fail(`no such file: ${tpl}${values.root ? ` (also looked under ${values.root})` : ''}`);
     // Compare real paths: on macOS /var is a link to /private/var, and the
     // working directory comes back resolved while --root may not be. Only the
     // folder is resolved: a template that is itself a link keeps its name, and
@@ -249,7 +283,7 @@ async function main(argv: string[]): Promise<void> {
     file = join(realpathSync(dirname(file)), basename(file));
     if (values.root && !isDir(values.root)) fail(`no such directory: --root ${values.root}`);
     const root = realpathSync(resolve(values.root ?? dirname(file)));
-    const env = createHublEnvironment({ root, ...envOptions() });
+    const env = createHublEnvironment({ root, ...opts });
     const vars = values.context ? JSON.parse(readFileSync(values.context, 'utf8')) : {};
     const name = relative(root, file).split('\\').join('/');
     if (name.startsWith('..') || isAbsolute(name)) fail(`template must be inside --root (${root})`);

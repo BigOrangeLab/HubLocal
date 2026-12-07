@@ -14,6 +14,7 @@ import { pipeline } from 'node:stream';
 import { createHublEnvironment, type HublEnvironmentOptions } from '../hubl/index.ts';
 import type { SiteConfig } from '../hubl/site.ts';
 import { resolveDynamicPage, type DynamicPageConfig } from '../hubl/dynamic-pages.ts';
+import { findPage, pageHubDbTable, pagePath, pageTemplate, type PageRecord } from '../hubl/page.ts';
 import { TemplateError } from '../core/errors.ts';
 import type { RenderWarning } from '../core/errors.ts';
 import { escapeHtml } from '../core/runtime.ts';
@@ -23,8 +24,11 @@ import { escapeHtml } from '../core/runtime.ts';
  * variables. With `hubdbTable` it's a HubDB dynamic page: the route's path
  * lists the table, and "/route/{hs_path}" (and "/route/{hs_path}/{child
  * hs_path}" with child tables) renders the same template for one row.
+ * With `page` (a pulled page's id or URL path) it renders that page with the
+ * values saved in its editor; the template defaults to the page's, and a
+ * dynamic page's table to its own.
  */
-export type Route = string | { template: string; context?: Record<string, unknown>; hubdbTable?: string | number };
+export type Route = string | { template?: string; context?: Record<string, unknown>; hubdbTable?: string | number; page?: string | number };
 
 export interface DevServerOptions {
   /** The theme / design-manager root: templates, modules and assets. */
@@ -41,6 +45,8 @@ export interface DevServerOptions {
   reload?: boolean;
   /** Show render warnings in the page (default true). */
   overlay?: boolean;
+  /** Render each page pulled with `content pull` at its own URL path (needs env.providers.content). */
+  pages?: boolean;
   /** Other files to watch, such as the --site, --context and --db files. */
   watchFiles?: string[];
   /** Files under root never to serve, such as the database. Dotfiles and *.sqlite files are never served either. */
@@ -62,7 +68,10 @@ export function checkRoutes(v: unknown): Record<string, Route> {
     if (!path.startsWith('/')) throw new Error(`"${path}" should be a URL path starting with "/"`);
     const key = path.replace(/\/+$/, '') || '/';
     if (typeof r === 'string') { out[key] = r; continue; }
-    if (typeof r !== 'object' || r === null || Array.isArray(r) || typeof (r as { template?: unknown }).template !== 'string') throw new Error(`"${path}" should name a template, as "templates/page.html" or {"template": "templates/page.html", "context": {...}}`);
+    const pageRef = typeof r === 'object' && r !== null ? (r as { page?: unknown }).page : undefined;
+    if (pageRef !== undefined && typeof pageRef !== 'string' && !Number.isInteger(pageRef)) throw new Error(`"${path}": "page" should be a pulled page's id or URL path`);
+    const tpl = typeof r === 'object' && r !== null ? (r as { template?: unknown }).template : undefined;
+    if (typeof r !== 'object' || r === null || Array.isArray(r) || (typeof tpl !== 'string' && (pageRef === undefined || tpl !== undefined))) throw new Error(`"${path}" should name a template, as "templates/page.html" or {"template": "templates/page.html", "context": {...}}, or a pulled page, as {"page": "/about"}`);
     const ctx = (r as { context?: unknown }).context;
     if (ctx !== undefined && (typeof ctx !== 'object' || ctx === null || Array.isArray(ctx))) throw new Error(`"${path}": "context" should be an object`);
     const t = (r as { hubdbTable?: unknown }).hubdbTable;
@@ -223,7 +232,23 @@ export function createDevServer(opts: DevServerOptions): DevServer {
   const templateList = (): string =>
     `<ul>${listTemplates(root).map((t) => `<li><a href="${INTERNAL}/render/${escapeHtml(t.split('/').map(encodeURIComponent).join('/'))}">${escapeHtml(t)}</a></li>`).join('')}</ul>`;
 
-  const render = (res: ServerResponse, template: string, url: URL, routeContext: Record<string, unknown> = {}, dynamicPage?: DynamicPageConfig): void => {
+  const content = opts.env?.providers?.content;
+  /** A route's template, context, table and page; or why it can't render. */
+  const routeInfo = (route: Route): { template: string; context?: Record<string, unknown>; hubdbTable?: string | number; page?: PageRecord } | { problem: string } => {
+    const r = typeof route === 'string' ? { template: route } : route;
+    let found: PageRecord | undefined;
+    if (r.page !== undefined) {
+      const f = content ? findPage(content, String(r.page)) : null;
+      if (!f || f.rowPath.length) return { problem: content ? `the route's page ${String(r.page)} isn't in the database; "hublocal content list" shows the pulled pages` : `the route names page ${String(r.page)}, but there is no database (--db)` };
+      found = f.page;
+    }
+    const template = r.template ?? (found ? pageTemplate(found) : null);
+    if (!template) return { problem: `page ${String(found?.id)} has no templatePath; give the route a "template"` };
+    const table = r.hubdbTable ?? (found ? pageHubDbTable(found) ?? undefined : undefined);
+    return { template, context: r.context, ...(table !== undefined ? { hubdbTable: table } : {}), ...(found ? { page: found } : {}) };
+  };
+
+  const render = (res: ServerResponse, template: string, url: URL, routeContext: Record<string, unknown> = {}, dynamicPage?: DynamicPageConfig, pageRecord?: PageRecord): void => {
     const tf = inside(root, template);
     // Only .html templates render, and never a private file (the database, --site, ...).
     if (hidden(template) || extname(template).toLowerCase() !== '.html' || !isFile(tf) || isPrivate(tf)) {
@@ -236,7 +261,7 @@ export function createDevServer(opts: DevServerOptions): DevServer {
       // Routes decide which pages are dynamic: a dynamicPage in --site doesn't apply here.
       const { dynamicPage: _ignored, ...rest } = base;
       const site: SiteConfig = { ...rest, request: { ...(base.request ?? {}), path: url.pathname, query: url.search.replace(/^\?/, '') }, ...(dynamicPage ? { dynamicPage } : {}) };
-      const env = createHublEnvironment({ ...opts.env, root, site });
+      const env = createHublEnvironment({ ...opts.env, root, site, page: pageRecord });
       const given = typeof opts.context === 'function' ? opts.context() : opts.context ?? {};
       const out = env.getTemplate(template).renderWithDetails({ ...given, ...routeContext });
       for (const w of out.warnings) process.stderr.write(`warning: ${url.pathname} ${w.template ?? ''}${w.line ? `:${w.line}` : ''} ${w.message}\n`);
@@ -270,7 +295,8 @@ export function createDevServer(opts: DevServerOptions): DevServer {
       return;
     }
     if (path === INTERNAL || path === `${INTERNAL}/`) {
-      sendPage(res, 200, page('HubLocal', `<h1>HubLocal</h1><p>Templates under ${escapeHtml(root)}:</p>${templateList()}`));
+      const pulled = opts.pages && content ? `<p>Pulled pages:</p><ul>${content.list('page').map((p) => `<li><a href="/${escapeHtml(pagePath(p).split('/').map(encodeURIComponent).join('/'))}">${escapeHtml(`/${pagePath(p)}`)}</a> ${escapeHtml(String(p.name ?? ''))}</li>`).join('')}</ul>` : '';
+      sendPage(res, 200, page('HubLocal', `<h1>HubLocal</h1>${pulled}<p>Templates under ${escapeHtml(root)}:</p>${templateList()}`));
       return;
     }
     if (path.startsWith(`${INTERNAL}/render/`)) {
@@ -285,8 +311,9 @@ export function createDevServer(opts: DevServerOptions): DevServer {
     const found = routes ? [path, key, `${key}/`].find((k) => Object.hasOwn(routes, k)) : undefined;
     const route = found === undefined ? undefined : routes![found];
     if (route !== undefined) {
-      const r = typeof route === 'string' ? { template: route } : route;
-      render(res, r.template, url, r.context, r.hubdbTable === undefined ? undefined : { table: r.hubdbTable, path: '' });
+      const r = routeInfo(route);
+      if ('problem' in r) { sendPage(res, 404, page('Not found', `<h1>Nothing at ${escapeHtml(path)}</h1><p>${escapeHtml(r.problem)}.</p>`)); return; }
+      render(res, r.template, url, r.context, r.hubdbTable === undefined ? undefined : { table: r.hubdbTable, path: '' }, r.page);
       return;
     }
     // A dynamic page's rows: the longest route with hubdbTable that the path
@@ -296,10 +323,12 @@ export function createDevServer(opts: DevServerOptions): DevServer {
     if (routes) {
       const segs = (p: string) => p.split('/').filter(Boolean);
       const dyn = Object.keys(routes)
-        .map((k) => ({ k: k.replace(/\/+$/, ''), r: routes[k] }))
-        .filter((x) => typeof x.r === 'object' && x.r.hubdbTable !== undefined && key.startsWith(`${x.k}/`))
+        .map((k) => ({ k: k.replace(/\/+$/, ''), route: routes[k] }))
+        .filter((x) => typeof x.route === 'object' && (x.route.hubdbTable !== undefined || x.route.page !== undefined) && key.startsWith(`${x.k}/`))
+        .map((x) => ({ k: x.k, r: routeInfo(x.route) }))
+        .filter((x) => !('problem' in x.r) && x.r.hubdbTable !== undefined)
         .sort((a, b) => b.k.length - a.k.length)[0];
-      if (dyn && typeof dyn.r === 'object') {
+      if (dyn && !('problem' in dyn.r)) {
         // The row path from the raw URL, split before decoding, so "%2F" stays inside one part.
         const raw = segs(url.pathname).slice(segs(dyn.k).length);
         let parts: string[];
@@ -308,8 +337,26 @@ export function createDevServer(opts: DevServerOptions): DevServer {
         const provider = opts.env?.providers?.hubdb;
         dynProblem = provider ? '' : 'there is no HubDB data source (--db)';
         if (provider) { try { resolveDynamicPage(provider, cfg); } catch (e) { dynProblem = (e as Error).message; } }
-        if (!dynProblem) { render(res, dyn.r.template, url, dyn.r.context, cfg); return; }
+        if (!dynProblem) { render(res, dyn.r.template, url, dyn.r.context, cfg, dyn.r.page); return; }
         dynProblem = `This is a dynamic page of ${String(dyn.r.hubdbTable)}, but ${dynProblem}. HubSpot shows its 404 page here.`;
+      }
+    }
+    // A pulled page at its own path (--pages), or a row of a pulled dynamic page.
+    if (opts.pages && content && !dynProblem) {
+      const f = findPage(content, path, { ids: false });
+      if (f) {
+        const template = pageTemplate(f.page);
+        const table = pageHubDbTable(f.page);
+        const cfg: DynamicPageConfig | undefined = table ? { table, path: f.rowPath } : undefined;
+        const provider = opts.env?.providers?.hubdb;
+        if (!template) dynProblem = `Page ${String(f.page.id)} is here, but it has no templatePath.`;
+        else if (cfg && f.rowPath.length) {
+          try {
+            if (!provider) throw new Error('there is no HubDB data source (--db)');
+            resolveDynamicPage(provider, cfg);
+          } catch (e) { dynProblem = `This is a row of the dynamic page ${String(f.page.id)}, but ${(e as Error).message}. HubSpot shows its 404 page here.`; }
+        }
+        if (template && !dynProblem) { render(res, template, url, {}, cfg, f.page); return; }
       }
     }
     const notFound = (): void => sendPage(res, 404, page('Not found', `<h1>Nothing at ${escapeHtml(path)}</h1><p>${dynProblem ? escapeHtml(dynProblem) : 'No route or template matches.'} Templates under ${escapeHtml(root)}:</p>${templateList()}`));

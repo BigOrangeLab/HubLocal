@@ -19,6 +19,7 @@ import type { Environment, RenderContext, TagCall } from '../core/environment.ts
 import { escapeHtml, isTruthy, toStr, splitKwargs } from '../core/runtime.ts';
 import { argValue, literalOrText, splitModuleArgs, collectAttributes, setAttribute, namelessTagId, type ArgValue } from './modules.ts';
 import { decodeEntities } from './sanitize.ts';
+import { storedArg, storedWidget } from './page.ts';
 import { isEmail, wrapperStyle, EMAIL_STYLE } from './email.ts';
 
 /** A widget name as HubSpot puts it in ids: runs of other characters become "_" (widget_name_id). */
@@ -287,7 +288,10 @@ function args(call: TagCall) {
   const { name, map, rest } = splitWidgetArgs(call.raw ?? '');
   if (rest) call.ctx.warn(`${call.name}${name ? ` "${name}"` : ''}: "${rest.length > 40 ? rest.slice(0, 40) + '...' : rest}" isn't key=value, so HubSpot ignores it and every argument after it`, call.line);
   const cache = new Map<string, ArgValue>();
+  // Values saved in the page editor win over the tag's (see page.ts).
+  const saved = name ? storedWidget(call.ctx, name) : null;
   const get: Get = (k) => {
+    if (saved && Object.hasOwn(saved, k) && !['no_wrapper', 'export_to_template_context', 'label'].includes(k)) return storedArg(saved[k]);
     const raw = map.get(k);
     if (raw === undefined) return undefined;
     if (!cache.has(k)) cache.set(k, argValue(raw, call.ctx));

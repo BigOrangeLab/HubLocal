@@ -14,6 +14,7 @@ import { renderHubSpotModule, hubSpotModuleValues } from './widgets.ts';
 import { wrapperStyle, isEmail } from './email.ts';
 import { TemplateNotFoundError, TemplateSyntaxError, ExpressionAbort } from '../core/errors.ts';
 import { addAsset, moduleCss, moduleJs } from './assets.ts';
+import { storedArg, storedWidget } from './page.ts';
 
 type Field = {
   name: string;
@@ -410,7 +411,19 @@ export interface ModuleOptions {
   tag?: string;
   /** The tag's line, for warnings. */
   line?: number;
+  /** Values saved in the page editor, which win over the tag's (by default, the page's widgets[name].body). */
+  stored?: StoredModule;
 }
+
+/** A module saved in a page: its field values, and for a dnd module its path (or why there's none). */
+export interface StoredModule {
+  values: Values;
+  path?: string;
+  missing?: string;
+}
+
+/** Editor bookkeeping a page saves beside a module's field values. Only a field of the same name reads them. */
+const STORED_META = new Set(['module_id', 'path', 'css_class', 'schema_version', 'smart_type', 'extra_classes', 'child_css', 'css', 'field_types']);
 
 /** Not rendered: a module's values go to widget_data.<name> for the template to use. */
 function exportValues(ctx: RenderContext, name: string, values: Values): void {
@@ -431,8 +444,10 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
   const { attrs, tag = 'module', line } = opts;
   const warn = (msg: string) => ctx.warn(msg, line);
   const shadowed = new Set<string>();
+  const saved = opts.stored?.values ?? (name ? storedWidget(ctx, name) : null);
   const cache = new Map<string, ArgValue>();
-  const get =(k: string): ArgValue | undefined => {
+  const get = (k: string): ArgValue | undefined => {
+    if (saved && Object.hasOwn(saved, k) && !OPTIONS.has(k)) return storedArg(saved[k]);
     if (args.has(k)) {
       if (attrs?.has(k) && !shadowed.has(k) && shadowed.add(k)) warn(`${tag} "${name ?? ''}": the tag sets ${k}, so HubSpot ignores {% module_attribute "${k}" %}`);
       // Once per tag: a dict argument can hold expressions, which shouldn't run (or warn) twice.
@@ -451,9 +466,9 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
     warn(`${tag}: the tag needs a name first, as in {% ${tag === 'module_block' ? 'module_block module' : 'module'} "hero" path="../modules/hero" %}; HubSpot renders an error comment instead`);
     return wrap('span', '<!-- error rendering module tag: no name provided -->');
   }
-  const path = get('path')?.text ?? '';
+  const path = opts.stored ? opts.stored.path ?? '' : get('path')?.text ?? '';
   if (path.startsWith('@hubspot/')) {
-    const keys = new Set([...args.keys(), ...(attrs?.keys() ?? [])]);
+    const keys = new Set([...args.keys(), ...(attrs?.keys() ?? []), ...Object.keys(saved ?? {}).filter((k) => !STORED_META.has(k))]);
     if (flag('export_to_template_context')) {
       const values = hubSpotModuleValues(path, get, keys);
       if (values) { exportValues(ctx, name, values); return ''; }
@@ -473,7 +488,7 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
     ast = null;
   }
   if (!ast && !path) {
-    warn(`${tag} "${name}": no path; give one, as in path="../modules/hero"`);
+    warn(opts.stored?.missing ?? `${tag} "${name}": no path; give one, as in path="../modules/hero"`);
     return wrap('span', NOT_FOUND);
   }
   if (!ast) {
@@ -487,6 +502,8 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
   const values = defaults(fields);
   for (const f of fields) {
     if (!f || typeof f.name !== 'string' || f.name === '__proto__') continue;
+    // A value saved as null empties the field.
+    if (saved && Object.hasOwn(saved, f.name) && saved[f.name] === null) { values[f.name] = null; continue; }
     const a = get(f.name);
     if (a) values[f.name] = override(f, values[f.name], a);
   }
