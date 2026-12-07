@@ -5,7 +5,7 @@
     "type": "group",
     "children": [
       {
-        "name": "body",
+        "name": "base",
         "label": "Body",
         "type": "font",
         "load_external_fonts": false,
@@ -28,8 +28,8 @@
         },
         "inherited_value": {
           "property_value_paths": {
-            "font": "theme.type.body.font",
-            "font_set": "theme.type.body.font_set"
+            "font": "theme.type.base.font",
+            "font_set": "theme.type.base.font_set"
           }
         }
       },
@@ -40,7 +40,7 @@
         "load_external_fonts": false,
         "default": { "font": "Lato", "font_set": "GOOGLE", "variant": "700" },
         "inherited_value": {
-          "property_value_paths": { "font": "theme.type.body.font" }
+          "property_value_paths": { "font": "theme.type.base.font" }
         }
       },
       {
@@ -63,7 +63,7 @@
         "type": "font",
         "load_external_fonts": false,
         "default": { "variant": "500" },
-        "inherited_value": { "default_value_path": "theme.type.body" }
+        "inherited_value": { "default_value_path": "theme.type.base" }
       }
     ]
   }

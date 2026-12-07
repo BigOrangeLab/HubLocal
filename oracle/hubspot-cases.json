@@ -1240,7 +1240,7 @@
  {
   "name": "theme_font_style_inherited",
   "dir": "_fx/hl_theme_font/templates",
-  "template": "[{{ theme.type.body.style }}]\n[{{ theme.type.heading.style }}|{{ theme.type.heading.font_set }}]\n[{{ theme.type.own.font }}]\n[{{ theme.type.em.style }}]\n[{{ theme.type.bold_italic.style }}]\n[{{ theme.type.whole.style }}]\n[{{ theme.type.body.css }}]\n[{{ theme.type.heading.css }}]",
+  "template": "[{{ theme.type.base.style }}]\n[{{ theme.type.heading.style }}|{{ theme.type.heading.font_set }}]\n[{{ theme.type.own.font }}]\n[{{ theme.type.em.style }}]\n[{{ theme.type.bold_italic.style }}]\n[{{ theme.type.whole.style }}]\n[{{ theme.type.base.css }}]\n[{{ theme.type.heading.css }}]",
   "context": {}
  },
  {
@@ -2574,6 +2574,41 @@
  {
   "name": "include_custom_fonts_prints_nothing",
   "template": "[{{ include_custom_fonts({\"Example Sans\": [\"Bold\", \"Regular\"]}) }}]",
+  "context": {}
+ },
+ {
+  "name": "escape_url_relative_forms",
+  "template": "[{{ '#x'|escape_url }}][{{ '?q=1'|escape_url }}][{{ './x'|escape_url }}][{{ '../x'|escape_url }}][{{ 'x/y'|escape_url }}]",
+  "context": {}
+ },
+ {
+  "name": "escape_url_case_port_auth",
+  "template": "[{{ 'HTTPS://EXAMPLE.COM/A'|escape_url }}][{{ 'https://example.com:8080/x'|escape_url }}][{{ 'https://user:pw@example.com/'|escape_url }}][{{ 'https:/x'|escape_url }}][{{ 'https://example.com/a%zz'|escape_url }}]",
+  "context": {}
+ },
+ {
+  "name": "escape_url_spaces_quotes",
+  "template": "[{{ ' https://example.com/ '|escape_url }}][{{ 'https://example.com/a\"b'|escape_url }}][{{ 'https://example.com/<x>'|escape_url }}][{{ '/a b'|escape_url }}][{{ '//example.com/a b'|escape_url }}]",
+  "context": {}
+ },
+ {
+  "name": "escape_url_mailto_tel_idn",
+  "template": "[{{ 'mailto:a b@example.com'|escape_url }}][{{ 'tel:+1 555'|escape_url }}][{{ 'https://例え.jp/'|escape_url }}][{{ 'MAILTO:A@EXAMPLE.COM'|escape_url }}]",
+  "context": {}
+ },
+ {
+  "name": "escape_url_amp_length",
+  "template": "{% set u = 'https://example.com/?a=1&b=2' %}[{{ u|escape_url }}][{{ u|escape_url|length }}][{{ (u|escape_url)[20:] }}]",
+  "context": {}
+ },
+ {
+  "name": "include_trailing_whitespace",
+  "template": "[{% include './_fx/nl2.html' %}][{% include './_fx/sp.html' %}][{% include './_fx/hello.html' %}]",
+  "context": {}
+ },
+ {
+  "name": "named_tags_in_module",
+  "template": "{% module \"nt\" path=\"./_fx/hl_named\" %}",
   "context": {}
  }
 ]

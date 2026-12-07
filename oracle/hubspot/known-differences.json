@@ -18,5 +18,7 @@
  "theme_tojson": "HubSpot's theme values are filled in as a template reads them, and |tojson shows only those (others are \"\"). HubLocal's theme is computed up front, so |tojson shows every value. Read fields directly instead of serializing theme.",
  "hubspot_module_form": "@hubspot/form is built from a form in the portal; HubLocal renders a marked placeholder in the same module and widget wrappers, and warns.",
  "hs_email_contact_unknown_prop": "HubSpot prints a property the portal doesn't have as {{contact.prop}}; HubLocal doesn't know the portal's properties, so it prints every property as a token (CONTACT.PROP).",
- "widget_block_form": "HubSpot renders the portal's form; HubLocal has no form data, so it shows the same placeholder as {% form %}."
+ "widget_block_form": "HubSpot renders the portal's form; HubLocal has no form data, so it shows the same placeholder as {% form %}.",
+ "img_hubfs_srcset": "A template preview leaves File Manager images as written; a published page gives them the resized src, srcset and sizes (#110, about 800 images on published pages of two portals), and hublocal follows the published page.",
+ "module_hubdbrow_and_content_link_args": "A template preview gives a hubdbrow value table_id and table_name none; a published page filled in table_id from the field's table (#90), and hublocal follows the published page. The columns, the link's href and href_with_scheme match."
 }
