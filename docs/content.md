@@ -140,8 +140,12 @@ An area the page has no content for renders the template's layout.
   padding and margin (from any breakpoint), background color and image,
   max width, full width and vertical alignment. A background gradient gives
   `-background-layers`, and a module's flexbox positioning gives
-  `-flexbox-positioning`. Hidden elements aren't hidden, and a custom class
-  or id saved on a section or column isn't added.
+  `-flexbox-positioning`. A `hidden` setting in any breakpoint gives
+  `-hidden`: a published page gave it to sections saved with `"hidden": false`.
+  HubSpot's CSS for it (`display: block !important` for those) isn't
+  generated, as for the other style classes, so a section saved as hidden
+  still shows locally. A custom class or id saved on a section or column
+  isn't added.
 
 ### Page variables
 

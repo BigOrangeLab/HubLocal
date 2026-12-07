@@ -218,6 +218,19 @@ describe('a pulled page: saved drag-and-drop layout', () => {
     assert.deepEqual(of('cell_3-'), ['background-image', 'background-layers']);
     assert.deepEqual(of('widget_3-'), ['flexbox-positioning']);
   });
+  // A published page: sections whose default breakpoint had "hidden": false got
+  // "-hidden" (shown by a display: block rule in its head); a section without
+  // the setting got nothing.
+  // (Java HashSet order depends on the names: for an area called dnd_area, the
+  // published page had dnd_area-row-1-padding dnd_area-row-1-hidden dnd-section.)
+  test('a saved hidden setting gives "-hidden", in HashSet order', () => {
+    const area = structuredClone(MAIN);
+    area.rowMetaData[0].styles = { breakpointStyles: { default: { hidden: false, padding: { top: { units: 'px', value: 80 } } } } } as never;
+    area.rowMetaData[1].styles = { breakpointStyles: { default: { hidden: false } } } as never;
+    const html = render('theme/templates/page.html', { ...PAGE, layoutSections: { main: area } }).output;
+    assert.match(html, /class="row-fluid-wrapper row-depth-1 row-number-1 main-row-0-hidden dnd-section main-row-0-padding"/);
+    assert.match(html, /class="row-fluid-wrapper row-depth-1 row-number-4 main-row-1-hidden dnd-section"/);
+  });
 });
 
 describe('findPage', () => {
