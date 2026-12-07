@@ -393,6 +393,7 @@ export function registerWidgets(env: Environment): void {
       const { name, get } = args(call);
       const field = text(get, 'field');
       if (!field) call.ctx.warn('inline_rich_text needs the field it edits, as in {% inline_rich_text field="text" value="{{ module.text }}" %}', call.line);
+      if (get('value') === undefined) call.ctx.warn(`inline_rich_text${field ? ` "${field}"` : ''} has no value, so it prints an empty wrapper; give it value="{{ module.${field || 'text'} }}"`, call.line);
       const id = idName(name || (namelessTagId(call.ctx) ?? ''));
       return `<div id="hs_cos_wrapper_${id}" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_inline_rich_text" style="${wrapperStyle(call.ctx)}" data-hs-cos-general-type="widget" data-hs-cos-type="inline_rich_text" data-hs-cos-field="${attr(field)}">${text(get, 'value')}</div>`;
     },
