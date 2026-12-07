@@ -190,6 +190,9 @@ known cases.
 Includes share the caller's scope (a `{% set %}` inside an include stays set),
 and a missing include leaves `<!-- Missing Template at Path: '...' -->` in the
 page.
+`{% global_partial path="../partials/header.html" %}` renders the partial in
+`<div data-global-resource-path="...">`, as on HubSpot; the path in the `div`
+starts at `--root`, so point `--root` at the folder that holds the theme.
 
 ## Not supported yet
 

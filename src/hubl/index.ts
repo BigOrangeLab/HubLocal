@@ -8,6 +8,7 @@ import { FileSystemLoader } from '../core/loader.ts';
 import type { Providers } from '../providers/types.ts';
 import { registerHubDb } from './hubdb.ts';
 import { registerModules } from './modules.ts';
+import { registerGlobalPartial } from './global-partial.ts';
 import { registerAssets } from './assets.ts';
 import { registerDnd } from './dnd.ts';
 import { registerCrm } from './crm.ts';
@@ -55,6 +56,7 @@ export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Enviro
   registerCrm(env, opts.providers?.crm, { timeZone: opts.timeZone });
   registerContent(env, opts.providers?.content, opts.site);
   registerModules(env);
+  registerGlobalPartial(env);
   registerFunctions(env, { timeZone: opts.timeZone });
   registerFormatting(env, { timeZone: opts.timeZone });
   registerPageHelpers(env);

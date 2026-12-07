@@ -25,6 +25,9 @@ All notable changes to this project are documented here. The format follows
 - Behaviour that matches Jinjava, checked by a comparison harness (`oracle/`) that
   renders test cases with real Jinjava 2.8.3: 147 of 152 cases match, and the
   differences are documented.
+- `{% global_partial path="..." %}` renders the partial inside the
+  `<div data-global-resource-path="...">` wrapper a HubSpot page has, so
+  headers and footers placed with it no longer disappear locally.
 - Non-fatal error handling: bad expressions, unknown tags and unknown filters
   produce warnings without stopping the render, as on HubSpot.
 - A SQLite-backed HubDB store (`SqliteHubDb`) with the full query language:
