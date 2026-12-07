@@ -1,0 +1,7 @@
+[
+ { "name": "heading", "label": "Heading", "type": "text", "default": "H" },
+ { "name": "g", "label": "G", "type": "group", "children": [
+   { "name": "pick", "label": "Pick", "type": "hubdbrow", "table_name_or_id": "hublocal_conf", "default": { "id": null } },
+   { "name": "n", "label": "N", "type": "number", "default": 1 }
+ ], "default": { "pick": { "id": null }, "n": 1 } }
+]

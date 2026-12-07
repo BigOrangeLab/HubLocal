@@ -687,7 +687,13 @@ export const defaultFilters: Record<string, Filter> = {
   lower: (v) => keepSafe(v, toStr(v).toLowerCase()),
   capitalize: (v) => { const s = toStr(v); return keepSafe(v, s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()); },
   title: (v) => keepSafe(v, toStr(v).replace(/[A-Za-z0-9À-￿']+/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())),
-  trim: (v, a, kw) => {
+  trim: (v, a, kw, ctx) => {
+    // Jinjava reads the value with Objects.toString, so none (or an undefined
+    // variable) trims to the text "null", which prints and is truthy (trim_none).
+    if (v === null || isUndefined(v)) {
+      ctx.warn('trim: the value is empty (none or undefined), and on HubSpot none|trim gives the text "null", which prints and counts as true in an if. Test the value itself before trimming it ({% if value and value|trim %})');
+      v = 'null';
+    }
     const chars = arg(a, kw, 0, 'chars', null);
     if (chars === null) return keepSafe(v, toStr(v).trim());
     const set = toStr(chars).replace(/[\]\\^-]/g, '\\$&');

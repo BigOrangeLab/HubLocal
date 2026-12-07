@@ -42,10 +42,12 @@ export interface ModuleArgs {
 /**
  * Split a module tag's arguments the way HubSpot does. They aren't HubL
  * expressions. The text is cut into pieces that each end with a closing quote
- * or bracket (or the end of the tag); in each piece, the key is everything
- * before the last "=" and the value everything after it. So an unquoted value
- * runs on into the next argument: in `count=7 show=False title="x"` the key is
- * "count=7 show=False title" and none of the three is set.
+ * or bracket, at a comma after the "=", or at the end of the tag; in each
+ * piece, the key is everything before the last "=" and the value everything
+ * after it. So an unquoted value runs on into the next argument unless a comma
+ * ends it: in `count=7 show=False title="x"` the key is "count=7 show=False
+ * title" and none of the three is set, while `count=7, title="x"` sets both
+ * (mq_comma_*). A line break alone doesn't end a value (mq_nl).
  */
 export function splitModuleArgs(raw: string): ModuleArgs {
   let i = 0;
@@ -70,6 +72,7 @@ export function splitModuleArgs(raw: string): ModuleArgs {
       else if ((c === ']' || c === '}') && depth > 0) {
         if (--depth === 0) { j++; break; }
       } else if (c === '=' && depth === 0) lastEq = j;
+      else if (c === ',' && depth === 0 && lastEq !== -1) break;
     }
     // Commas between arguments are allowed (md_comma).
     if (lastEq !== -1) params.push([raw.slice(i, lastEq).replace(/^[\s,]+/, '').trim(), raw.slice(lastEq + 1, j).trim()]);
@@ -566,7 +569,7 @@ export function moduleParams(ctx: RenderContext, tag: string, params: Array<[str
   const args = new Map<string, string>();
   for (const [k, v] of params) {
     if (/[\s=]/.test(k)) {
-      ctx.warn(`${tag}: "${k}" isn't one argument. On HubSpot an unquoted value runs on into the next argument, so none of these are set; quote each value (count="7" show="false")`, line);
+      ctx.warn(`${tag}: "${k}" isn't one argument. On HubSpot an unquoted value runs on into the next argument, so none of these are set; quote each value (count="7" show="false"), or end it with a comma`, line);
       continue;
     }
     args.set(k, v);
@@ -584,7 +587,7 @@ const OPTIONS = new Set(['path', 'no_wrapper', 'export_to_template_context', 'la
 
 export interface ModuleOptions {
   /** Values that are already text, from module_attribute tags. */
-  attrs?: Map<string, string>;
+  attrs?: AttrMap;
   /** The tag, for warnings: "module", "module_block" or "dnd_module". */
   tag?: string;
   /** The tag's line, for warnings. */
@@ -634,7 +637,8 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
       return a;
     }
     const text = attrs?.get(k);
-    return text === undefined ? undefined : { text, value: parseLiteral(text) };
+    if (text === undefined) return undefined;
+    return { text, value: attrs!.parsed.has(k) ? attrs!.parsed.get(k) : parseLiteral(text) };
   };
   const flag = (k: string) => { const a = get(k); return a !== undefined && isTruthy(literalOrText(a)); };
   const noWrapper = flag('no_wrapper');
@@ -748,19 +752,55 @@ export function tagId(ctx: RenderContext, name: string): string | null {
 }
 
 /** Store a module_attribute or widget_attribute value; false outside a block. */
-export function setAttribute(ctx: RenderContext, field: string, value: string): boolean {
-  const sink = ctx.extras.get(ATTRS) as Map<string, string> | undefined;
+/** The values of module_attribute and widget_attribute tags as text, and the is_json ones as read. */
+export class AttrMap extends Map<string, string> {
+  readonly parsed = new Map<string, unknown>();
+}
+
+export function setAttribute(ctx: RenderContext, field: string, text: string, parsed?: { value: unknown }): boolean {
+  const sink = ctx.extras.get(ATTRS) as AttrMap | undefined;
   if (!sink) return false;
-  sink.set(field, value);
+  sink.set(field, text);
+  if (parsed) sink.parsed.set(field, parsed.value);
+  else sink.parsed.delete(field);
   return true;
+}
+
+/**
+ * The body of {% module_attribute "f" is_json=true %}, as HubSpot reads it:
+ * as JSON before the HubL in it runs. HubL inside a JSON string is filled in
+ * (mb_json_hubl_string); anywhere else it makes the JSON invalid, and the field
+ * gets the rendered body as text (mb_json_hubl_number, mb_json_nested_row_hubl),
+ * as it does for any body that isn't JSON (mb_json_invalid).
+ */
+function jsonAttribute(call: TagCall, field: string): { text: string; value: unknown } {
+  const outs = (call.nodes ?? []).map((n) => ({ text: n.type === 'Text', out: call.renderNodes([n]) }));
+  const text = outs.map((o) => o.out).join('');
+  const holes: string[] = [];
+  // Private-use characters, which JSON allows inside a string and nowhere else.
+  const src = outs.map((o) => (o.text ? o.out : `\uE000${holes.push(o.out) - 1}\uE001`)).join('');
+  let value: unknown;
+  try { value = JSON.parse(src); } catch { value = undefined; }
+  if (value === undefined) {
+    call.ctx.warn(holes.length
+      ? `module_attribute "${field}" is_json=true: HubSpot reads the body as JSON before it runs the HubL in it, so HubL outside a quoted string makes the JSON invalid and the field gets the text instead. Put the HubL in quotes ("{{ x }}"), or drop is_json=true, which runs the HubL first`
+      : `module_attribute "${field}" is_json=true: the body isn't valid JSON, so the field gets it as text`, call.line);
+    return { text, value: text };
+  }
+  const fill = (s: string) => s.replace(/\uE000(\d+)\uE001/g, (_, i: string) => holes[Number(i)]);
+  const walk = (v: unknown): unknown => typeof v === 'string' ? fill(v)
+    : Array.isArray(v) ? v.map(walk)
+    : v !== null && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [fill(k), walk(x)]))
+    : v;
+  return { text, value: walk(value) };
 }
 
 /**
  * Run `fn` with a sink for module_attribute and widget_attribute tags (each works in the other's block: widget_block_module_attribute, module_block_widget_attribute), and return what they set.
  * The last module_attribute for a field wins (mb_attr_twice).
  */
-export function collectAttributes(ctx: RenderContext, fn: () => void): Map<string, string> {
-  const attrs = new Map<string, string>();
+export function collectAttributes(ctx: RenderContext, fn: () => void): AttrMap {
+  const attrs = new AttrMap();
   const prev = ctx.extras.get(ATTRS);
   ctx.extras.set(ATTRS, attrs);
   try { fn(); } finally {
@@ -798,8 +838,13 @@ export function registerModules(env: Environment): void {
     hasBody: true,
     render(call) {
       const field = toStr(call.args[0] ?? '');
-      if (!field) call.ctx.warn('module_attribute needs a field name, as in {% module_attribute "heading" %}');
-      else if (!setAttribute(call.ctx, field, call.body())) call.ctx.warn('module_attribute only works inside a module_block, dnd_module or widget_block; HubSpot renders nothing for it here');
+      if (!field) { call.ctx.warn('module_attribute needs a field name, as in {% module_attribute "heading" %}'); return ''; }
+      let ok: boolean;
+      if (isTruthy(call.kwargs.is_json)) {
+        const { text, value } = jsonAttribute(call, field);
+        ok = setAttribute(call.ctx, field, text, { value });
+      } else ok = setAttribute(call.ctx, field, call.body());
+      if (!ok) call.ctx.warn('module_attribute only works inside a module_block, dnd_module or widget_block; HubSpot renders nothing for it here');
       return '';
     },
   });

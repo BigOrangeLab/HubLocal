@@ -142,6 +142,17 @@ describe('module tag arguments', () => {
     assert.equal(v.t, 'dt');
     assert.match(res.warnings[0].message, /"n=7 t" isn't one argument/);
   });
+  test('a comma ends an unquoted value; a line break alone does not (mq_comma_*, mq_nl)', () => {
+    for (const sep of [', ', ',', ',\n  ']) {
+      const res = r(`{% module "m" path="../modules/card" no_wrapper="true" n=7${sep}g={"y": 9} %}`);
+      assert.equal(JSON.parse(res.output).n, 7);
+      assert.deepEqual(JSON.parse(res.output).g, { x: 'gx', y: 9 });
+      assert.equal(res.warnings.length, 0);
+    }
+    assert.deepEqual(splitModuleArgs('b=false, t="x"').params, [['b', 'false'], ['t', '"x"']]);
+    assert.deepEqual(splitModuleArgs('n=7\n t="x"').params, [['n=7\n t', '"x"']]);
+    assert.deepEqual(splitModuleArgs('g={"a": 1, "b": 2}, t="x"').params, [['g', '{"a": 1, "b": 2}'], ['t', '"x"']]);
+  });
   test('splitModuleArgs and parseLiteral', () => {
     assert.deepEqual(splitModuleArgs(' "a" path="p" t="x"n=7 heading=heading ~ "!"'), { name: 'a', params: [['path', '"p"'], ['t', '"x"'], ['n=7 heading', 'heading ~ "!"']] });
     assert.deepEqual(parseLiteral("{a: [1, 'b', True, none]}"), { a: [1, 'b', true, null] });
@@ -192,6 +203,8 @@ describe('module_block', () => {
   const e = createHublEnvironment({ loader: new MemoryLoader({
     'theme/modules/m.module/module.html': '{{ name }}:{{ module.t }}:{{ module.n + 1 }}:{{ module.l|join(",") }}',
     'theme/modules/m.module/fields.json': '[{ "name": "t", "type": "text", "default": "dt" }, { "name": "n", "type": "number", "default": 1 }, { "name": "l", "type": "text", "occurrence": { "default": 1 }, "default": ["a"] }]',
+    'theme/modules/grp.module/module.html': '{{ module.g|tojson }}',
+    'theme/modules/grp.module/fields.json': '[{ "name": "g", "type": "group", "children": [{ "name": "x", "type": "text", "default": "gx" }, { "name": "y", "type": "number", "default": 2 }], "default": { "x": "gx", "y": 2 } }]',
   }) });
   const r = (tpl: string) => e.fromString(tpl, 'theme/templates/page.html').renderWithDetails({});
   const W = (id: string, body: string) => `<div id="hs_cos_wrapper_${id}" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module" style="" data-hs-cos-general-type="widget" data-hs-cos-type="module">${body}</div>`;
@@ -199,6 +212,20 @@ describe('module_block', () => {
     const res = r('{% module_block module "b" path="../modules/m" %}{% module_attribute "t" %}Hi {{ 1 + 1 }}{% end_module_attribute %}{% module_attribute "n" %}7{% end_module_attribute %}{% module_attribute "l" is_json=true %}["x", "y"]{% end_module_attribute %}{% end_module_block %}');
     assert.equal(res.output, W('b', 'b:Hi 2:8:x,y'));
     assert.equal(res.warnings.length, 0);
+  });
+  test('an is_json body is read as JSON before its HubL runs (mb_json_*)', () => {
+    const g = (body: string, json = ' is_json=true') => {
+      const res = r(`{% set n = 5 %}{% set k = "KK" %}{% module_block module "b" path="../modules/grp" no_wrapper="true" %}{% module_attribute "g"${json} %}${body}{% end_module_attribute %}{% end_module_block %}`);
+      return { g: JSON.parse(res.output), warnings: res.warnings.map((w) => w.message) };
+    };
+    // HubL inside a string is filled in.
+    assert.deepEqual(g('{"x": "{{ k }}"}'), { g: { x: 'KK', y: 2 }, warnings: [] });
+    // HubL outside a string makes the JSON invalid: the field gets the rendered text.
+    const bad = g('{"x": "K", "y": {{ n }}}');
+    assert.equal(bad.g, '{"x": "K", "y": 5}');
+    assert.match(bad.warnings[0], /reads the body as JSON before it runs the HubL/);
+    // Without is_json the body runs first, then is read (mb_nojson_hubl_number).
+    assert.deepEqual(g('{"x": "K", "y": {{ n }}}', ''), { g: { x: 'K', y: 5 }, warnings: [] });
   });
   test('the body runs as template code; the last attribute wins (mb_body_code, mb_attr_twice)', () => {
     assert.equal(r('{% module_block module "b" path="../modules/m" %}TEXT{% set leak = "L" %}{% if true %}{% module_attribute "t" %}one{% end_module_attribute %}{% endif %}{% module_attribute "t" %}two{% end_module_attribute %}{% end_module_block %}[{{ leak }}]').output,

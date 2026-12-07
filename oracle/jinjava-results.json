@@ -2456,5 +2456,15 @@
   "name": "nested_self_growing",
   "output": "[8]",
   "errors": []
+ },
+ {
+  "name": "trim_none",
+  "output": "[null][T][null][T]",
+  "errors": []
+ },
+ {
+  "name": "string_filters_none",
+  "output": "[][][][][0]",
+  "errors": []
  }
 ]

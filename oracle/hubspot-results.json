@@ -3596,5 +3596,73 @@
  {
   "name": "named_form_in_module",
   "output": "<div id=\"hs_cos_wrapper_nf\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><span id=\"hs_cos_wrapper_nf_f2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_form\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"form\"><h3 id=\"hs_cos_wrapper_nf_f2_title\" class=\"hs_cos_wrapper form-title\" data-hs-cos-general-type=\"widget_field\" data-hs-cos-type=\"text\"></h3>\n<div id=\"hs_form_target_nf\">\n  <form class=\"hs-form stacked\">\n      <div class=\"field hs-form-field\">\n          <label>First Name</label>\n          <div class=\"input\">\n              <input class=\"hs-input\" type=\"text\">\n          </div>\n      </div>\n      <div class=\"field hs-form-field\">\n          <label>Last Name</label>\n          <div class=\"input\">\n              <input class=\"hs-input\" type=\"text\">\n          </div>\n      </div>\n      <div class=\"field hs-form-field\">\n          <label>Company</label>\n          <div class=\"input\">\n              <input class=\"hs-input\" type=\"text\">\n          </div>\n      </div>\n      <div class=\"field hs-form-field\">\n          <label>Email</label>\n          <div class=\"input\">\n              <input class=\"hs-input\" type=\"text\">\n          </div>\n      </div>\n      <a class=\"hs-button large primary\" href=\"#\" target=\"_self\">Get Free Widget</a>\n  </form>\n</div>\n\n</span></div>"
+ },
+ {
+  "name": "trim_none",
+  "output": "[null][T][null][T]"
+ },
+ {
+  "name": "string_filters_none",
+  "output": "[][][][][0]"
+ },
+ {
+  "name": "mb_json_hubl_number",
+  "output": "<div id=\"hs_cos_wrapper_j1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><b>Hello</b>|{\"blurb\":\"<p>Body text</p>\",\"cards\":[{\"title\":\"A\"},{\"title\":\"B\"}],\"count\":3,\"cta\":{\"no_follow\":false,\"open_in_new_tab\":true,\"rel\":\"noopener\",\"sponsored\":false,\"url\":{\"content_id\":null,\"href\":\"https://example.com\",\"href_with_scheme\":\"https://example.com\",\"type\":\"EXTERNAL\"},\"user_generated_content\":false},\"heading\":\"Hello\",\"items\":[\"One\",\"Two\"],\"meta\":\"{\\\"kicker\\\": \\\"K\\\", \\\"level\\\": 5}\",\"page\":{\"content_id\":null,\"href\":\"https://example.org\",\"href_with_scheme\":\"https://example.org\",\"type\":\"EXTERNAL\"},\"photo\":{\"alt\":\"A\",\"height\":50,\"loading\":\"lazy\",\"src\":\"https://example.com/a.png\",\"width\":100},\"show\":true,\"size\":\"l\",\"tint\":{\"color\":\"#ff0000\",\"css\":\"rgba(255, 0, 0, 50%)\",\"hex\":\"#ff0000\",\"opacity\":50,\"rgb\":\"rgb(255, 0, 0)\",\"rgba\":\"rgba(255, 0, 0, 0.5)\"},\"type\":\"module\"}|j1|One,Two|B|https://example.com/a.png|https://example.com||true0</div>"
+ },
+ {
+  "name": "mb_json_hubl_string",
+  "output": "<div id=\"hs_cos_wrapper_j2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><b>Hello</b>|{\"blurb\":\"<p>Body text</p>\",\"cards\":[{\"title\":\"A\"},{\"title\":\"B\"}],\"count\":3,\"cta\":{\"no_follow\":false,\"open_in_new_tab\":true,\"rel\":\"noopener\",\"sponsored\":false,\"url\":{\"content_id\":null,\"href\":\"https://example.com\",\"href_with_scheme\":\"https://example.com\",\"type\":\"EXTERNAL\"},\"user_generated_content\":false},\"heading\":\"Hello\",\"items\":[\"One\",\"Two\"],\"meta\":{\"kicker\":\"KK\",\"level\":2},\"page\":{\"content_id\":null,\"href\":\"https://example.org\",\"href_with_scheme\":\"https://example.org\",\"type\":\"EXTERNAL\"},\"photo\":{\"alt\":\"A\",\"height\":50,\"loading\":\"lazy\",\"src\":\"https://example.com/a.png\",\"width\":100},\"show\":true,\"size\":\"l\",\"tint\":{\"color\":\"#ff0000\",\"css\":\"rgba(255, 0, 0, 50%)\",\"hex\":\"#ff0000\",\"opacity\":50,\"rgb\":\"rgb(255, 0, 0)\",\"rgba\":\"rgba(255, 0, 0, 0.5)\"},\"type\":\"module\"}|j2|One,Two|B|https://example.com/a.png|https://example.com|KK|true0</div>"
+ },
+ {
+  "name": "mb_nojson_hubl_number",
+  "output": "<div id=\"hs_cos_wrapper_j3\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><b>Hello</b>|{\"blurb\":\"<p>Body text</p>\",\"cards\":[{\"title\":\"A\"},{\"title\":\"B\"}],\"count\":3,\"cta\":{\"no_follow\":false,\"open_in_new_tab\":true,\"rel\":\"noopener\",\"sponsored\":false,\"url\":{\"content_id\":null,\"href\":\"https://example.com\",\"href_with_scheme\":\"https://example.com\",\"type\":\"EXTERNAL\"},\"user_generated_content\":false},\"heading\":\"Hello\",\"items\":[\"One\",\"Two\"],\"meta\":{\"kicker\":\"K\",\"level\":5},\"page\":{\"content_id\":null,\"href\":\"https://example.org\",\"href_with_scheme\":\"https://example.org\",\"type\":\"EXTERNAL\"},\"photo\":{\"alt\":\"A\",\"height\":50,\"loading\":\"lazy\",\"src\":\"https://example.com/a.png\",\"width\":100},\"show\":true,\"size\":\"l\",\"tint\":{\"color\":\"#ff0000\",\"css\":\"rgba(255, 0, 0, 50%)\",\"hex\":\"#ff0000\",\"opacity\":50,\"rgb\":\"rgb(255, 0, 0)\",\"rgba\":\"rgba(255, 0, 0, 0.5)\"},\"type\":\"module\"}|j3|One,Two|B|https://example.com/a.png|https://example.com|K|true0</div>"
+ },
+ {
+  "name": "mb_json_invalid",
+  "output": "<div id=\"hs_cos_wrapper_j4\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><b>Hello</b>|{\"blurb\":\"<p>Body text</p>\",\"cards\":[{\"title\":\"A\"},{\"title\":\"B\"}],\"count\":3,\"cta\":{\"no_follow\":false,\"open_in_new_tab\":true,\"rel\":\"noopener\",\"sponsored\":false,\"url\":{\"content_id\":null,\"href\":\"https://example.com\",\"href_with_scheme\":\"https://example.com\",\"type\":\"EXTERNAL\"},\"user_generated_content\":false},\"heading\":\"Hello\",\"items\":[\"One\",\"Two\"],\"meta\":\"{\\\"kicker\\\": \\\"K\\\", \\\"level\\\": }\",\"page\":{\"content_id\":null,\"href\":\"https://example.org\",\"href_with_scheme\":\"https://example.org\",\"type\":\"EXTERNAL\"},\"photo\":{\"alt\":\"A\",\"height\":50,\"loading\":\"lazy\",\"src\":\"https://example.com/a.png\",\"width\":100},\"show\":true,\"size\":\"l\",\"tint\":{\"color\":\"#ff0000\",\"css\":\"rgba(255, 0, 0, 50%)\",\"hex\":\"#ff0000\",\"opacity\":50,\"rgb\":\"rgb(255, 0, 0)\",\"rgba\":\"rgba(255, 0, 0, 0.5)\"},\"type\":\"module\"}|j4|One,Two|B|https://example.com/a.png|https://example.com||true0</div>"
+ },
+ {
+  "name": "mb_json_with_tag_args",
+  "output": "<div id=\"hs_cos_wrapper_j5\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><b>T</b>|{\"blurb\":\"<p>Body text</p>\",\"cards\":[{\"title\":\"A\"},{\"title\":\"B\"}],\"count\":3,\"cta\":{\"no_follow\":false,\"open_in_new_tab\":true,\"rel\":\"noopener\",\"sponsored\":false,\"url\":{\"content_id\":null,\"href\":\"https://example.com\",\"href_with_scheme\":\"https://example.com\",\"type\":\"EXTERNAL\"},\"user_generated_content\":false},\"heading\":\"T\",\"items\":[\"One\",\"Two\"],\"meta\":{\"kicker\":\"K\",\"level\":2},\"page\":{\"content_id\":null,\"href\":\"https://example.org\",\"href_with_scheme\":\"https://example.org\",\"type\":\"EXTERNAL\"},\"photo\":{\"alt\":\"A\",\"height\":50,\"loading\":\"lazy\",\"src\":\"https://example.com/a.png\",\"width\":100},\"show\":true,\"size\":\"s\",\"tint\":{\"color\":\"#ff0000\",\"css\":\"rgba(255, 0, 0, 50%)\",\"hex\":\"#ff0000\",\"opacity\":50,\"rgb\":\"rgb(255, 0, 0)\",\"rgba\":\"rgba(255, 0, 0, 0.5)\"},\"type\":\"module\"}|j5|One,Two|B|https://example.com/a.png|https://example.com|K|true0</div>"
+ },
+ {
+  "name": "mb_json_nested_row",
+  "output": "<div id=\"hs_cos_wrapper_j6\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">H|2|440413342415|One</div>"
+ },
+ {
+  "name": "mb_json_nested_row_hubl",
+  "output": "<div id=\"hs_cos_wrapper_j7\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">T|||</div>"
+ },
+ {
+  "name": "mq_comma_sp",
+  "output": "<div id=\"hs_cos_wrapper_qc1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":7,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"x\",\"type\":\"module\"}||8|true</div>"
+ },
+ {
+  "name": "mq_comma_nosp",
+  "output": "<div id=\"hs_cos_wrapper_qc2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":7,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"x\",\"type\":\"module\"}||8|true</div>"
+ },
+ {
+  "name": "mq_comma_nl",
+  "output": "<div id=\"hs_cos_wrapper_qc3\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":7,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"x\",\"type\":\"module\"}||8|true</div>"
+ },
+ {
+  "name": "mq_nl",
+  "output": "<div id=\"hs_cos_wrapper_qc4\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}||2|true</div>"
+ },
+ {
+  "name": "mq_bool_comma",
+  "output": "<div id=\"hs_cos_wrapper_qc5\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":false,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"x\",\"type\":\"module\"}||2|false</div>"
+ },
+ {
+  "name": "mq_comma_dict",
+  "output": "<div id=\"hs_cos_wrapper_qc6\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":9},\"n\":7,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}||8|true</div>"
+ },
+ {
+  "name": "mq_comma_nl_dict",
+  "output": "<div id=\"hs_cos_wrapper_qc7\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":false,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":9},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}||2|false</div>"
+ },
+ {
+  "name": "mq_nl_dict",
+  "output": "<div id=\"hs_cos_wrapper_qc8\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}||2|true</div>"
  }
 ]

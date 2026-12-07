@@ -2620,5 +2620,90 @@
   "name": "named_form_in_module",
   "template": "{% module \"nf\" path=\"./_fx/hl_named_form\" %}",
   "context": {}
+ },
+ {
+  "name": "trim_none",
+  "template": "[{{ none|trim }}][{% if none|trim %}T{% else %}F{% endif %}][{{ undefined_var|trim }}][{% if undefined_var|trim %}T{% else %}F{% endif %}]",
+  "context": {}
+ },
+ {
+  "name": "string_filters_none",
+  "template": "[{{ none|lower }}][{{ none|upper }}][{{ none|replace(\"a\",\"b\") }}][{{ none|truncate(3) }}][{{ none|length }}]",
+  "context": {}
+ },
+ {
+  "name": "mb_json_hubl_number",
+  "template": "{% set n = 5 %}{% module_block module \"j1\" path=\"./_fx/hl_card\" %}{% module_attribute \"meta\" is_json=true %}{\"kicker\": \"K\", \"level\": {{ n }}}{% end_module_attribute %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_json_hubl_string",
+  "template": "{% set k = \"KK\" %}{% module_block module \"j2\" path=\"./_fx/hl_card\" %}{% module_attribute \"meta\" is_json=true %}{\"kicker\": \"{{ k }}\"}{% end_module_attribute %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_nojson_hubl_number",
+  "template": "{% set n = 5 %}{% module_block module \"j3\" path=\"./_fx/hl_card\" %}{% module_attribute \"meta\" %}{\"kicker\": \"K\", \"level\": {{ n }}}{% end_module_attribute %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_json_invalid",
+  "template": "{% module_block module \"j4\" path=\"./_fx/hl_card\" %}{% module_attribute \"meta\" is_json=true %}{\"kicker\": \"K\", \"level\": }{% end_module_attribute %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_json_with_tag_args",
+  "template": "{% module_block module \"j5\" path=\"./_fx/hl_card\" heading=\"T\" size=\"s\" %}{% module_attribute \"meta\" is_json=true %}{\"kicker\": \"K\"}{% end_module_attribute %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_json_nested_row",
+  "template": "{% module_block module \"j6\" path=\"./_fx/hl_rowgroup\" %}{% module_attribute \"g\" is_json=true %}{\"pick\": {\"id\": 440413342415}, \"n\": 2}{% end_module_attribute %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_json_nested_row_hubl",
+  "template": "{% set rid = 440413342415 %}{% module_block module \"j7\" path=\"./_fx/hl_rowgroup\" heading=\"T\" %}{% module_attribute \"g\" is_json=true %}{\"pick\": {\"id\": {{ rid }}}, \"n\": 2}{% end_module_attribute %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mq_comma_sp",
+  "template": "{% module \"qc1\" path=\"./_fx/hl_mini\" n=7, t=\"x\" %}",
+  "context": {}
+ },
+ {
+  "name": "mq_comma_nosp",
+  "template": "{% module \"qc2\" path=\"./_fx/hl_mini\" n=7,t=\"x\" %}",
+  "context": {}
+ },
+ {
+  "name": "mq_comma_nl",
+  "template": "{% module \"qc3\" path=\"./_fx/hl_mini\" n=7,\n  t=\"x\" %}",
+  "context": {}
+ },
+ {
+  "name": "mq_nl",
+  "template": "{% module \"qc4\" path=\"./_fx/hl_mini\" n=7\n  t=\"x\" %}",
+  "context": {}
+ },
+ {
+  "name": "mq_bool_comma",
+  "template": "{% module \"qc5\" path=\"./_fx/hl_mini\" b=false, t=\"x\" %}",
+  "context": {}
+ },
+ {
+  "name": "mq_comma_dict",
+  "template": "{% module \"qc6\" path=\"./_fx/hl_mini\" n=7, g={\"y\": 9} %}",
+  "context": {}
+ },
+ {
+  "name": "mq_comma_nl_dict",
+  "template": "{% module \"qc7\" path=\"./_fx/hl_mini\" b=false,\n  g={\n    \"y\": 9\n  } %}",
+  "context": {}
+ },
+ {
+  "name": "mq_nl_dict",
+  "template": "{% module \"qc8\" path=\"./_fx/hl_mini\" n=7\n  g={\"y\": 9} %}",
+  "context": {}
  }
 ]
