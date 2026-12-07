@@ -602,8 +602,8 @@ export class Parser {
 
       case 'import': {
         const template = p.parseExpr();
-        p.expectName('as');
-        const alias = p.expectName();
+        // With no "as", Jinjava puts the file's macros and variables in the current scope.
+        const alias = p.skipName('as') ? p.expectName() : null;
         p.skipName('with') || p.skipName('without');
         p.skipName('context');
         return { type: 'Import', template, alias, line };

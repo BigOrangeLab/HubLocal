@@ -541,7 +541,11 @@ export class Renderer {
 
       case 'Import': {
         const mod = this.importTemplate(toStr(this.eval(n.template)));
-        if (mod) this.scope.set(n.alias, mod);
+        if (!mod) return;
+        // A bare {% import 'file' %} adds the file's macros and top-level
+        // variables to the current scope, as Jinjava's ImportTag does.
+        if (n.alias === null) for (const [k, v] of Object.entries(mod)) this.scope.set(k, v);
+        else this.scope.set(n.alias, mod);
         return;
       }
 

@@ -159,6 +159,14 @@ A macro from another file (`import`, `from`) sees the caller's variables
 plus that file's own top-level variables, which win. The file's top-level
 code can read the importer's variables too.
 
+`{% import './file' %}` with no `as` isn't in HubSpot's documentation, but
+HubSpot accepts it and themes use it. **HubL**ocal does what Jinjava's
+`ImportTag` source does: the file's macros and top-level variables are put in
+the current scope, replacing variables of the same name, and the file's
+output is dropped. That a portal does the same is assumed, not checked: a
+stylesheet that used it rendered without errors, but which variables it
+received wasn't looked at.
+
 ### Syntax that doesn't exist in HubL
 
 | Syntax | What happens on HubSpot (and in **HubL**ocal) |
