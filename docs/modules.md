@@ -114,8 +114,10 @@ follows it:
   (filters, attribute access, `~`, lists of dicts). HubL inside a quoted
   string in the dict is still rendered (`g={"x": "{{ title }}"}`), and bare
   keys are key names (`g={y: 9}`). Not yet checked on a portal: an undefined
-  variable inside a dict becomes `none` (null), and a dict or list that
-  doesn't parse as an expression stays text.
+  variable inside a dict becomes `none` (null); text that comes from a
+  variable isn't rendered again; and a dict or list that doesn't parse as an
+  expression stays text (one whose expression fails, such as an unknown test,
+  stays text with a warning).
 - **The text is then converted by field type.** A number field reads
   `count="7"` as 7, and a boolean field reads `show="false"` or `show=0` as
   false. Text and choice fields keep the text as is (`title="7"` is the text
