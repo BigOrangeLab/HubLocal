@@ -77,9 +77,9 @@ export function storedArea(ctx: RenderContext, name: string): Obj | null {
 export function storedArg(v: unknown): ArgValue {
   if (typeof v === 'string') {
     const lit = parseLiteral(v);
-    return { text: v, value: typeof lit === 'object' && lit !== null ? undefined : lit };
+    return { text: v, value: typeof lit === 'object' && lit !== null ? undefined : lit, saved: true };
   }
-  return { text: JSON.stringify(v) ?? '', value: v };
+  return { text: JSON.stringify(v) ?? '', value: v, saved: true };
 }
 
 /** Built-in modules saved by module_id alone, as page records pair them with their paths. */

@@ -6,12 +6,16 @@
 //   require_personalization_properties(...) renders nothing
 //   flag_content_for_access_check(id)       hs-member-content-access="id"
 //   include_default_custom_css(...)         "" (the portal's default stylesheet)
+//   include_custom_fonts({...})             "" (HubSpot adds @font-face rules to the head)
 //   module_asset_url(name)                  (missing asset 'name')
 
 import type { Environment, RenderContext } from '../core/environment.ts';
 import { ExpressionAbort } from '../core/errors.ts';
-import { isUndefined, splitKwargs, toStr } from '../core/runtime.ts';
+import { dictKeys, isDict, isUndefined, splitKwargs, toStr } from '../core/runtime.ts';
 import { TokenDict } from './email.ts';
+
+/** Fonts include_custom_fonts has warned about, per render (keyed by the render's extras, so they stay clean). */
+const fontWarnings = new WeakMap<Map<string, unknown>, Set<string>>();
 
 /** Keyword arguments count as the next values, in order. */
 function inOrder(all: unknown[]): unknown[] {
@@ -94,6 +98,27 @@ export function registerPageHelpers(env: Environment): void {
 
   // The portal's default stylesheet; a template preview gives "".
   env.addGlobal('include_default_custom_css', () => '');
+
+  // HubSpot's rich text editor writes {{ include_custom_fonts({"Font": ["Bold", ...]}) }}
+  // into content that uses a custom font. A published page printed nothing
+  // where it stood, and gained an @font-face rule per weight in a <style> in
+  // the head, pointing at the font files in the File Manager. Which file
+  // belongs to which weight is portal data, so HubLocal leaves the head
+  // alone and warns once per render.
+  env.addGlobal('include_custom_fonts', function (this: RenderContext, ...all: unknown[]) {
+    let warned = fontWarnings.get(this.extras);
+    if (!warned) fontWarnings.set(this.extras, warned = new Set());
+    const [fonts] = inOrder(all);
+    const names = isDict(fonts) ? dictKeys(fonts).join(', ') : '';
+    const key = names || `?${toStr(fonts)}`;
+    if (!warned.has(key)) {
+      warned.add(key);
+      this.warn(names
+        ? `include_custom_fonts("${names}"): HubSpot adds @font-face rules for these fonts to the page's head, from the custom fonts uploaded to the portal, so HubLocal prints nothing and adds no rules. Load the fonts from your theme's CSS to see them locally`
+        : `include_custom_fonts(${fonts === undefined ? '' : JSON.stringify(toStr(fonts))}): it takes a dict of font names and their weights, as HubSpot's editor writes it ({"Font": ["Bold", "Regular"]}); it prints nothing either way`);
+    }
+    return '';
+  });
 
   // A module's linked asset. HubLocal doesn't model linked assets, so this is
   // what HubSpot prints for an asset it can't find.

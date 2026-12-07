@@ -2565,5 +2565,10 @@
   "name": "inline_rich_text_in_module",
   "template": "{% module \"irt\" path=\"./_fx/hl_irt\" %}|{% inline_rich_text field=\"top\" value=\"<b>t</b>\" %}",
   "context": {}
+ },
+ {
+  "name": "include_custom_fonts_prints_nothing",
+  "template": "[{{ include_custom_fonts({\"Example Sans\": [\"Bold\", \"Regular\"]}) }}]",
+  "context": {}
  }
 ]
