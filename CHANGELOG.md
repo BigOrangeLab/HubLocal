@@ -59,6 +59,10 @@ All notable changes to this project are documented here. The format follows
   - A bare include path (`partials/x.html`) resolves from the root only.
   - A missing include leaves `<!-- Missing Template at Path: '...' -->`.
   - `{% set %}` inside an include stays visible to the caller.
+  - A template's leading `templateType:` annotation comment, and the
+    whitespace after it, is left out of the page for an included template,
+    an extended layout and the page template, as on a page served by HubSpot.
+    Other comments at the top stay.
 - **Page-blanking errors:** `{% set a, b = [1, 2] %}` and `{% ifchanged %}`
   without a variable render an empty page, as HubSpot does.
 - **HubDB values:**

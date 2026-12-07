@@ -205,6 +205,12 @@ HubSpot doesn't evaluate its arguments).
 output. `standard_header_includes` uses it to fill in assets that modules
 further down the page added.
 
+`env.addTemplateTransform((ast) => ast)` changes each template's syntax tree
+after it's parsed: the page template, and every template it extends,
+includes or imports. `createHublEnvironment` uses it to leave out each
+template's `templateType:` annotation comment. Like `addTag`, it clears the
+template cache.
+
 ## Dev server from code
 
 `hublocal serve` is `createDevServer` (see [CLI](cli.md#hublocal-serve) for
