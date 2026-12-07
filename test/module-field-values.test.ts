@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Module field values HubSpot fills in from elsewhere: a hubdbrow value's
+// table_id (from the field's table_name_or_id), and the href of a link to a
+// page (url.type CONTENT, from the page store). Both follow what a published
+// page showed; the ids, tables and pages here are made up.
+
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHublEnvironment, MemoryLoader, SqliteContent, importContentJson } from '../src/index.ts';
+
+const PAGE = 'theme/templates/page.html';
+
+describe('hubdbrow values', () => {
+  const rowFields = [
+    { name: 'team', type: 'group', occurrence: { min: 0, max: 10, default: 1 }, default: [{ member: { id: 1234567 } }, { member: { id: 2345678, table_id: 'other' } }], children: [
+      { name: 'member', type: 'hubdbrow', table_name_or_id: '7654321', default: { id: null } },
+    ] },
+    { name: 'one', type: 'hubdbrow', table_name_or_id: 'people', default: { id: null } },
+    { name: 'nodefault', type: 'group', children: [{ name: 'row', type: 'hubdbrow', table_name_or_id: 'people' }] },
+    { name: 'notable', type: 'hubdbrow', default: { id: 5 } },
+  ];
+  const env = createHublEnvironment({ loader: new MemoryLoader({
+    'theme/modules/rows.module/module.html': '{{ module|tojson }}',
+    'theme/modules/rows.module/fields.json': JSON.stringify(rowFields),
+    'theme/modules/lookup.module/module.html': '{% for item in module.team %}[{{ item.member.table_id }}:{{ item.member.id }}]{% endfor %}',
+    'theme/modules/lookup.module/fields.json': JSON.stringify(rowFields),
+  }) });
+  const rows = (args = '') => JSON.parse(env.fromString(`{% module "m" path="../modules/rows" no_wrapper="true" ${args} %}`, PAGE).render()) as Record<string, any>;
+
+  test('defaults get the field\'s table as table_id, in a repeater group too', () => {
+    const v = rows();
+    assert.deepEqual(v.team, [{ member: { id: 1234567, table_id: '7654321' } }, { member: { id: 2345678, table_id: 'other' } }]);
+    assert.deepEqual(v.one, { id: null, table_id: 'people' });
+    assert.deepEqual(v.notable, { id: 5 }); // no table_name_or_id: nothing to add
+  });
+  test('tag arguments get it too: a dict, repeater items, a child of a group without a default', () => {
+    const v = rows('one=\'{"id": 42}\' team=\'[{"member": {"id": 43}}]\' nodefault=\'{"row": {"id": 44}}\'');
+    assert.deepEqual(v.one, { id: 42, table_id: 'people' });
+    assert.deepEqual(v.team, [{ member: { id: 43, table_id: '7654321' } }]);
+    assert.deepEqual(v.nodefault, { row: { id: 44, table_id: 'people' } });
+  });
+  test('module.html can read table_id beside id', () => {
+    assert.equal(env.fromString('{% module "m" path="../modules/lookup" no_wrapper="true" %}', PAGE).render(), '[7654321:1234567][other:2345678]');
+  });
+});
+
+describe('links to pages (url.type CONTENT)', () => {
+  const content = { url: { type: 'CONTENT', content_id: 1234567 } };
+  const linkFields = [
+    { name: 'cta', type: 'link', default: { ...content, open_in_new_tab: false } },
+    { name: 'u', type: 'url', default: { type: 'CONTENT', content_id: '1234567' } },
+    { name: 'ext', type: 'link', default: { url: { type: 'EXTERNAL', href: 'https://example.com/x' } } },
+    { name: 'kept', type: 'link', default: { url: { type: 'CONTENT', content_id: 1234567, href: '/already' } } },
+    { name: 'btns', type: 'group', occurrence: { min: 0, max: 5, default: 1 }, default: [{ b: { link: content } }], children: [
+      { name: 'b', type: 'group', children: [{ name: 'link', type: 'link' }] },
+    ] },
+  ];
+  const files = {
+    'theme/modules/links.module/module.html': '{{ module|tojson }}',
+    'theme/modules/links.module/fields.json': JSON.stringify(linkFields),
+  };
+  const store = new SqliteContent(':memory:');
+  importContentJson(store, { pages: [{ id: '1234567', name: 'Platform', slug: 'platform', url: 'https://www.example.com/platform/' }, { id: '2345678', name: 'Other', slug: 'other' }] });
+  const env = createHublEnvironment({ loader: new MemoryLoader(files), providers: { content: store }, site: { domain: 'www.example.com' } });
+  const render = (e: typeof env, args = '') => {
+    const d = e.fromString(`{% module "m" path="../modules/links" no_wrapper="true" ${args} %}`, PAGE).renderWithDetails({});
+    return { v: JSON.parse(d.output) as Record<string, any>, warnings: d.warnings.map((w) => w.message) };
+  };
+  const URL = 'https://www.example.com/platform/';
+
+  test('link and url defaults, and links nested in repeater groups, get the page\'s URL', () => {
+    const { v, warnings } = render(env);
+    assert.deepEqual(v.cta.url, { content_id: 1234567, type: 'CONTENT', href: URL, href_with_scheme: URL });
+    assert.equal(v.u.href, URL);
+    assert.equal(v.u.href_with_scheme, URL);
+    assert.equal(v.btns[0].b.link.url.href_with_scheme, URL);
+    assert.deepEqual(warnings, []);
+  });
+  test('an EXTERNAL link and an href that is already there are unchanged', () => {
+    const { v } = render(env);
+    assert.deepEqual(v.ext.url, { content_id: null, type: 'EXTERNAL', href: 'https://example.com/x', href_with_scheme: 'https://example.com/x' });
+    assert.equal(v.kept.url.href, '/already');
+    assert.equal(v.kept.url.href_with_scheme, '/already');
+  });
+  test('a tag argument pointing to a page gets its URL; without the API\'s url, the site domain and slug', () => {
+    const { v } = render(env, 'cta=\'{"url": {"type": "CONTENT", "content_id": 2345678}}\'');
+    assert.equal(v.cta.url.href, 'https://www.example.com/other');
+    assert.equal(v.cta.url.href_with_scheme, 'https://www.example.com/other');
+  });
+  test('a page that isn\'t loaded leaves the href empty, with one warning per page', () => {
+    const { v, warnings } = render(env, 'cta=\'{"url": {"type": "CONTENT", "content_id": 999}}\' u=\'{"type": "CONTENT", "content_id": 999}\'');
+    assert.equal(v.cta.url.href_with_scheme, '');
+    assert.equal(v.u.href_with_scheme, '');
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /^module "m": a link to page 999 .*no page with that id/);
+  });
+  test('without a page store, the warning says how to load pages', () => {
+    const { v, warnings } = render(createHublEnvironment({ loader: new MemoryLoader(files) }));
+    assert.equal(v.cta.url.href_with_scheme, '');
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /no pages are loaded, so the href is empty; import some with "hublocal content import"/);
+  });
+});

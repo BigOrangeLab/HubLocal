@@ -16,6 +16,8 @@
 //   and topic_cluster_by_content_id read portal data HubLocal doesn't hold,
 //   and oembed fetches the URL: locally they give HubSpot's empty results
 //   (null, "", null, null) with a warning.
+// - linkedPageUrl gives modules the URL of the page a link field points to
+//   (url.type CONTENT), from the same store.
 
 import type { Environment, RenderContext } from '../core/environment.ts';
 import { toStr, splitKwargs } from '../core/runtime.ts';
@@ -51,9 +53,14 @@ class IdMap extends Map<string, unknown> {
   }
 }
 
+/** A page's full URL: the API's url, or the site's domain and the slug. */
+function pageUrl(page: Obj, site: SiteConfig): string {
+  const slug = typeof page.slug === 'string' ? page.slug : '';
+  return typeof page.url === 'string' && page.url ? page.url : `${site.scheme ?? 'https'}://${site.domain ?? 'localhost'}/${slug}`;
+}
+
 /** A page from the CMS v3 pages API as HubL's Content bean. */
 export function pageContent(page: Obj, site: SiteConfig = {}): Obj {
-  const slug = typeof page.slug === 'string' ? page.slug : '';
   const tpl = typeof page.templatePath === 'string' ? page.templatePath : '';
   const created = date(page.createdAt ?? page.created);
   const updated = date(page.updatedAt ?? page.updated);
@@ -61,7 +68,7 @@ export function pageContent(page: Obj, site: SiteConfig = {}): Obj {
     ...page,
     id: idValue(page.id),
     label: page.name ?? null,
-    absoluteUrl: typeof page.url === 'string' && page.url ? page.url : `${site.scheme ?? 'https'}://${site.domain ?? 'localhost'}/${slug}`,
+    absoluteUrl: pageUrl(page, site),
     templatePath: tpl && !tpl.startsWith('/') ? `/${tpl}` : tpl,
     publishDate: date(page.publishDate),
     created: created ? created.getTime() : null,
@@ -80,7 +87,37 @@ function fileValue(file: Obj): Obj {
 /** Ids from a list, or from one id. */
 const idList = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]);
 
+/** Each environment's page store and site, for linkedPageUrl. */
+const stores = new WeakMap<Environment, { provider: ContentProvider | undefined; site: SiteConfig }>();
+const WARNED_LINKS = 'content-link-warned';
+
+/**
+ * The URL of the page with this id, for a link or url field whose url.type is
+ * CONTENT: on a published page HubSpot fills in its href from the linked
+ * page. Null, with one warning per id and render, when the page isn't loaded.
+ * `where` names the module, for the warning.
+ */
+export function linkedPageUrl(ctx: RenderContext, id: unknown, where: string, line?: number): string | null {
+  const store = stores.get(ctx.env);
+  const key = idKey(id);
+  const found = key === null ? null : store?.provider?.get('page', key) ?? null;
+  if (found) return pageUrl(found, store!.site);
+  let warned = ctx.extras.get(WARNED_LINKS) as Set<string> | undefined;
+  if (!warned) ctx.extras.set(WARNED_LINKS, warned = new Set());
+  const shown = key ?? toStr(id);
+  if (!warned.has(shown)) {
+    warned.add(shown);
+    ctx.warn(key === null
+      ? `${where}: a link to content "${shown}" isn't an id, so its href is empty`
+      : store?.provider
+        ? `${where}: a link to page ${key} (url.type CONTENT) gets its href from that page, and there's no page with that id in the database, so the href is empty; pull it with "hublocal content pull"`
+        : `${where}: a link to page ${key} (url.type CONTENT) gets its href from that page, and no pages are loaded, so the href is empty; import some with "hublocal content import" or "hublocal content pull"`, line);
+  }
+  return null;
+}
+
 export function registerContent(env: Environment, provider: ContentProvider | undefined, site: SiteConfig = {}): void {
+  stores.set(env, { provider, site });
   const lookup = (ctx: RenderContext, fn: string, kind: 'page' | 'file', raw: unknown): Obj | null => {
     const key = idKey(raw);
     if (key === null) {

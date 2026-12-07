@@ -15,12 +15,14 @@ import { wrapperStyle, isEmail } from './email.ts';
 import { TemplateNotFoundError, TemplateSyntaxError, ExpressionAbort } from '../core/errors.ts';
 import { addAsset, moduleCss, moduleJs } from './assets.ts';
 import { storedArg, storedWidget } from './page.ts';
+import { linkedPageUrl } from './content.ts';
 
 type Field = {
   name: string;
   type: string;
   default?: unknown;
   children?: Field[];
+  table_name_or_id?: unknown;
   occurrence?: { default?: number | null } | null;
 };
 type Values = Record<string, unknown>;
@@ -289,12 +291,38 @@ function linkValue(v: Values): Values {
   return out;
 }
 
+/**
+ * A hubdbrow value gets the field's table as table_id, so
+ * hubdb_table_row(row.table_id, row.id) finds the row: a published page
+ * showed this for a value saved as only {"id": ...}. Whether HubSpot gives
+ * the table id as a number or as text, and whether it adds other keys (the
+ * row's name or columns), isn't checked.
+ */
+function hubDbRowValue(f: Field, v: Values): Values {
+  const table = f.table_name_or_id;
+  if (v.table_id != null || (typeof table !== 'string' && typeof table !== 'number') || table === '') return v;
+  return { ...v, table_id: table };
+}
+
+/** A group's children are normalized too, so values merged into a group get their extra keys. */
+function groupValue(f: Field, v: Values): Values {
+  const out: Values = { ...v };
+  for (const c of Array.isArray(f.children) ? f.children : []) {
+    if (!c || typeof c.name !== 'string' || !Object.hasOwn(out, c.name)) continue;
+    const x = out[c.name];
+    out[c.name] = c.occurrence && Array.isArray(x) ? x.map((item) => normalize(c, item)) : normalize(c, x);
+  }
+  return out;
+}
+
 function normalize(f: Field, v: unknown): unknown {
   if (!isPlainObject(v)) return v;
   switch (f.type) {
     case 'color': return colorValue(v);
     case 'link': return linkValue(v);
     case 'url': return urlValue(v);
+    case 'hubdbrow': return hubDbRowValue(f, v);
+    case 'group': return groupValue(f, v);
     default: return v;
   }
 }
@@ -318,7 +346,7 @@ function itemDefault(f: Field, dflt: unknown): unknown {
   if (f.type === 'group') {
     // A group whose children aren't a list (a broken fields.json) has no children.
     const base = defaults(Array.isArray(f.children) ? f.children : []);
-    return isPlainObject(dflt) ? merge(base, dflt) : base;
+    return isPlainObject(dflt) ? normalize(f, merge(base, dflt)) : base;
   }
   return normalize(f, dflt === undefined ? undefined : clone(dflt));
 }
@@ -384,6 +412,30 @@ function storedItem(f: Field, item: unknown): unknown {
     out[k] = c ? storedValue(c, undefined, v, true) : v;
   }
   return out;
+}
+
+/**
+ * Fill in the href of each link or url value that points to a page
+ * (url.type CONTENT, with a content_id and no href), from the page store, as
+ * a published page does. An href that's already there is kept (not checked
+ * on HubSpot). Other types (BLOG, FILE, ...) are left as they are.
+ */
+function linkHrefs(ctx: RenderContext, fields: Field[], values: Values, where: string, line?: number): void {
+  const fill = (u: unknown) => {
+    if (!isPlainObject(u) || u.type !== 'CONTENT' || u.content_id == null || (typeof u.href === 'string' && u.href !== '')) return;
+    const url = linkedPageUrl(ctx, u.content_id, where, line);
+    if (url !== null) { u.href = url; u.href_with_scheme = url; }
+  };
+  for (const f of fields) {
+    if (!f || typeof f.name !== 'string' || f.name === '__proto__' || !Object.hasOwn(values, f.name)) continue;
+    const v = values[f.name];
+    for (const item of f.occurrence && Array.isArray(v) ? v : [v]) {
+      if (!isPlainObject(item)) continue;
+      if (f.type === 'group') linkHrefs(ctx, Array.isArray(f.children) ? f.children : [], item, where, line);
+      else if (f.type === 'link') fill(item.url);
+      else if (f.type === 'url') fill(item);
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -540,6 +592,7 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
   for (const k of attrs?.keys() ?? []) {
     if (!OPTIONS.has(k) && !fields.some((f) => f && f.name === k)) warn(`${tag} "${name}": {% module_attribute "${k}" %} sets nothing; the module has no field named "${k}"`);
   }
+  linkHrefs(ctx, fields, values, `${tag} "${name}"`, line);
   values.type = 'module';
 
   if (flag('export_to_template_context')) {
