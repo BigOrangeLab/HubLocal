@@ -15,6 +15,8 @@ All notable changes to this project are documented here. The format follows
   values win over the tag's arguments, a saved drag-and-drop layout replaces
   the template's (with the same markup), and the page's name, title and URL
   fill in `content`, `page_meta` and `request`. See docs/content.md.
+  An item of a saved repeater keeps only the fields it was saved with: a
+  field missing from it doesn't take its default, as on a published page.
 
 - A comparison harness against a real HubSpot portal (`oracle/hubspot/`):
   - `run.ts` renders cases on a test portal through HubSpot's template preview.

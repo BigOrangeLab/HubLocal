@@ -358,6 +358,30 @@ function override(f: Field, current: unknown, a: ArgValue): unknown {
   return a.text;
 }
 
+/**
+ * A value saved in the page editor, converted as a tag argument is, except
+ * that the items of a saved repeater keep only the fields they hold: a field
+ * missing from a saved item stays missing rather than taking its default (a
+ * published page showed this for a boolean field whose default is true).
+ */
+function storedValue(f: Field, current: unknown, v: unknown): unknown {
+  if (v === null) return null;
+  if (f.occurrence && f.type === 'group' && Array.isArray(v)) return v.map((x) => storedItem(f, x));
+  return override(f, current, storedArg(v));
+}
+
+function storedItem(f: Field, item: unknown): unknown {
+  if (!isPlainObject(item)) return item;
+  const children = Array.isArray(f.children) ? f.children : [];
+  const out: Values = {};
+  for (const [k, v] of Object.entries(item)) {
+    if (k === '__proto__') continue;
+    const c = children.find((x) => x && x.name === k);
+    out[k] = c ? storedValue(c, undefined, v) : v;
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // The tag
 
@@ -502,8 +526,7 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
   const values = defaults(fields);
   for (const f of fields) {
     if (!f || typeof f.name !== 'string' || f.name === '__proto__') continue;
-    // A value saved as null empties the field.
-    if (saved && Object.hasOwn(saved, f.name) && saved[f.name] === null) { values[f.name] = null; continue; }
+    if (saved && Object.hasOwn(saved, f.name) && !OPTIONS.has(f.name)) { values[f.name] = storedValue(f, values[f.name], saved[f.name]); continue; }
     const a = get(f.name);
     if (a) values[f.name] = override(f, values[f.name], a);
   }
