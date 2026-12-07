@@ -24,7 +24,8 @@ const HERO_FIELDS = [
   ] },
   { name: 'image', type: 'image', default: { src: 'd.png', alt: 'd', width: 100 } },
   { name: 'cta', type: 'link', default: { url: { href: 'https://example.com/d' }, open_in_new_tab: false } },
-  { name: 'items', type: 'group', occurrence: { default: 1 }, default: [{ label: 'A' }], children: [{ name: 'label', type: 'text', default: 'L' }, { name: 'check', type: 'boolean', default: true }] },
+  { name: 'items', type: 'group', occurrence: { default: 1 }, default: [{ label: 'A' }], children: [{ name: 'label', type: 'text', default: 'L' }, { name: 'check', type: 'boolean', default: true },
+    { name: 'opts', type: 'group', children: [{ name: 'on', type: 'boolean', default: true }, { name: 'size', type: 'number', default: 3 }] }] },
   { name: 'body', type: 'richtext', default: '<p>d</p>' },
   { name: 'note', type: 'text', default: 'n' },
 ];
@@ -112,6 +113,12 @@ describe('a pulled page: module values saved in the editor', () => {
     const out = render('theme/templates/page.html', { ...PAGE, widgets: { hero: widget('hero', { items: [{ label: 'Only label' }, { check: 'false', extra: 1 }] }) } }).output;
     assert.match(out, /\|Only label;false;\|/);
     assert.doesNotMatch(out, /Only labeltrue|L(true|false);/);
+  });
+  test('a group inside a saved repeater item is converted field by field, without defaults; the record isn\'t changed', () => {
+    const page = { ...PAGE, widgets: { hero: widget('hero', { items: [{ opts: { on: 'false' } }] }) } };
+    const env = createHublEnvironment({ loader: new MemoryLoader({ ...FILES, 't.html': '{% module "hero" path="theme/modules/hero" export_to_template_context=True %}{% set i = widget_data.hero.items[0] %}{{ i.opts.on }}|{{ i.opts.size is none }}{% do i.opts.update({"on": "x"}) %}' }), page });
+    assert.equal(env.getTemplate('t.html').renderWithDetails({}).output, 'false|true');
+    assert.deepEqual(page.widgets.hero.body, { items: [{ opts: { on: 'false' } }] });
   });
   test('built-in widget tags and @hubspot default modules take saved values too', () => {
     const r = render('theme/templates/page.html');
