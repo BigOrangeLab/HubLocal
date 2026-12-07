@@ -3456,5 +3456,137 @@
  {
   "name": "hs_global_partial_block_page_first",
   "output": "page|<div data-global-resource-path=\"hublocal-conformance/cases/_fx/gp-blk.html\">page</div>"
+ },
+ {
+  "name": "theme_font_style_inherited",
+  "output": "[font-family: 'Open Sans'; font-style: normal; font-weight: normal; text-decoration: none]\n[font-family: 'Open Sans'; font-style: normal; font-weight: 300; text-decoration: none|GOOGLE]\n[Open Sans]\n[font-family: 'Open Sans'; font-style: italic; font-weight: normal; text-decoration: none]\n[font-family: 'Open Sans', sans-serif; font-style: italic; font-weight: 700; text-decoration: none]\n[font-family: 'Open Sans'; font-style: normal; font-weight: normal; text-decoration: none]\n[font-size: 16px;font-family: 'Open Sans';]\n[color: #333333;font-size: 42px;font-family: 'Open Sans'; font-weight: 300;]"
+ },
+ {
+  "name": "img_hubfs_srcset",
+  "output": "[<img src=\"https://www.example.com/hubfs/a.png\" alt=\"A\" width=\"136\" height=\"45\">]\n[<img src=\"https://www.example.com/hubfs/b.png\" width=\"681\">]\n[<img src=\"/hubfs/c.png\" width=\"10\">]\n[<img src=\"https://www.example.com/hubfs/d.svg\" width=\"10\">]\n[<img src=\"https://www.example.com/hubfs/e.png\">]\n[<img src='https://www.example.com/hubfs/f.png' width='20'>]"
+ },
+ {
+  "name": "hs_macro_import_scope",
+  "output": "[5|H|D]|[5|H|D]|[7|H|D]"
+ },
+ {
+  "name": "hs_bare_import",
+  "output": "[][5||D]|D|5|5|D"
+ },
+ {
+  "name": "hs_macro_import_own_vars",
+  "output": "[||D]|C"
+ },
+ {
+  "name": "hs_macro_import_reads_importer",
+  "output": "9"
+ },
+ {
+  "name": "hs_macro_in_module",
+  "output": "<div id=\"hs_cos_wrapper_mm1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">[|Hi|D]</div>|<div id=\"hs_cos_wrapper_mm2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">[|dh|D]</div>"
+ },
+ {
+  "name": "hs_include_annotation",
+  "output": "[\n<b>a</b>][<!-- note -->\n<b>n</b>]"
+ },
+ {
+  "name": "menu_nameless_in_module",
+  "output": "<div id=\"hs_cos_wrapper_nm\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><span id=\"hs_cos_wrapper_nm_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_menu\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"menu\"><div id=\"hs_menu_wrapper_nm_\" class=\"hs-menu-wrapper active-branch flyouts hs-menu-flow-horizontal\" role=\"navigation\" data-sitemap-name=\"default\" data-menu-id=\"N\" aria-label=\"Navigation Menu\">\n <ul role=\"menu\">\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Home</a></li>\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Products</a></li>\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Pricing</a></li>\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Blog</a></li>\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Company</a></li>\n </ul>\n</div></span>|<span id=\"hs_cos_wrapper_nm_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">t</span>|<span id=\"hs_cos_wrapper_nm_own\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_menu\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"menu\"><div class=\"hs-menu-wrapper active-branch hs-menu-flow-horizontal\" role=\"navigation\" data-sitemap-name=\"default_horizontal_menu_html\">\n    <ul>\n        <li class=\"hs-menu-item hs-menu-depth-1 hs-item-has-children\">\n            <a href=\"#\" target=\"_self\">Menu Item 1</a>\n            <ul class=\"hs-menu-children-wrapper\">\n                <li class=\"hs-menu-item hs-menu-depth-2 hs-item-has-children\">\n                    <a href=\"#\" target=\"_self\">Sub-menu Item 1</a>\n                    <ul class=\"hs-menu-children-wrapper\">\n                        <li class=\"hs-menu-item hs-menu-depth-3\">\n                            <a href=\"#\" target=\"_self\">Another Item</a>\n                        </li>\n                    </ul>\n                </li>\n                <li class=\"hs-menu-item hs-menu-depth-2\">\n                    <a href=\"#\" target=\"_self\">Sub-menu Item 2</a>\n                </li>\n          </ul>\n        </li>\n        <li class=\"hs-menu-item hs-menu-depth-1 hs-item-has-children\">\n            <a href=\"#\" target=\"_self\">Menu Item 2</a>\n            <ul class=\"hs-menu-children-wrapper\">\n                <li class=\"hs-menu-item hs-menu-depth-2\">\n                    <a href=\"#\" target=\"_self\">Yet Another Item</a>\n                </li>\n          </ul>\n        </li>\n        <li class=\"hs-menu-item hs-menu-depth-1\">\n            <a href=\"#\" target=\"_self\">Menu Item 3</a>\n        </li>\n        <li class=\"hs-menu-item hs-menu-depth-1\">\n            <a href=\"#\" target=\"_self\">Menu Item 4</a>\n        </li>\n    </ul>\n</div>\n</span></div>|<span id=\"hs_cos_wrapper_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">page</span>"
+ },
+ {
+  "name": "menu_id_hubl_arg",
+  "output": "<span id=\"hs_cos_wrapper_b\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_menu\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"menu\"><div id=\"hs_menu_wrapper_b\" class=\"hs-menu-wrapper active-branch flyouts hs-menu-flow-horizontal\" role=\"navigation\" data-sitemap-name=\"default\" data-menu-id=\"N\" aria-label=\"Navigation Menu\">\n <ul role=\"menu\">\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Home</a></li>\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Products</a></li>\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Pricing</a></li>\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Blog</a></li>\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Company</a></li>\n </ul>\n</div></span>"
+ },
+ {
+  "name": "mq_dict_var",
+  "output": "<div id=\"hs_cos_wrapper_q\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"O\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}|O|2|true</div>"
+ },
+ {
+  "name": "mq_dict_var_nested",
+  "output": "<div id=\"hs_cos_wrapper_q\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":{\"x\":\"O\"}},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}|O|2|true</div>"
+ },
+ {
+  "name": "mq_dict_var_expr",
+  "output": "<div id=\"hs_cos_wrapper_q\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"O!\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}|O|2|true</div>"
+ },
+ {
+  "name": "mq_dict_var_text_field",
+  "output": "<div id=\"hs_cos_wrapper_q\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"{\\\"a\\\":\\\"O\\\"}\",\"type\":\"module\"}|O|2|true</div>"
+ },
+ {
+  "name": "mq_dict_var_missing",
+  "output": "<div id=\"hs_cos_wrapper_q\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":null,\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}|O|2|true</div>"
+ },
+ {
+  "name": "mq_list_var",
+  "output": "<div id=\"hs_cos_wrapper_q\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":1,\"r\":[\"O\",\"b\"],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}|O|2|true</div>"
+ },
+ {
+  "name": "mq_dict_var_bare_key",
+  "output": "<div id=\"hs_cos_wrapper_q\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"O\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}|O|2|true</div>"
+ },
+ {
+  "name": "mq_dict_var_filter",
+  "output": "<div id=\"hs_cos_wrapper_q\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"o\",\"y\":1},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}|O|2|true</div>"
+ },
+ {
+  "name": "escape_url_plain",
+  "output": "[https://www.example.com/a/b?x=1&amp;y=2#f][http://example.com/][/rel/path][]"
+ },
+ {
+  "name": "escape_url_chars",
+  "output": "[https://example.com/a%20b][https://example.com/?q=%3Cb%3E%22x%22][https://example.com/it's][https://example.com/%20x][https://example.com/%C3%A9]"
+ },
+ {
+  "name": "escape_url_schemes",
+  "output": "[][][mailto:a@example.com][tel:+15551234][][//example.com/x]"
+ },
+ {
+  "name": "escape_url_odd",
+  "output": "[][][][]"
+ },
+ {
+  "name": "module_hubdbrow_table_id",
+  "output": "null|null|{\"content_id\":null,\"href\":\"/x\",\"href_with_scheme\":\"/x\",\"type\":\"EXTERNAL\"}"
+ },
+ {
+  "name": "module_hubdbrow_and_content_link_args",
+  "output": "{\"columns\":{},\"id\":1234567,\"table_id\":null,\"table_name\":null}|null|{\"content_id\":1234567,\"href\":null,\"href_with_scheme\":\"/x\",\"type\":\"CONTENT\"}"
+ },
+ {
+  "name": "inline_rich_text_in_module",
+  "output": "<div id=\"hs_cos_wrapper_irt\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><div id=\"hs_cos_wrapper_irt_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_inline_rich_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"inline_rich_text\" data-hs-cos-field=\"after\"><p>A &amp; B</p></div></div>|<div id=\"hs_cos_wrapper_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_inline_rich_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"inline_rich_text\" data-hs-cos-field=\"top\"><b>t</b></div>"
+ },
+ {
+  "name": "include_custom_fonts_prints_nothing",
+  "output": "[]"
+ },
+ {
+  "name": "escape_url_relative_forms",
+  "output": "[#x][?q=1][][][]"
+ },
+ {
+  "name": "escape_url_case_port_auth",
+  "output": "[https://example.com/A][https://example.com:8080/x][https://user:pw@example.com/][https://x/][https://example.com/a%zz]"
+ },
+ {
+  "name": "escape_url_spaces_quotes",
+  "output": "[https://example.com/][https://example.com/a%22b][https://example.com/%3Cx%3E][/a b][//example.com/a b]"
+ },
+ {
+  "name": "escape_url_mailto_tel_idn",
+  "output": "[][tel:+1555][https://xn--r8jz45g.jp/][MAILTO:A@EXAMPLE.COM]"
+ },
+ {
+  "name": "escape_url_amp_length",
+  "output": "[https://example.com/?a=1&amp;b=2][32][?a=1&amp;b=2]"
+ },
+ {
+  "name": "include_trailing_whitespace",
+  "output": "[x][y][hello]"
+ },
+ {
+  "name": "named_tags_in_module",
+  "output": "<div id=\"hs_cos_wrapper_nt\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><span id=\"hs_cos_wrapper_nt_t2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">x</span>|<span id=\"hs_cos_wrapper_nt_r2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_rich_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"rich_text\"><b>r</b></span>|<div id=\"hs_cos_wrapper_nt_i2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_inline_rich_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"inline_rich_text\" data-hs-cos-field=\"f\">v</div></div>"
  }
 ]
