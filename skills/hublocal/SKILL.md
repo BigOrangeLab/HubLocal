@@ -42,6 +42,7 @@ hublocal render templates/page.html --root .                 # root = design-man
 hublocal render templates/page.html --root . --context vars.json --db hubdb.sqlite
 hublocal render templates/page.html --root . --locale de-DE --currency EUR
 hublocal render templates/page.html --root . --strict > /dev/null   # lint: exit 1 on any warning
+hublocal render templates/page.html --root . --raw-html               # the template's own markup, not re-serialised as a published page
 ```
 
 - `--root` must be the folder that HubSpot paths start from. The template path

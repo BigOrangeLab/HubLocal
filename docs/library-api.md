@@ -41,6 +41,7 @@ functions registered. Options:
 | `site` | `SiteConfig` | `{}` | Site and page values for `content`, `request`, `page_meta`, `hub_id` and the rest; see [Site and page variables](site.md). |
 | `page` | `object` | none | A page pulled from HubSpot (a CMS v3 pages API record): render with the values its editor saved, and its fields as the page variables. See [Rendering a pulled page](#rendering-a-pulled-page). |
 | `themeSettings` | `object` | none | Theme settings laid over the defaults in the theme's `fields.json` for `theme`; see [Theme settings](templates.md#theme-settings-theme). |
+| `normalizeHtml` | `boolean` | `false` | Write the finished page out as a published HubSpot page has it (parsed as HTML and written again, as jsoup does); see [fidelity.md](fidelity.md#published-pages-are-written-out-again). Off, as in a template preview; `hublocal render` and `serve` turn it on. |
 | `strict` | `boolean` | `false` | Throw a `TemplateError` on the first warning. |
 | `autoescape` | `boolean` | `false` | HTML-escape every `{{ }}` output. HubSpot doesn't do this by default. |
 | `trimBlocks` | `boolean` | `false` | Remove the first newline after a block tag. Jinjava's default is off. |

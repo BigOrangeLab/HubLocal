@@ -369,6 +369,34 @@ images on a domain that isn't the portal's (`www.example.com`), a relative
 attributes. It has no recorded result yet, so `npm run oracle:hubspot` skips
 it.
 
+### Published pages are written out again
+
+A published page isn't the rendered template as it is: HubSpot parses it as
+HTML and writes it out again, the way jsoup does (#107). A template preview
+doesn't, which is why the portal cases show the template's own markup.
+`hublocal render` and `serve` do the same as a published page (`--raw-html`
+turns it off; in the library it's the `normalizeHtml` option):
+
+| The template writes | A published page has |
+|---|---|
+| `<br/>`, `<img src="a.png" />`, `<html lang="en" >` | `<br>`, `<img src="a.png">`, `<html lang="en">` |
+| `<path d="M0"/>` in an SVG (not an HTML element) | `<path d="M0" />` |
+| `<svg viewBox="0 0 1 1"><linearGradient>` | `<svg viewbox="0 0 1 1"><lineargradient>`: every name in lower case |
+| `<a href='/x' title=y>` | `<a href="/x" title="y">` |
+| `AI & Autopilot`, `<30 min` in text | `AI &amp; Autopilot`, `&lt;30 min` |
+| `&#39;`, `&rsquo;`, a no-break space | `'`, `’`, `&nbsp;` |
+| `async=""`, `download=""`, `data-x` (no value) | `async` (a boolean attribute), `download=""`, `data-x` |
+| `<!DOCTYPE html>\n<html>\n<head>` | `<!doctype html><html><head>` |
+| `</body>\n</html>\n` | the whitespace moved before `</body>`: `\n\n</body></html>` |
+
+Scripts, styles and comments are written as they are. Measured on 61
+published pages against **HubL**ocal's renders of them: after this, the
+self-closing tags, spacing, entities and doctype match in every page.
+
+**Not done:** repairing mis-nested elements (a heading inside a heading, a
+`<p>` inside a `<p>`), which needs an HTML tree builder; and entities
+**HubL**ocal doesn't know (`&zwj;`) are left as written rather than escaped.
+
 ### Page assets
 
 `standard_header_includes` lists the template's stylesheets before the
