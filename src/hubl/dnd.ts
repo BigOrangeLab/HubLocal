@@ -205,6 +205,8 @@ function styleClasses(st: State, item: Item, s: Styles): string[] {
     if (s.fullWidth) style('force-full-width-section');
   }
   if (s.verticalAlignment || item.aligned) style('vertical-alignment');
+  // Seen on sections only; columns and rows are assumed to follow, and it's
+  // kept when full width and max width clash (unverified).
   if (s.hidden) style('hidden');
   return out;
 }
