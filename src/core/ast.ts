@@ -38,7 +38,7 @@ export type Node =
   | { type: 'Macro'; name: string; params: MacroParam[]; body: Node[]; line: number }
   | { type: 'CallBlock'; call: Expr; body: Node[]; line: number }
   | { type: 'Include'; template: Expr; ignoreMissing: boolean; withContext: boolean; line: number }
-  | { type: 'Import'; template: Expr; alias: string; line: number }
+  | { type: 'Import'; template: Expr; alias: string | null; line: number }
   | { type: 'FromImport'; template: Expr; names: Array<[string, string]>; line: number }
   | { type: 'Extends'; template: Expr; line: number }
   | { type: 'Block'; name: string; body: Node[]; line: number }

@@ -188,6 +188,7 @@ Evaluates an expression and throws the result away, for its side effects:
 {% include "./partials/optional.html" ignore missing %}
 {% import "./macros.html" as ui %}{{ ui.button("Go") }}
 {% from "./macros.html" import button, card as c %}
+{% import "./variables.css" %}{{ brand_color }}
 ```
 
 - Paths starting with `./` or `../` are relative to the current template.
@@ -201,6 +202,11 @@ Evaluates an expression and throws the result away, for its side effects:
 - An imported template's top-level code can read the importing template's
   variables, but what it sets stays its own: its top-level macros and `set`
   variables become attributes of the import, and don't change the importer's.
+- A bare `{% import "./file" %}`, with no `as`, puts the file's macros and
+  top-level `set` variables straight into the current scope, replacing any of
+  the same name, and drops the file's output. Themes use it to share
+  variables between stylesheets. This follows Jinjava's source; see
+  [fidelity.md](fidelity.md#macros).
 - A template's annotation, the comment at the very top that holds
   `templateType:` (`<!--\n  templateType: page\n  label: Card\n-->`), is left
   out of the page together with the whitespace right after it, as on HubSpot.

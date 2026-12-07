@@ -173,6 +173,25 @@ describe('macro scope', () => {
   test('an imported file\'s top-level code reads the importer\'s variables', () => {
     assert.equal(mr("{% set x = 9 %}{% from 'lib2.html' import t %}{{ t() }}"), '9');
   });
+  // Jinjava's ImportTag.integrateChild: with no "as", the file's macros and
+  // variables go into the importer's context, and its output is dropped (#93).
+  test('a bare import puts the file\'s macros and variables in the current scope', () => {
+    assert.equal(mr("{% set x = 5 %}{% import 'lib.html' %}{{ m() }}{{ d }}"), '[5||D]D');
+    assert.equal(mr("{% set d = 'C' %}{% import 'lib.html' %}{{ d }}"), 'D');
+    assert.equal(mr("{% import 'lib2.html' with context %}{{ h() }}"), '<D2|>');
+    const env = new Environment({ loader: new MemoryLoader({
+      'vars.css': "body { color: red; }\n{% set brand = '#336699' %}",
+      'main.css': "{% import './vars.css' %}\na { color: {{ brand }}; }",
+    }) });
+    const res = env.getTemplate('main.css').renderWithDetails();
+    assert.equal(res.output, '\na { color: #336699; }');
+    assert.deepEqual(res.warnings, []);
+  });
+  test('a bare import of a missing file warns and renders the rest', () => {
+    const res = menv.fromString("a{% import 'nope.html' %}b").renderWithDetails();
+    assert.equal(res.output, 'ab');
+    assert.match(res.warnings[0].message, /Template not found: "nope\.html"/);
+  });
   test('a macro from an include follows the call site', () => {
     assert.equal(mr("{% set x = 3 %}{% include 'inc.html' %}{{ im() }}{% for x in [4] %}{{ im() }}{% endfor %}"), '[3][4]');
   });
