@@ -87,10 +87,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- `escape_url` leaves a valid `http`, `https`, `mailto`, `tel` or relative URL
-  unchanged, as a published HubSpot page does. It percent-encoded the whole
-  string, so image `src` and link `href` values passed through it broke
-  locally (#85).
+- `escape_url` keeps the shape of an `http`, `https`, `mailto`, `tel` or
+  relative URL, as a published HubSpot page does, encoding only characters a
+  URL can't hold. It percent-encoded the whole string, so image `src` and link
+  `href` values passed through it broke locally (#85).
 - Built-in tags with no name inside a module's `module.html` (`{% menu %}`,
   `{% form %}`, `{% text %}`, ...) take the module's name and `_` as their
   wrapper id, as on a published page, instead of `hs_cos_wrapper_` or `menu_<id>`.

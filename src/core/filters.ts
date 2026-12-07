@@ -26,10 +26,6 @@ type Kw = Record<string, unknown>;
  * RenderContext.callFilter applies this to these filters (and only while the
  * built-in implementation is registered).
  */
-
-/** Characters a URL can hold as is (RFC 3986), minus the quote `'`. */
-const URL_SAFE = /^[A-Za-z0-9\-._~:/?#\[\]@!$&()*+,;=%]*$/;
-const SAFE_SCHEMES = new Set(['http', 'https', 'mailto', 'tel']);
 export const POSITIONAL_KWARG_FILTERS: ReadonlySet<string> = new Set((
   'abs add attr batch bool capitalize center closehtml count cut date datetimeformat dictsort divisible e escape ' +
   'escape_jinjava escapejs escapejson filesizeformat first float forceescape format_number fromjson fromyaml groupby int ipaddr ' +
@@ -655,6 +651,9 @@ function toJson(v: unknown): string {
   return enc(v) ?? 'null';
 }
 
+/** URL schemes `escape_url` leaves readable. */
+const URL_SCHEMES = new Set(['http', 'https', 'mailto', 'tel']);
+
 export const defaultFilters: Record<string, Filter> = {
   // ---- strings ----------------------------------------------------------
   upper: (v) => keepSafe(v, toStr(v).toUpperCase()),
@@ -763,16 +762,20 @@ export const defaultFilters: Record<string, Filter> = {
     if (isDict(v)) return dictKeys(v).map((k) => `${javaUrlEncode(k)}=${javaUrlEncode(toStr(dictGet(v, k)))}`).join('&');
     return javaUrlEncode(toStr(v));
   },
-  // A published HubSpot page leaves a valid URL unchanged (seen for
-  // https URLs). An http, https, mailto or tel URL, or one with no scheme,
-  // made only of URL characters (RFC 3986, and %) passes through. Anything
-  // else is still percent-encoded until a portal shows what HubSpot does
-  // with it (#85).
+  // A published HubSpot page leaves a valid URL unchanged (seen for https
+  // URLs, #85). A string that looks like a URL (an http, https, mailto or tel
+  // scheme, or a path starting with /, ./, ../, # or ?) keeps its shape, and
+  // only characters a URL can't hold are percent-encoded, as encodeURI does.
+  // Anything else (a bare value, another scheme) is still encoded whole,
+  // until a portal shows what HubSpot does with it.
   escape_url: (v) => {
-    const s = fixSurrogates(toStr(v));
-    const scheme = /^([A-Za-z][A-Za-z0-9+.-]*):/.exec(s)?.[1].toLowerCase();
-    const keep = URL_SAFE.test(s) && (scheme === undefined || SAFE_SCHEMES.has(scheme));
-    return keep ? s : encodeURIComponent(s);
+    const raw = toStr(v);
+    const scheme = /^([A-Za-z][A-Za-z0-9+.-]*):/.exec(raw)?.[1].toLowerCase();
+    const looksLikeUrl = scheme !== undefined ? URL_SCHEMES.has(scheme) : /^(?:\/|\.\.?\/|[#?])/.test(raw);
+    if (!looksLikeUrl || /[\uD800-\uDFFF]/.test(raw.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ''))) {
+      return encodeURIComponent(fixSurrogates(raw));
+    }
+    return raw.replace(/%(?![0-9A-Fa-f]{2})|[^A-Za-z0-9\-._~:/?#[\]@!$&()*+,;=%]/gu, (c) => (c === "'" ? '%27' : encodeURIComponent(c)));
   },
   urldecode: (v) => { try { return decodeURIComponent(toStr(v).replace(/\+/g, ' ')); } catch { return toStr(v); } },
   xmlattr: (v, a, kw, ctx) => {
