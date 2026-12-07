@@ -152,10 +152,10 @@ An area the page has no content for renders the template's layout.
   `-hidden`: a published page gave it to sections saved with `"hidden": false`.
   Columns and rows get it the same way, and it's kept when full width and max
   width clash; neither was seen. A module saved as hidden gets no class.
-  HubSpot's CSS for it (`display: block !important` for those) isn't
-  generated, as for the other style classes, so a section saved as hidden
-  still shows locally. A custom class or id saved on a section or column
-  isn't added.
+  The CSS behind these classes (`display: block !important` for a section
+  saved with `"hidden": false`) is printed in the head: see
+  [Styles saved in the editor](#styles-saved-in-the-editor). A custom class or
+  id saved on a section or column isn't added.
 
 ### Styles saved in the editor
 
