@@ -122,6 +122,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A module's `hubdbrow` value with no `id` is `none`, a row that isn't loaded
+  has empty `columns`, and a link to a page that isn't loaded keeps its
+  `href_with_scheme` with `href` none, as a portal printed them.
 - Inside a module, a built-in tag with a name gets the module's name first in
   its wrapper id (`hs_cos_wrapper_<module>_<name>`), as a portal showed for
   `text`, `rich_text`, `inline_rich_text` and `menu`.

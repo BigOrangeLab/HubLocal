@@ -284,7 +284,9 @@ function colorValue(v: Values): Values {
 }
 
 function urlValue(v: Values): Values {
-  return { content_id: null, type: 'EXTERNAL', ...v, href_with_scheme: v.href ?? '' };
+  // A link pointed at a page HubLocal can't find keeps the href_with_scheme it
+  // had, with href null, as a portal printed it (module_hubdbrow_and_content_link_args).
+  return { content_id: null, type: 'EXTERNAL', ...v, href_with_scheme: v.href ?? (v.href === null && typeof v.href_with_scheme === 'string' ? v.href_with_scheme : '') };
 }
 
 /** HubSpot adds rel, sponsored and user_generated_content to a link value. */
@@ -303,7 +305,9 @@ function linkValue(v: Values): Values {
  * the table id as a number or as text, and whether it adds other keys (the
  * row's name or columns), isn't checked.
  */
-function hubDbRowValue(f: Field, v: Values): Values {
+function hubDbRowValue(f: Field, v: Values): Values | null {
+  // No row picked: none, as a portal printed for a field whose default is {"id": null}.
+  if (v.id == null || v.id === '') return null;
   const table = f.table_name_or_id;
   if ((v.table_id != null && v.table_id !== '') || (typeof table !== 'string' && typeof table !== 'number') || table === '') return v;
   return { ...v, table_id: table };
@@ -353,8 +357,8 @@ function dropHref(base: unknown, over: unknown): unknown {
   const type = 'type' in over ? over.type : base.type;
   const id = 'content_id' in over ? over.content_id : base.content_id;
   if (type !== 'CONTENT' || id == null || id === '') return base;
-  const { href: _h, href_with_scheme: _s, ...rest } = base;
-  return rest;
+  const { href: _h, ...rest } = base;
+  return { ...rest, href: null };
 }
 
 /**
@@ -474,8 +478,8 @@ function fromPortalData(ctx: RenderContext, fields: Field[], values: Values, whe
       else if (f.type === 'link') fill(item.url);
       else if (f.type === 'url') fill(item);
       else if (f.type === 'hubdbrow' && item.id != null && item.id !== '' && item.table_id != null && item.table_id !== '' && item.columns === undefined) {
-        const columns = hubDbRowColumns(ctx, item.table_id, item.id, where, line);
-        if (columns) item.columns = columns;
+        // A row that isn't there gives empty columns, as a portal printed it.
+        item.columns = hubDbRowColumns(ctx, item.table_id, item.id, where, line) ?? {};
       }
     }
   }

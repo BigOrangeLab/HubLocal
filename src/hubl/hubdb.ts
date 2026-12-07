@@ -180,7 +180,7 @@ export function hubDbRowColumns(ctx: RenderContext, table: unknown, rowId: unkno
   const key = `${where}\n${toStr(table)}\n${toStr(rowId)}`;
   if (!warned.has(key)) {
     warned.add(key);
-    ctx.warn(`${where}: a hubdbrow value gets the row's values as columns, and ${problem}, so it has no columns${advice}`, line);
+    ctx.warn(`${where}: a hubdbrow value gets the row's values as columns, and ${problem}, so its columns are empty${advice}`, line);
   }
   return null;
 }

@@ -108,19 +108,22 @@ repeater's items):
   row, and `columns`: the row's values by column name, with `hs_name` and
   `hs_path` (`row.columns.hs_name`). HubLocal reads the row from the local
   HubDB database, in the shape `hubdb_table_row` gives (images, select
-  options, foreign rows). If the table or row isn't loaded, `columns` is left
-  out and HubLocal warns once per module and row. These lookups don't count
+  options, foreign rows). If the table or row isn't loaded, `columns` is `{}`
+  (as a portal printed it for a row that isn't there) and HubLocal warns once
+  per module and row. A value with no `id` is `none`, as a portal printed a
+  field whose default is `{"id": null}`. These lookups don't count
   against any HubDB call limit (HubLocal enforces none). **Not checked:**
   whether HubSpot gives `table_id` as a number or as text (HubLocal keeps
-  `table_name_or_id` as written), what `columns` is for a missing row, and
-  whether it adds other keys, such as the row's name or path at the top
-  level.
+  `table_name_or_id` as written), and whether it adds other keys at the top
+  level. A template preview gives `table_id` and `table_name` as `none` (the
+  case `module_hubdbrow_and_content_link_args`), unlike the published page.
 - **Links to pages.** A `link` or `url` value whose `type` is `CONTENT` is
   saved with a `content_id` and no `href`. On the page, `href` and
   `href_with_scheme` are the linked page's full URL (its `url`, as
   `content_by_id(id).absolute_url` gives it). HubLocal reads the page from the
-  content store (see [Content lookups](content.md)); if it isn't loaded, the
-  `href` stays empty and HubLocal warns once per module and page. A tag
+  content store (see [Content lookups](content.md)); if it isn't loaded,
+  `href` is `none`, `href_with_scheme` keeps what it had, as a portal printed
+  it, and HubLocal warns once per module and page. A tag
   argument that points a link at a page (`type` `CONTENT` with a `content_id`, no
   `href`) drops the default's `href`. **Not checked:** an `href` saved with
   the link is kept, and other types (`BLOG`, `FILE`, ...) are left as they
