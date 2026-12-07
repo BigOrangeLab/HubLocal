@@ -124,6 +124,46 @@ describe('module.css and module.js', () => {
     const foot = page.slice(page.indexOf('<f>'));
     assert.equal(foot, `<f>${moduleJs('console.log("a");\n', 'theme/modules/a.module')}\n<script src="https://e.com/m.js"></script></f>`);
   });
+  test('the template\'s CSS comes before the modules\' CSS, wherever it is required (#109)', () => {
+    const style = '<style>\n.a { color: red; }\n</style>';
+    const t = '<link rel="stylesheet" href="https://e.com/t.css">';
+    const blk = '<style>.t{}</style>';
+    const m = '<link rel="stylesheet" href="https://e.com/m.css">';
+    const tail = '\n<script src="https://e.com/h.js"></script>';
+    const head = (page: string) => page.slice(0, page.indexOf('</h>'));
+    // Required at the end of the body, after the modules (as in a published page's layout).
+    assert.equal(head(out(`<h>${H}</h>{% module "a1" path="../modules/a" %}{{ require_css("https://e.com/t.css") }}{% require_css %}${blk}{% end_require_css %}<f>${F}</f>`)),
+      `<h>${t}\n${blk}\n${style}\n${m}${tail}`);
+    // Required in the head, before or after the include.
+    for (const tpl of [`<h>{{ require_css("https://e.com/t.css") }}${H}</h>{% module "a1" path="../modules/a" %}`, `<h>${H}{{ require_css("https://e.com/t.css") }}</h>{% module "a1" path="../modules/a" %}`]) {
+      assert.equal(head(out(tpl)), `<h>${t}\n${style}\n${m}${tail}`, tpl);
+    }
+  });
+  test('a module\'s {% require_css %} block stays with its module, after the template\'s CSS', () => {
+    const e = createHublEnvironment({ loader: new MemoryLoader({
+      ...files,
+      'theme/modules/b.module/module.html': '{% require_css %}<style>.b2{}</style>{% end_require_css %}B',
+      'theme/modules/b.module/module.css': '.b {}\n',
+    }) });
+    const page = e.fromString(`<h>${H}</h>{% module "b" path="../modules/b" %}{% module "a1" path="../modules/a" %}{{ require_css("https://e.com/t.css") }}`, 'theme/templates/page.html').render({});
+    assert.equal(page.slice(0, page.indexOf('</h>')), '<h><link rel="stylesheet" href="https://e.com/t.css">\n<style>\n.b {}\n</style>\n<style>.b2{}</style>\n'
+      + '<style>\n.a { color: red; }\n</style>\n<link rel="stylesheet" href="https://e.com/m.css">\n<script src="https://e.com/h.js"></script>');
+  });
+  test('a stylesheet a module requires first and the template too goes with the template\'s CSS', () => {
+    const page = out(`<h>${H}</h>{% module "a1" path="../modules/a" %}{{ require_css("https://e.com/t.css") }}{{ require_css("https://e.com/m.css", {"async": true}) }}`);
+    assert.equal(page.slice(0, page.indexOf('</h>')), '<h><link rel="stylesheet" href="https://e.com/t.css">\n<link rel="stylesheet" href="https://e.com/m.css">\n'
+      + '<style>\n.a { color: red; }\n</style>\n<script src="https://e.com/h.js"></script>');
+  });
+  test('a layout that requires its stylesheet after the child\'s modules still puts it first', () => {
+    const e = createHublEnvironment({ loader: new MemoryLoader({
+      ...files,
+      'theme/css/main.css': '.x { color: red; }',
+      'theme/templates/layouts/base.html': `<head>${H}</head><body>{% block body %}{% endblock %}{{ require_css(get_asset_url("../../css/main.css")) }}</body>`,
+      'theme/templates/page.html': '{% extends "./layouts/base.html" %}{% block body %}{% module "a1" path="../modules/a" %}{% endblock %}',
+    }) });
+    const page = e.getTemplate('theme/templates/page.html').render({});
+    assert.ok(page.startsWith('<head><link rel="stylesheet" href="/theme/css/main.css">\n<style>\n.a { color: red; }\n</style>'), page);
+  });
   test('module.js is wrapped in a function, as on HubSpot', () => {
     assert.match(moduleJs('console.log("a");\n', 'x.module'), /^<script>\n {2}var module_\d+ = \(function\(\) \{\n {4}console\.log\("a"\);\n\n {2}\}\)\(\);\n<\/script>$/);
   });

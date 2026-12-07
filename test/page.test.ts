@@ -12,6 +12,7 @@ import { dirname, join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { createHublEnvironment, FileSystemLoader, MemoryLoader, SqliteContent, SqliteHubDb, importContentJson, findPage } from '../src/index.ts';
 import { createDevServer, checkRoutes, type DevServer } from '../src/server/index.ts';
+import { outsideThemeProblem } from '../src/hubl/page.ts';
 
 const HERO_FIELDS = [
   { name: 'heading', type: 'text', default: 'Default heading' },
@@ -218,6 +219,19 @@ describe('a pulled page: saved drag-and-drop layout', () => {
     assert.deepEqual(of('cell_3-'), ['background-image', 'background-layers']);
     assert.deepEqual(of('widget_3-'), ['flexbox-positioning']);
   });
+  // A published page: sections whose default breakpoint had "hidden": false got
+  // "-hidden" (shown by a display: block rule in its head); a section without
+  // the setting got nothing.
+  // (Java HashSet order depends on the names: for an area called dnd_area, the
+  // published page had dnd_area-row-1-padding dnd_area-row-1-hidden dnd-section.)
+  test('a saved hidden setting gives "-hidden", in HashSet order', () => {
+    const area = structuredClone(MAIN);
+    area.rowMetaData[0].styles = { breakpointStyles: { default: { hidden: false, padding: { top: { units: 'px', value: 80 } } } } } as never;
+    area.rowMetaData[1].styles = { breakpointStyles: { default: { hidden: false } } } as never;
+    const html = render('theme/templates/page.html', { ...PAGE, layoutSections: { main: area } }).output;
+    assert.match(html, /class="row-fluid-wrapper row-depth-1 row-number-1 main-row-0-hidden dnd-section main-row-0-padding"/);
+    assert.match(html, /class="row-fluid-wrapper row-depth-1 row-number-4 main-row-1-hidden dnd-section"/);
+  });
 });
 
 describe('findPage', () => {
@@ -280,6 +294,7 @@ function makeSite(): { dir: string; db: string } {
   importContentJson(content, { pages: [
     PAGE,
     { id: '5004', name: 'Events', htmlTitle: 'All events', slug: 'events', url: 'https://www.example.com/events', templatePath: 'theme/templates/event.html', dynamicPageHubDbTableId: '10', widgets: { hero: widget('hero', { heading: 'Event heading' }) } },
+    { id: '5006', name: 'Landing', slug: 'landing', url: 'https://www.example.com/landing', templatePath: '@hubspot/growth/templates/home.html' },
   ] });
   content.close();
   return { dir, db };
@@ -312,6 +327,13 @@ test('hublocal render --page', async () => {
     assert.match(run('--page', '/nowhere').stderr, /no page with that id or URL path/);
     assert.match(run('--page', 'sample', '--hubdb-path', 'x').stderr, /isn't a HubDB dynamic page/);
     assert.match(spawnSync(process.execPath, [cli, 'render', '--db', db, '--page', 'sample'], { encoding: 'utf8' }).stderr, /give --root/);
+    // A page on one of HubSpot's own themes says so, and how to render it anyway.
+    const theme = run('--page', '/landing');
+    assert.equal(theme.status, 1);
+    assert.match(theme.stderr, /uses HubSpot's own theme @hubspot\/growth, which isn't part of your design manager files/);
+    const own = run('theme/templates/export.html', '--page', '/landing');
+    assert.equal(own.status, 0, own.stderr);
+    assert.equal(own.stdout, run('theme/templates/export.html').stdout);
     assert.match(spawnSync(process.execPath, [cli, 'serve', '--root', dir, '--page', 'sample'], { encoding: 'utf8' }).stderr, /--page is for render/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -344,6 +366,10 @@ describe('serve: pulled pages', () => {
     assert.equal(missing.status, 404);
     assert.match(await missing.text(), /no row in HubDB table/);
     assert.match(await (await fetch(`${base}/__hublocal`)).text(), /Pulled pages:.*href="\/sample"/s);
+    // A page on HubSpot's own theme says so, as render --page does.
+    const landing = await fetch(`${base}/landing`);
+    assert.equal(landing.status, 404);
+    assert.match(await landing.text(), /uses HubSpot&#39;s own theme @hubspot\/growth|uses HubSpot's own theme @hubspot\/growth/);
   });
   test('a route can name a page, and a template to use instead of the page\'s', async () => {
     assert.match(await (await fetch(`${base}/by-route`)).text(), /^Sample \| Example\|Sample page\|5001\|\/by-route\|/);
@@ -381,4 +407,39 @@ test('FileSystemLoader.list follows links inside the root, once', () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// Published pages gave these id-only modules HubSpot's markup for the spacer,
+// divider, form and header.
+test('default modules saved by module_id alone: spacer, divider, form and header', () => {
+  const area = { ...MAIN, rows: [{ 0: cell('cell_9', 0, 12, [
+    { 0: mod('widget_s', 0, 12, { module_id: 1847337 }) },
+    { 0: mod('widget_d', 0, 12, { module_id: 8247500 }) },
+    { 0: mod('widget_f', 0, 12, { module_id: 1155238 }) },
+    { 0: mod('widget_h', 0, 12, { module_id: 1155826, value: 'Saved header' }) },
+  ]) }], rowMetaData: [{ cssClass: 'dnd-section' }] };
+  const r = render('theme/templates/page.html', { ...PAGE, layoutSections: { main: area } });
+  assert.match(r.output, /<div id="hs_cos_wrapper_widget_s" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-space"[^>]*><span class="hs-horizontal-spacer"><\/span><\/div>/);
+  assert.match(r.output, /<div id="hs_cos_wrapper_widget_d" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module"[^>]*>\n{8}<hr><\/div>/);
+  assert.match(r.output, /<div id="hs_cos_wrapper_widget_f" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-form"/);
+  assert.match(r.output, /<div id="hs_cos_wrapper_widget_h" class="[^"]*widget-type-header"[^>]*>[\s\S]*?<h1>Saved header<\/h1>/);
+  // Only the form, which HubLocal shows as a placeholder, warns (the shared
+  // fixture's field named "body" warns too, from fields.json).
+  const ours = r.warnings.filter((w) => !/won't upload a field/.test(w.message));
+  assert.equal(ours.length, 1);
+  assert.match(ours[0].message, /^dnd_module "widget_f": HubLocal doesn't render @hubspot\/form/);
+});
+
+test('a module under the root with the same module_id wins over a default module', () => {
+  const files = { ...FILES, 'theme/modules/spacer.module/meta.json': '{"module_id": 1847337}', 'theme/modules/spacer.module/module.html': 'my spacer', 'theme/modules/spacer.module/fields.json': '[]' };
+  const area = { ...MAIN, rows: [{ 0: cell('cell_9', 0, 12, [{ 0: mod('widget_s', 0, 12, { module_id: 1847337 }) }]) }], rowMetaData: [{ cssClass: 'dnd-section' }] };
+  const out = createHublEnvironment({ loader: new MemoryLoader(files), page: { ...PAGE, layoutSections: { main: area } } }).getTemplate('theme/templates/page.html').render({});
+  assert.match(out, /id="hs_cos_wrapper_widget_s"[^>]*>my spacer</);
+});
+
+test('outsideThemeProblem names the theme a template comes from', () => {
+  assert.match(outsideThemeProblem('@hubspot/growth/templates/home.html')!, /^the page uses HubSpot's own theme @hubspot\/growth, which/);
+  assert.match(outsideThemeProblem('@marketplace/Vendor/Theme/templates/a.html')!, /^the page uses a marketplace theme @marketplace\/Vendor\/Theme, which/);
+  assert.match(outsideThemeProblem('@hubspot/home.html')!, /^the page uses HubSpot's own theme, which isn't part of your design manager files, so @hubspot\/home.html isn't/);
+  assert.equal(outsideThemeProblem('theme/templates/page.html'), null);
 });

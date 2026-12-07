@@ -8,6 +8,28 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `{% inline_rich_text field="..." value="..." %}`, the in-place editable rich
+  text tag, prints its value inside HubSpot's `<div ... data-hs-cos-field="...">`
+  wrapper, as on a published page. It used to warn `Unknown tag` and print
+  nothing. Proposed portal case `inline_rich_text_in_module`.
+- `include_custom_fonts(...)`, which HubSpot's rich text editor writes into
+  content, prints nothing (with a warning), as on a published page. It used to
+  be left in the page as raw `{{ include_custom_fonts(...) }}` text.
+- HubL in rich text saved in the page editor (in a `@hubspot/rich_text`
+  module, or a `{% rich_text %}` or `widget_block rich_text` tag) is rendered,
+  as Jinjava renders text that `{{ }}` prints, so it behaves as on a published
+  page. Proposed portal case `include_custom_fonts_prints_nothing`.
+- A saved drag-and-drop module given only by `module_id` is found for four more
+  of HubSpot's default modules: the horizontal spacer, divider, form and header.
+  They used to render as missing modules.
+- A saved drag-and-drop section with a `hidden` setting gets HubSpot's
+  `<area>-row-<i>-hidden` class, as on a published page.
+- A page rendered with `--page` gets HubSpot's `<style id="hs_editor_style">`
+  block in `standard_header_includes`: the CSS behind its saved drag-and-drop
+  styles (padding, backgrounds, max and full width, flexbox positioning,
+  hidden) and its modules' old-style `css`, matching 61 published pages
+  exactly. A saved module with padding gets the `-padding` class that CSS
+  targets. See docs/content.md.
 - Render a page pulled with `hublocal content pull` with the values saved in
   its page editor: `hublocal render --page /about` (or an id, or a dynamic
   page's row such as `/events/boston`), `hublocal serve --pages`, a route's
@@ -105,6 +127,15 @@ All notable changes to this project are documented here. The format follows
   page gives it, wherever it is on the page: rich text, a template or a
   module (#110). The URLs go on the site's `domain`. SVGs, images without a
   `width`, and other URLs are left alone. See docs/templates.md.
+- A module's CSS (`module.css`, and anything its `module.html` requires
+  with `require_css`) now comes after the stylesheets the template requires,
+  wherever the template requires them (#109). A layout that called
+  `require_css` at the end of the body, after the modules, put the module CSS
+  first, so a module rule lost a tie with a theme rule of the same
+  specificity that it wins on HubSpot.
+- `render --page` and `serve` for a page built on one of HubSpot's own themes
+  (`@hubspot/growth/...`) or a marketplace theme say so and how to render it
+  anyway, instead of only that the template isn't under `--root`.
 - A module field named `name` or `body`, at any depth, now warns (an error under
   `--strict`), naming the module's `fields.json` and the field's path (#98).
   It still renders locally, but HubSpot refuses to upload the module ("field

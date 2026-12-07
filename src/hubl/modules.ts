@@ -13,7 +13,7 @@ import { joinTemplatePath } from '../core/loader.ts';
 import { renderHubSpotModule, hubSpotModuleValues } from './widgets.ts';
 import { wrapperStyle, isEmail } from './email.ts';
 import { TemplateNotFoundError, TemplateSyntaxError, ExpressionAbort } from '../core/errors.ts';
-import { addAsset, moduleCss, moduleJs } from './assets.ts';
+import { addAsset, moduleCss, moduleJs, CURRENT_MODULE } from './assets.ts';
 import { storedArg, storedWidget } from './page.ts';
 import { linkedPageUrl } from './content.ts';
 import { hubDbRowColumns } from './hubdb.ts';
@@ -168,7 +168,11 @@ export function parseLiteral(s: string): unknown {
  * literal is evaluated as an expression instead (see evalArg). Which of the
  * two a field gets depends on the field's type (see override).
  */
-export interface ArgValue { text: string; value: unknown }
+export interface ArgValue {
+  text: string; value: unknown;
+  /** Saved in the page editor (page.ts storedArg), not written in the template. */
+  saved?: boolean;
+}
 
 export function argValue(raw: string, ctx: RenderContext): ArgValue {
   const render = (s: string) => (/\{[{%]/.test(s) ? ctx.renderString(s, ctx.template) : s);
@@ -681,12 +685,12 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
     return '';
   }
   // The module's own CSS and JS go on the page once per module, before
-  // anything module.html requires.
+  // anything module.html requires. Its CSS comes after the template's.
   const moduleDirName = ast.name.replace(/\/module\.html$/, '');
-  for (const [file, slot] of [['module.css', 'css'], ['module.js', 'footer']] as const) {
+  for (const [file, slot] of [['module.css', 'module-css'], ['module.js', 'footer']] as const) {
     const r = ctx.env.loader?.resolve(`${moduleDirName}/${file}`);
     const text = r?.load();
-    if (text?.trim()) addAsset(ctx, slot, slot === 'css' ? moduleCss(text) : moduleJs(text, moduleDirName), `${file}:${moduleDirName}`);
+    if (text?.trim()) addAsset(ctx, slot, slot === 'module-css' ? moduleCss(text) : moduleJs(text, moduleDirName), `${file}:${moduleDirName}`);
   }
   // HubSpot trims the whitespace around a module's output. module.html can't
   // set the fields of a module_block it's rendered in: HubSpot won't even
@@ -703,8 +707,6 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
     else ctx.extras.set(CURRENT_MODULE, outerModule);
   }
 }
-
-const CURRENT_MODULE = 'current-module';
 
 /**
  * The id a built-in tag with no name gets: inside a custom module's

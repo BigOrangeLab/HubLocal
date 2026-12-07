@@ -102,5 +102,7 @@ The class starts with `<area>-row-<i>` for the i-th section (from 0),
 column, and `<area>-module-<n>` for a module. Empty or false values add
 nothing. `full_width` together with `max_width` drops every style class except
 vertical alignment. The classes come out in the order of a Java `HashSet`, as
-on HubSpot. **HubL**ocal doesn't generate the CSS behind them: HubSpot puts it
-in the page's `<style>` from the editor's settings.
+on HubSpot. From a template's arguments, **HubL**ocal doesn't generate the
+CSS behind them. For a page pulled with `hublocal content pull` and rendered
+with `--page`, it does print the CSS behind the saved styles, as HubSpot does:
+see [Styles saved in the editor](content.md#styles-saved-in-the-editor).

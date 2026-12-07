@@ -69,6 +69,14 @@ the page's values with another one: `hublocal render templates/new.html
 `about`, or the full URL) or by slug. When several pages have the path, a
 published one wins over a draft or an A/B variant, with a warning.
 
+A page built on one of HubSpot's own themes has a `templatePath` such as
+`@hubspot/growth/templates/home.html` (a marketplace theme's starts with
+`@marketplace/`). Those templates aren't part of the portal's design manager
+files, so `--page` stops and says so, and `serve` explains it on the page's
+404. Put a copy at that path under `--root`, or name one of your own templates
+to render the page's saved content with (in `serve`, a route with a
+`template`).
+
 With `serve`, `--pages` renders each pulled page at its own path, and
 `/__hublocal` lists them. A route can also name a page:
 `{"/about": {"page": "/about"}}`, or `{"/new": {"page": 123456789, "template":
@@ -129,14 +137,57 @@ An area the page has no content for renders the template's layout.
   `meta.json` of a module under `--root` (`hs fetch` writes `module_id`
   there), or among HubSpot's default modules (`1155639` is
   `@hubspot/rich_text` and `1155231` is `@hubspot/linked_image`, as page
-  records pair them with those paths). A module that can't be found renders
+  records pair them with those paths; `1847337` is
+  `@hubspot/horizontal_spacer`, `8247500` `@hubspot/divider`, `1155238`
+  `@hubspot/form` and `1155826` `@hubspot/header`, identified from the markup
+  published pages gave them; a module under `--root` with the same
+  `module_id` wins over these, and they render with their default markup, so
+  settings saved on them are ignored, with a warning). A module that can't be found renders
   as a missing module, with a warning. Its saved `params` are its values.
 - Saved styles give the classes the matching template arguments give:
   padding and margin (from any breakpoint), background color and image,
   max width, full width and vertical alignment. A background gradient gives
   `-background-layers`, and a module's flexbox positioning gives
-  `-flexbox-positioning`. Hidden elements aren't hidden, and a custom class
-  or id saved on a section or column isn't added.
+  `-flexbox-positioning`. A `hidden` setting in any breakpoint gives
+  `-hidden`: a published page gave it to sections saved with `"hidden": false`.
+  Columns and rows get it the same way, and it's kept when full width and max
+  width clash; neither was seen. A module saved as hidden gets no class.
+  The CSS behind these classes (`display: block !important` for a section
+  saved with `"hidden": false`) is printed in the head: see
+  [Styles saved in the editor](#styles-saved-in-the-editor). A custom class or
+  id saved on a section or column isn't added.
+
+### Styles saved in the editor
+
+A published page gets a `<style id="hs_editor_style">` block in its head, after
+its stylesheets, holding the CSS behind the style classes of its saved
+drag-and-drop layout. **HubL**ocal prints the same block, after a `<!-- Editor
+Styles -->` comment, in `standard_header_includes` between the CSS and the
+head scripts. Checked against 61 published pages, it matches each one's block
+exactly:
+
+- Rules that don't depend on a breakpoint come first: a module's old-style
+  `css` setting (`#hs_cos_wrapper_widget_1  { display: block !important; ... }`
+  on one line), a section's max width or full width (`> .row-fluid`), and a
+  module's flexbox positioning.
+- Then `/* HubSpot Styles (default) */` with padding, `hidden` and the
+  background (a color or gradient, as `background-image: linear-gradient(...)`
+  on `-background-layers`), and a `/* HubSpot Styles (mobile) */` group inside
+  `@media (max-width: 768px)`.
+- Padding prints top, bottom, left, right. A module's padding targets its
+  wrapper (`.widget_1-padding > #hs_cos_wrapper_widget_1`), and a saved module
+  with padding gets the `-padding` class for it.
+- Sections come first, in order; columns and modules follow in Java
+  `HashSet` order of their names.
+
+Seen only in part, and assumed to follow the same patterns: flexbox positions
+other than `TOP_CENTER`, `hidden: true` (`display: none`; printed for
+sections and columns, not modules), and margins (a saved module with one gets
+`-margin`, as for padding). Not printed, with a warning: breakpoints other
+than `default` and `mobile`, and background images. A `<` in a saved value is
+written as the CSS escape `\3c `, with a warning, so it can't end the
+`<style>` block. Two published pages printed a module's `css` rule twice for
+no reason visible in their records; **HubL**ocal prints it once.
 
 ### Page variables
 

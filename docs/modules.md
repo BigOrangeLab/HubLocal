@@ -57,6 +57,15 @@ arguments over them (`widget_data.x.html`, `widget_data.x.img.src`).
 The checked cases are the `hubspot_module_*` ones; the placeholders are
 HubLocal's own.
 
+HubL in rich text saved in the page editor (`--page`) is rendered, as Jinjava
+renders text that `{{ }}` prints (see [fidelity.md](fidelity.md#printed-text-is-rendered-again)):
+a published page's saved rich text lost the `{{ include_custom_fonts(...) }}`
+call HubSpot's editor had written into it. That goes for a `@hubspot/rich_text`
+module, and for the `{% rich_text %}` and `{% widget_block rich_text %}` tags.
+`html` written in the template isn't rendered a second time (its quoted HubL
+already was), nor is a send-time token such as `{{deal.amount}}`. Saved rich
+text that includes its own module is printed as it is there, with a warning.
+
 ## Paths
 
 | `path=` | Resolves to |

@@ -14,7 +14,7 @@ import { pipeline } from 'node:stream';
 import { createHublEnvironment, type HublEnvironmentOptions } from '../hubl/index.ts';
 import type { SiteConfig } from '../hubl/site.ts';
 import { resolveDynamicPage, type DynamicPageConfig } from '../hubl/dynamic-pages.ts';
-import { findPage, pageHubDbTable, pagePath, pageTemplate, type PageRecord } from '../hubl/page.ts';
+import { findPage, outsideThemeProblem, pageHubDbTable, pagePath, pageTemplate, type PageRecord } from '../hubl/page.ts';
 import { TemplateError } from '../core/errors.ts';
 import type { RenderWarning } from '../core/errors.ts';
 import { escapeHtml } from '../core/runtime.ts';
@@ -245,6 +245,10 @@ export function createDevServer(opts: DevServerOptions): DevServer {
     }
     const template = r.template ?? (found ? pageTemplate(found) : null);
     if (!template) return { problem: `page ${String(found?.id)} has no templatePath; give the route a "template"` };
+    if (!r.template && found && !isFile(inside(root, template))) {
+      const outside = outsideThemeProblem(template);
+      if (outside) return { problem: `page ${String(found.id)}: ${outside}; give the route a "template"` };
+    }
     const table = r.hubdbTable ?? (found ? pageHubDbTable(found) ?? undefined : undefined);
     return { template, context: r.context, ...(table !== undefined ? { hubdbTable: table } : {}), ...(found ? { page: found } : {}) };
   };
@@ -379,7 +383,9 @@ export function createDevServer(opts: DevServerOptions): DevServer {
         const table = pageHubDbTable(f.page);
         const cfg: DynamicPageConfig | undefined = table ? { table, path: f.rowPath } : undefined;
         const provider = opts.env?.providers?.hubdb;
+        const outside = template && !isFile(inside(root, template)) ? outsideThemeProblem(template) : null;
         if (!template) dynProblem = `Page ${String(f.page.id)} is here, but it has no templatePath.`;
+        else if (outside) dynProblem = `Page ${String(f.page.id)} is here, but ${outside}; add a route that names a "template" for it.`;
         else if (cfg && f.rowPath.length) {
           try {
             if (!provider) throw new Error('there is no HubDB data source (--db)');

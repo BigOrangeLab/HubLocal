@@ -324,6 +324,7 @@ HubSpot's built-in widget tags render as they do on a portal, inside HubSpot's
 | `{% image "n" src=... alt=... width=... %}` | An `<img class="hs-image-widget ">`, with `alt` as the title too. Only a numeric `width` is used (`50%` is dropped), and `height` is ignored. Nothing without `src`. |
 | `{% linked_image "n" src=... link=... target=... %}` | The same image in an `<a id="hs-link-n">`, with `rel="noopener"` for `target="_blank"`; just the image without `link`. |
 | `{% boolean %}`, `{% choice %}`, `{% color "n" color=... %}` | The value as text. A boolean is `true` only for `true` (any case); anything else, or no value, is `false`. |
+| `{% inline_rich_text field="f" value="..." %}` | The value as given, in a `<div>` wrapper (not a `<span>`) with `data-hs-cos-field="f"`. It takes no name (given one, it uses it as other widget tags do): inside a module its id is the module's name and `_` (see [Tags with no name](modules.md#tags-with-no-name)). A published page showed this inside a module; the id outside one (`hs_cos_wrapper_`) is assumed. A missing `value` prints an empty wrapper, with a warning; `no_wrapper` and `export_to_template_context` aren't supported. |
 
 Arguments are separated by commas or spaces; an unquoted value ends at the
 next comma (`value=a,b` is `a`), and a repeated key replaces the earlier one.
@@ -382,10 +383,19 @@ modules further down the page still reach the head.
 | a module's `module.js` | The footer, wrapped in its own function (`var module_N = (function() { ... })();`), once per module. |
 
 The functions print nothing where they're called. Each URL is added once; a
-second call with the same URL is ignored, options included. The head lists
-`require_head` blocks first, then all the CSS, in the order it was added, then
-the head scripts. A module's
-own CSS and JS come before anything its `module.html` requires.
+second call with the same URL is ignored, options included, except that a
+stylesheet a module required first and the template requires too moves into
+the template's CSS (keeping the first call's options). The head lists
+`require_head` blocks first, then the template's CSS, then the modules' CSS,
+then the styles saved in the page editor (with `--page`), then the head
+scripts. The template's CSS is what the template, its layouts
+and partials require, wherever they require it: a `require_css` at the end of
+the body still comes before every module's CSS, as on HubSpot. The modules'
+CSS is each module's `module.css` and what its `module.html` requires, in the
+order the modules required them (so module by module, in page order, unless a
+later copy of a module requires something new). A module's own CSS and JS come before anything its
+`module.html` requires. See [fidelity.md](fidelity.md#page-assets) for what
+was checked on HubSpot.
 
 Filters that leave the include's text whole, such as
 `standard_footer_includes|replace("jquery", "")`, are fine (HubLocal doesn't
@@ -528,6 +538,7 @@ As in Jinjava, these are found only when called: a bare `type` or `range` is an 
 | `require_personalization_properties(...)` | Renders nothing, and a `{% set %}` from it stays undefined. |
 | `flag_content_for_access_check(id)` | `hs-member-content-access="123"` for a number; `""` otherwise. |
 | `include_default_custom_css(...)` | `""`, as in a template preview. |
+| `include_custom_fonts({"Font": ["Bold", ...]})` | `""`, with a warning. HubSpot's rich text editor writes this call into content that uses a custom font; a published page printed nothing where it stood, and added an `@font-face` rule per weight to a `<style>` in its head, pointing at the font files uploaded to the portal. Those files are portal data, so **HubL**ocal adds no rules: load the fonts from your theme's CSS. |
 | `load_translations(path, language, default_language)` | Reads `<path>/<language>/messages.json` (`{"key": {"message": "...", "description": "..."}}`) from a folder that must be named `_locales`; the path resolves like an include (`"../_locales"`). Folder names match without regard to case or to `-` versus `_` (`pt_BR` reads `pt-BR/`), then by the first part (`fr-ca` reads `fr/` when there's no `fr_CA/`), and the default language's messages fill in missing keys. Each value prints as `Message{message='Hello', description='null', placeholders=null}`, so use `t.greeting.message`. Without a default language, for another folder name, when the default language has no file, or when the language is empty, it returns nothing, with a warning. The map prints with a Java identity hash, which HubLocal can't reproduce. |
 | `module_asset_url(name)` | `(missing asset 'name')`, which is what HubSpot shows for an asset it can't find. HubLocal doesn't read modules' linked assets. |
 | `to_local_time(date)` | A date stays as it is, in its own zone. A whole number of milliseconds becomes a date in the portal's time zone (`--timezone`). Numbers beyond the range of a date (about 275,000 years from 1970) warn too. Anything else gives `""`, with a warning. |

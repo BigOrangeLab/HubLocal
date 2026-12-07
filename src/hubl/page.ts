@@ -77,15 +77,24 @@ export function storedArea(ctx: RenderContext, name: string): Obj | null {
 export function storedArg(v: unknown): ArgValue {
   if (typeof v === 'string') {
     const lit = parseLiteral(v);
-    return { text: v, value: typeof lit === 'object' && lit !== null ? undefined : lit };
+    return { text: v, value: typeof lit === 'object' && lit !== null ? undefined : lit, saved: true };
   }
-  return { text: JSON.stringify(v) ?? '', value: v };
+  return { text: JSON.stringify(v) ?? '', value: v, saved: true };
 }
 
-/** Built-in modules saved by module_id alone, as page records pair them with their paths. */
+/**
+ * Built-in modules saved by module_id alone. The first two are paired with
+ * their paths in page records; the others were identified from the markup
+ * published pages gave them (widget-type-space and the spacer span, the
+ * divider's <hr>, widget-type-form, widget-type-header).
+ */
 const HUBSPOT_MODULE_IDS: Record<string, string> = {
   1155639: '@hubspot/rich_text',
   1155231: '@hubspot/linked_image',
+  1847337: '@hubspot/horizontal_spacer',
+  8247500: '@hubspot/divider',
+  1155238: '@hubspot/form',
+  1155826: '@hubspot/header',
 };
 
 const moduleIndexes = new WeakMap<Environment, Map<string, string>>();
@@ -98,7 +107,6 @@ const moduleIndexes = new WeakMap<Environment, Map<string, string>>();
 export function modulePathById(ctx: RenderContext, id: unknown): string | null {
   if (typeof id !== 'number' && typeof id !== 'string') return null;
   const key = String(id);
-  if (Object.hasOwn(HUBSPOT_MODULE_IDS, key)) return HUBSPOT_MODULE_IDS[key];
   let index = moduleIndexes.get(ctx.env);
   if (!index) {
     index = new Map();
@@ -116,7 +124,9 @@ export function modulePathById(ctx: RenderContext, id: unknown): string | null {
     }
     moduleIndexes.set(ctx.env, index);
   }
-  return index.get(key) ?? null;
+  // A module under the root wins, so an id HubLocal maps to a default module
+  // by its published markup can't hide the theme's own module with that id.
+  return index.get(key) ?? (Object.hasOwn(HUBSPOT_MODULE_IDS, key) ? HUBSPOT_MODULE_IDS[key] : null);
 }
 
 // ---------------------------------------------------------------------------
@@ -200,6 +210,23 @@ export function findPage(provider: ContentProvider, ref: string, opts: { ids?: b
 /** The template a page uses, as a path from the root. */
 export function pageTemplate(p: PageRecord): string | null {
   return typeof p.templatePath === 'string' && p.templatePath ? p.templatePath.replace(/^\/+/, '') : null;
+}
+
+/**
+ * Why a page's template can't be found under the root when it belongs to a
+ * theme from outside the portal's design manager files (HubSpot's own,
+ * "@hubspot/growth/...", or a marketplace theme, "@marketplace/..."), or null
+ * for any other template.
+ */
+export function outsideThemeProblem(template: string): string | null {
+  const m = /^(@[^/]+)\/(.+)$/.exec(template);
+  if (!m) return null;
+  const parts = m[2].split('/');
+  const at = parts.indexOf('templates');
+  const rest = at > 0 ? parts.slice(0, at) : parts.length > 1 ? parts.slice(0, 1) : [];
+  const theme = rest.length ? `${m[1]}/${rest.join('/')}` : null;
+  const whose = m[1] === '@hubspot' ? "HubSpot's own theme" : m[1] === '@marketplace' ? 'a marketplace theme' : `a theme from ${m[1]}`;
+  return `the page uses ${whose}${theme ? ` ${theme}` : ''}, which isn't part of your design manager files, so ${template} isn't under the root. Put a copy of it at that path under the root, or name one of your own templates to render the page's saved content with`;
 }
 
 const date = (v: unknown): Date | null => {

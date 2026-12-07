@@ -35,7 +35,7 @@ import { TemplateError } from '../core/errors.ts';
 import { checkSiteConfig, type SiteConfig } from '../hubl/site.ts';
 import { createDevServer, checkRoutes, type Route } from '../server/index.ts';
 import { resolveDynamicPage } from '../hubl/dynamic-pages.ts';
-import { findPage, pageHubDbTable, pageTemplate, type FoundPage } from '../hubl/page.ts';
+import { findPage, outsideThemeProblem, pageHubDbTable, pageTemplate, type FoundPage } from '../hubl/page.ts';
 
 const HELP = `hublocal — render HubL templates locally
 
@@ -268,7 +268,12 @@ async function main(argv: string[]): Promise<void> {
       tpl = pageTemplate(opts.page) ?? undefined;
       if (!tpl) fail(`--page ${values.page}: the page has no templatePath; name the template to render it with`);
       if (!values.root) fail(`--page ${values.page}: give --root, the design manager's top level, where the page's template ${tpl} is`);
-      if (!existsSync(resolve(values.root, tpl))) fail(`--page ${values.page}: the page's template ${tpl} isn't under --root ${values.root}; --root should be the design manager's top level (the folder "hs fetch" wrote), or name the template to use`);
+      if (!existsSync(resolve(values.root, tpl))) {
+        // A page built on a theme from outside the portal's files (@hubspot/growth, a marketplace theme).
+        const outside = outsideThemeProblem(tpl);
+        if (outside) fail(`--page ${values.page}: ${outside} (--root ${values.root})`);
+        fail(`--page ${values.page}: the page's template ${tpl} isn't under --root ${values.root}; --root should be the design manager's top level (the folder "hs fetch" wrote), or name the template to use`);
+      }
     }
     if (!tpl) fail('render needs a template path, or --page');
     let file = resolve(tpl);

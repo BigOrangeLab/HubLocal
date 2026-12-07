@@ -2534,6 +2534,9 @@
  {
   "name": "mq_dict_var_filter",
   "template": "{% set outer = \"O\" %}{% module \"q\" path=\"./_fx/hl_mini\" g={\"x\": outer|lower, \"y\": outer|length} %}",
+  "context": {}
+ },
+ {
   "name": "escape_url_plain",
   "template": "[{{ 'https://www.example.com/a/b?x=1&y=2#f'|escape_url }}][{{ 'http://example.com'|escape_url }}][{{ '/rel/path'|escape_url }}][{{ 'page.html'|escape_url }}]",
   "context": {}
@@ -2561,6 +2564,16 @@
  {
   "name": "module_hubdbrow_and_content_link_args",
   "template": "{% module \"hr\" path=\"./_fx/hl_refs\" no_wrapper=\"true\" row='{\"id\": 1234567}' lnk='{\"url\": {\"type\": \"CONTENT\", \"content_id\": 1234567}}' %}",
+  "context": {}
+ },
+ {
+  "name": "inline_rich_text_in_module",
+  "template": "{% module \"irt\" path=\"./_fx/hl_irt\" %}|{% inline_rich_text field=\"top\" value=\"<b>t</b>\" %}",
+  "context": {}
+ },
+ {
+  "name": "include_custom_fonts_prints_nothing",
+  "template": "[{{ include_custom_fonts({\"Example Sans\": [\"Bold\", \"Regular\"]}) }}]",
   "context": {}
  }
 ]

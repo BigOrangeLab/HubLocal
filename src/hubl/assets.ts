@@ -8,11 +8,30 @@
 
 import type { Environment, RenderContext } from '../core/environment.ts';
 import { isDict, isTruthy, splitKwargs, toStr, SafeString } from '../core/runtime.ts';
+import { editorStyles } from './editor-styles.ts';
+import { currentPage } from './page.ts';
 
-/** Where an asset goes: require_head blocks, the header's CSS, the header's scripts, or the footer. */
-type Slot = 'meta' | 'css' | 'head' | 'footer';
+/**
+ * Where an asset goes: require_head blocks, the template's CSS, the modules'
+ * CSS, the header's scripts, or the footer.
+ */
+type Slot = 'meta' | 'css' | 'module-css' | 'head' | 'footer';
+
+/**
+ * The extras key set while a module's module.html renders (modules.ts sets
+ * it). Here it tells a module's require_css from the template's.
+ */
+export const CURRENT_MODULE = 'current-module';
+
+/**
+ * CSS required while a module renders goes with the modules' CSS, after the
+ * template's. A published page linked the stylesheet its layout required at
+ * the end of the body first, ahead of every module's CSS, and a module's own
+ * {% require_css %} block right after that module's CSS.
+ */
+const cssSlot = (ctx: RenderContext): Slot => (ctx.extras.has(CURRENT_MODULE) ? 'module-css' : 'css');
 interface Asset { slot: Slot; html: string }
-interface Assets { list: Asset[]; seen: Set<string> }
+interface Assets { list: Asset[]; seen: Map<string, Asset> }
 
 // Placeholders for the include variables. They're replaced once the page is
 // rendered, because the head comes before the modules that add assets. They
@@ -60,7 +79,7 @@ const LEFTOVER = new RegExp(String.raw`[﷐-﷯]|(?:${DELIM}|${OPEN_CUT})?(?:${M
 function assets(ctx: RenderContext): Assets {
   let a = ctx.extras.get('assets') as Assets | undefined;
   if (!a) {
-    a = { list: [], seen: new Set() };
+    a = { list: [], seen: new Map() };
     ctx.extras.set('assets', a);
   }
   return a;
@@ -68,15 +87,26 @@ function assets(ctx: RenderContext): Assets {
 
 /**
  * Add an asset to the page. With a key, a second asset with the same key is
- * dropped, and the first one's options win (HubSpot loads a URL once).
+ * dropped, and the first one's options win (HubSpot loads a URL once). CSS a
+ * module required first and the template requires too moves to the
+ * template's CSS, where the template required it (not checked on a portal).
  */
 export function addAsset(ctx: RenderContext, slot: Slot, html: string, key?: string): void {
   const a = assets(ctx);
+  const asset = { slot, html };
   if (key !== undefined) {
-    if (a.seen.has(key)) return;
-    a.seen.add(key);
+    const first = a.seen.get(key);
+    if (first) {
+      if (slot === 'css' && first.slot === 'module-css') {
+        first.slot = 'css';
+        a.list.splice(a.list.indexOf(first), 1);
+        a.list.push(first);
+      }
+      return;
+    }
+    a.seen.set(key, asset);
   }
-  a.list.push({ slot, html });
+  a.list.push(asset);
 }
 
 const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
@@ -141,7 +171,7 @@ export function registerAssets(env: Environment): void {
     const html = isTruthy(o.async)
       ? `<link class="hs-async-css" rel="preload" href="${u}" as="style" onload="this.onload=null;this.rel='stylesheet'">\n<noscript><link rel="stylesheet" href="${u}"></noscript>`
       : `<link rel="stylesheet" href="${u}">`;
-    addAsset(this, 'css', html, `css:${url}`);
+    addAsset(this, cssSlot(this), html, `css:${url}`);
     return '';
   });
 
@@ -165,7 +195,7 @@ export function registerAssets(env: Environment): void {
     render(call) {
       // The same body twice is added once (checked on a portal preview).
       const body = call.body();
-      addAsset(call.ctx, 'css', body, `css-block:${body}`);
+      addAsset(call.ctx, cssSlot(call.ctx), body, `css-block:${body}`);
       return '';
     },
   });
@@ -198,7 +228,11 @@ export function registerAssets(env: Environment): void {
     if (!new RegExp(LEFTOVER.source, 'i').test(output)) return output;
     const list = (ctx.extras.get('assets') as Assets | undefined)?.list ?? [];
     const pick = (...slots: Slot[]) => slots.flatMap((s) => list.filter((x) => x.slot === s).map((x) => x.html)).join('\n');
-    const head = pick('meta', 'css', 'head');
+    // Styles saved in the page editor go after all the stylesheets (the template's, then the modules') and before the
+    // head scripts, as on a published page (see editor-styles.ts).
+    const saved = editorStyles(currentPage(ctx)?.layoutSections, (m) => ctx.warn(m));
+    const editor = saved ? `<!-- Editor Styles -->\n<style id="hs_editor_style" type="text/css">${saved}</style>` : '';
+    const head = [pick('meta', 'css', 'module-css'), editor, pick('head')].filter(Boolean).join('\n');
     const foot = pick('footer');
     const done = output.replace(MARKER, (_m, header: string | undefined) => (header ? head : foot));
     if (!new RegExp(LEFTOVER.source, 'i').test(done)) return done;
