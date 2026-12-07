@@ -31,7 +31,7 @@ export const CURRENT_MODULE = 'current-module';
  */
 const cssSlot = (ctx: RenderContext): Slot => (ctx.extras.has(CURRENT_MODULE) ? 'module-css' : 'css');
 interface Asset { slot: Slot; html: string }
-interface Assets { list: Asset[]; seen: Set<string> }
+interface Assets { list: Asset[]; seen: Map<string, Asset> }
 
 // Placeholders for the include variables. They're replaced once the page is
 // rendered, because the head comes before the modules that add assets. They
@@ -79,7 +79,7 @@ const LEFTOVER = new RegExp(String.raw`[﷐-﷯]|(?:${DELIM}|${OPEN_CUT})?(?:${M
 function assets(ctx: RenderContext): Assets {
   let a = ctx.extras.get('assets') as Assets | undefined;
   if (!a) {
-    a = { list: [], seen: new Set() };
+    a = { list: [], seen: new Map() };
     ctx.extras.set('assets', a);
   }
   return a;
@@ -87,15 +87,26 @@ function assets(ctx: RenderContext): Assets {
 
 /**
  * Add an asset to the page. With a key, a second asset with the same key is
- * dropped, and the first one's options win (HubSpot loads a URL once).
+ * dropped, and the first one's options win (HubSpot loads a URL once). CSS a
+ * module required first and the template requires too moves to the
+ * template's CSS, where the template required it (not checked on a portal).
  */
 export function addAsset(ctx: RenderContext, slot: Slot, html: string, key?: string): void {
   const a = assets(ctx);
+  const asset = { slot, html };
   if (key !== undefined) {
-    if (a.seen.has(key)) return;
-    a.seen.add(key);
+    const first = a.seen.get(key);
+    if (first) {
+      if (slot === 'css' && first.slot === 'module-css') {
+        first.slot = 'css';
+        a.list.splice(a.list.indexOf(first), 1);
+        a.list.push(first);
+      }
+      return;
+    }
+    a.seen.set(key, asset);
   }
-  a.list.push({ slot, html });
+  a.list.push(asset);
 }
 
 const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');

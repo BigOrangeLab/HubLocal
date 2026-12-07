@@ -149,6 +149,11 @@ describe('module.css and module.js', () => {
     assert.equal(page.slice(0, page.indexOf('</h>')), '<h><link rel="stylesheet" href="https://e.com/t.css">\n<style>\n.b {}\n</style>\n<style>.b2{}</style>\n'
       + '<style>\n.a { color: red; }\n</style>\n<link rel="stylesheet" href="https://e.com/m.css">\n<script src="https://e.com/h.js"></script>');
   });
+  test('a stylesheet a module requires first and the template too goes with the template\'s CSS', () => {
+    const page = out(`<h>${H}</h>{% module "a1" path="../modules/a" %}{{ require_css("https://e.com/t.css") }}{{ require_css("https://e.com/m.css", {"async": true}) }}`);
+    assert.equal(page.slice(0, page.indexOf('</h>')), '<h><link rel="stylesheet" href="https://e.com/t.css">\n<link rel="stylesheet" href="https://e.com/m.css">\n'
+      + '<style>\n.a { color: red; }\n</style>\n<script src="https://e.com/h.js"></script>');
+  });
   test('a layout that requires its stylesheet after the child\'s modules still puts it first', () => {
     const e = createHublEnvironment({ loader: new MemoryLoader({
       ...files,

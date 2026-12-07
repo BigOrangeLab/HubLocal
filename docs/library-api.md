@@ -75,7 +75,7 @@ for (const w of warnings) console.warn(`${w.template}:${w.line} ${w.message}`);
 |---|---|---|
 | `output` | `string` | The rendered text. |
 | `warnings` | `RenderWarning[]` | `{ message, template?, line? }` for each non-fatal problem (see [Troubleshooting](troubleshooting.md)). |
-| `extras` | `Map<string, unknown>` | Data that tags and functions stored during the render, such as collected `require_css` calls once those are added. |
+| `extras` | `Map<string, unknown>` | Data that tags and functions stored during the render, such as the CSS and JavaScript that `require_css`, `require_js` and modules collected for the page (`extras.get('assets')`). |
 
 ### Errors
 

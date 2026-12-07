@@ -348,7 +348,8 @@ in.
 | A stylesheet required in the head, before or after `{{ standard_header_includes }}`, also comes first. | Assumed: the published page showed the order doesn't follow where `require_css` is called, and in the head it is called before any module anyway. |
 | `require_css` in a partial (`{% include %}`, `{% global_partial %}`) counts as the template's. | Assumed. |
 | A `require_css` (function) call in `module.html` goes with that module's CSS. | Assumed, from the `{% require_css %}` block. |
-| A URL required by a module first and by the template later stays with the module. | Assumed: each URL is added once, and the first call wins. |
+| A URL (or `{% require_css %}` body) required by a module first and by the template later goes with the template's CSS, where the template required it, keeping the module's options. | Assumed. |
+| CSS is grouped by what was rendering when `require_css` ran: a macro the template defines and `module.html` calls counts as the module's. | Assumed; HubSpot may group it by the file the call is written in. |
 
 On a published page HubSpot links the template's CSS (`template_main.min.css`
 for `css/main.css`) and each module's CSS (`module_<name>.min.css`) from its
