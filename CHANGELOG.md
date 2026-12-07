@@ -17,6 +17,9 @@ All notable changes to this project are documented here. The format follows
   fill in `content`, `page_meta` and `request`. See docs/content.md.
   An item of a saved repeater keeps only the fields it was saved with: a
   field missing from it doesn't take its default, as on a published page.
+- On a HubDB dynamic page's row, `page_meta.html_title` (and
+  `content.html_title`) is the row's `hs_name`, as on a published row page;
+  the listing page keeps the page's title (#36).
 
 - A comparison harness against a real HubSpot portal (`oracle/hubspot/`):
   - `run.ts` renders cases on a test portal through HubSpot's template preview.
