@@ -212,6 +212,23 @@ export function pageTemplate(p: PageRecord): string | null {
   return typeof p.templatePath === 'string' && p.templatePath ? p.templatePath.replace(/^\/+/, '') : null;
 }
 
+/**
+ * Why a page's template can't be found under the root when it belongs to a
+ * theme from outside the portal's design manager files (HubSpot's own,
+ * "@hubspot/growth/...", or a marketplace theme, "@marketplace/..."), or null
+ * for any other template.
+ */
+export function outsideThemeProblem(template: string): string | null {
+  const m = /^(@[^/]+)\/(.+)$/.exec(template);
+  if (!m) return null;
+  const parts = m[2].split('/');
+  const at = parts.indexOf('templates');
+  const rest = at > 0 ? parts.slice(0, at) : parts.length > 1 ? parts.slice(0, 1) : [];
+  const theme = rest.length ? `${m[1]}/${rest.join('/')}` : null;
+  const whose = m[1] === '@hubspot' ? "HubSpot's own theme" : m[1] === '@marketplace' ? 'a marketplace theme' : `a theme from ${m[1]}`;
+  return `the page uses ${whose}${theme ? ` ${theme}` : ''}, which isn't part of your design manager files, so ${template} isn't under the root. Put a copy of it at that path under the root, or name one of your own templates to render the page's saved content with`;
+}
+
 const date = (v: unknown): Date | null => {
   if (typeof v !== 'string' && typeof v !== 'number') return null;
   const d = new Date(v);

@@ -116,9 +116,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- `render --page` for a page built on one of HubSpot's own themes
-  (`@hubspot/growth/...`) says so and how to render it anyway, instead of only
-  that the template isn't under `--root`.
+- `render --page` and `serve` for a page built on one of HubSpot's own themes
+  (`@hubspot/growth/...`) or a marketplace theme say so and how to render it
+  anyway, instead of only that the template isn't under `--root`.
 - A module field named `name` or `body`, at any depth, now warns (an error under
   `--strict`), naming the module's `fields.json` and the field's path (#98).
   It still renders locally, but HubSpot refuses to upload the module ("field

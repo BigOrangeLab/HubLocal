@@ -12,6 +12,7 @@ import { dirname, join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { createHublEnvironment, FileSystemLoader, MemoryLoader, SqliteContent, SqliteHubDb, importContentJson, findPage } from '../src/index.ts';
 import { createDevServer, checkRoutes, type DevServer } from '../src/server/index.ts';
+import { outsideThemeProblem } from '../src/hubl/page.ts';
 
 const HERO_FIELDS = [
   { name: 'heading', type: 'text', default: 'Default heading' },
@@ -329,7 +330,7 @@ test('hublocal render --page', async () => {
     // A page on one of HubSpot's own themes says so, and how to render it anyway.
     const theme = run('--page', '/landing');
     assert.equal(theme.status, 1);
-    assert.match(theme.stderr, /uses HubSpot's own theme @hubspot\/growth, whose templates aren't part of your design manager files/);
+    assert.match(theme.stderr, /uses HubSpot's own theme @hubspot\/growth, which isn't part of your design manager files/);
     const own = run('theme/templates/export.html', '--page', '/landing');
     assert.equal(own.status, 0, own.stderr);
     assert.equal(own.stdout, run('theme/templates/export.html').stdout);
@@ -365,6 +366,10 @@ describe('serve: pulled pages', () => {
     assert.equal(missing.status, 404);
     assert.match(await missing.text(), /no row in HubDB table/);
     assert.match(await (await fetch(`${base}/__hublocal`)).text(), /Pulled pages:.*href="\/sample"/s);
+    // A page on HubSpot's own theme says so, as render --page does.
+    const landing = await fetch(`${base}/landing`);
+    assert.equal(landing.status, 404);
+    assert.match(await landing.text(), /uses HubSpot&#39;s own theme @hubspot\/growth|uses HubSpot's own theme @hubspot\/growth/);
   });
   test('a route can name a page, and a template to use instead of the page\'s', async () => {
     assert.match(await (await fetch(`${base}/by-route`)).text(), /^Sample \| Example\|Sample page\|5001\|\/by-route\|/);
@@ -430,4 +435,11 @@ test('a module under the root with the same module_id wins over a default module
   const area = { ...MAIN, rows: [{ 0: cell('cell_9', 0, 12, [{ 0: mod('widget_s', 0, 12, { module_id: 1847337 }) }]) }], rowMetaData: [{ cssClass: 'dnd-section' }] };
   const out = createHublEnvironment({ loader: new MemoryLoader(files), page: { ...PAGE, layoutSections: { main: area } } }).getTemplate('theme/templates/page.html').render({});
   assert.match(out, /id="hs_cos_wrapper_widget_s"[^>]*>my spacer</);
+});
+
+test('outsideThemeProblem names the theme a template comes from', () => {
+  assert.match(outsideThemeProblem('@hubspot/growth/templates/home.html')!, /^the page uses HubSpot's own theme @hubspot\/growth, which/);
+  assert.match(outsideThemeProblem('@marketplace/Vendor/Theme/templates/a.html')!, /^the page uses a marketplace theme @marketplace\/Vendor\/Theme, which/);
+  assert.match(outsideThemeProblem('@hubspot/home.html')!, /^the page uses HubSpot's own theme, which isn't part of your design manager files, so @hubspot\/home.html isn't/);
+  assert.equal(outsideThemeProblem('theme/templates/page.html'), null);
 });
