@@ -3428,5 +3428,33 @@
  {
   "name": "hs_oembed_preview",
   "output": "[null|]"
+ },
+ {
+  "name": "hs_global_partial_scope",
+  "output": "<div data-global-resource-path=\"hublocal-conformance/cases/_fx/gp.html\">\n[O]</div>|"
+ },
+ {
+  "name": "hs_global_partial_root_paths",
+  "output": "<div data-global-resource-path=\"hublocal-conformance/cases/_fx/gp.html\">\n[]</div>|<div data-global-resource-path=\"hublocal-conformance/cases/_fx/gp.html\">\n[]</div>"
+ },
+ {
+  "name": "hs_global_partial_unmarked",
+  "output": ""
+ },
+ {
+  "name": "hs_global_partial_missing",
+  "output": "ab"
+ },
+ {
+  "name": "hs_global_partial_block_default",
+  "output": "<div data-global-resource-path=\"hublocal-conformance/cases/_fx/gp-blk.html\">partial-default</div>"
+ },
+ {
+  "name": "hs_global_partial_block_page",
+  "output": "<div data-global-resource-path=\"hublocal-conformance/cases/_fx/gp-blk.html\">partial-default</div>|partial-default"
+ },
+ {
+  "name": "hs_global_partial_block_page_first",
+  "output": "page|<div data-global-resource-path=\"hublocal-conformance/cases/_fx/gp-blk.html\">page</div>"
  }
 ]
