@@ -8,6 +8,11 @@ const r = (src: string, vars: Record<string, unknown> = {}) => env.renderString(
 describe('string filters', () => {
   test('case', () => assert.equal(r('{{ "hello world"|title }} {{ "hELLO"|capitalize }} {{ "a"|upper }}'), 'Hello World Hello A'));
   test('trim / replace / cut', () => assert.equal(r('{{ "  x  "|trim }}|{{ "aaa"|replace("a", "b", 2) }}|{{ "a-b-c"|cut("-") }}'), 'x|bba|abc'));
+  test('none|trim is the text "null" (trim_none)', () => {
+    const res = env.fromString('[{{ none|trim }}][{% if nope|trim %}T{% endif %}][{{ none|lower }}]').renderWithDetails({});
+    assert.equal(res.output, '[null][T][]');
+    assert.match(res.warnings[0].message, /none\|trim gives the text "null"/);
+  });
   test('split trims and drops empties like Jinjava', () => assert.equal(r('{{ "a, b,,c"|split(",") }}'), '[a, b, c]'));
   test('truncate', () => {
     assert.equal(r('{{ "The quick brown fox"|truncate(12) }}'), 'The quick ...');

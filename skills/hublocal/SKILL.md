@@ -195,7 +195,7 @@ When a template looks right but renders wrong, it's usually one of these
 | `{% cycle 'odd', 'even' %}` | **blanks the whole page** (the space after the comma) | `{% cycle 'odd','even' %}` |
 | `today()` on a portal in another zone | midnight **UTC** | `today('America/New_York')` |
 | `today().strftime(...)` | HubSpot won't save the template (today() is a ZonedDateTime) | `today()\|datetimeformat(...)` |
-| `{% module "m" path="x" count=7 show=false %}` | unquoted values swallow the next argument; none set | quote every value: `count="7" show="false"` |
+| `{% module "m" path="x" count=7 show=false %}` | unquoted values swallow the next argument; none set | quote every value (`count="7" show="false"`), or separate them with commas |
 | two `{% dnd_column width="6" %}` side by side | overlap at offset 0: **the whole `dnd_area` renders nothing** | `offset="0"`, then `offset="6"` |
 | `{% for %}` or `{% if %}` around `dnd_section` | ignored inside a `dnd_area`, contents and all | write the sections out |
 | `{{ s }}` where `s` is `'w="{{ x }}"'` | prints the text as written | rendered again: `w="3"` (text printed by `{{ }}` that holds `{{`/`{%` is HubL) |

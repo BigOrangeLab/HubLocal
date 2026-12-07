@@ -174,11 +174,15 @@ follows it:
   `7`). Dicts and lists work (`meta={"kicker": "New"}`, `items=["a", "b"]`).
   A dict is merged into a group, link or color value rather than replacing
   it, and a text field given a dict keeps it as JSON text.
-- **Quote every value.** An unquoted value runs on until the next closing
-  quote or bracket. In `count=7 show=False heading="Hi"`, none of the three is
-  set, because HubSpot reads one argument named `count=7 show=False heading`.
+- **Quote every value.** An unquoted value runs on until the next comma or
+  closing quote or bracket. In `count=7 show=False heading="Hi"`, none of the
+  three is set, because HubSpot reads one argument named
+  `count=7 show=False heading`. A line break doesn't end the value either.
   **HubL**ocal warns when it sees this. Writing `count="7" show="false"
-  heading="Hi"` avoids it.
+  heading="Hi"` avoids it, and so do commas: `count=7, show=False,
+  heading="Hi"` sets all three. A comma also cuts an unquoted value short:
+  `heading=Hello, World` sets `Hello`, and `World` is ignored (**HubL**ocal
+  warns).
 - Quotes inside a value are dropped: `heading=heading ~ "!"` is the text
   `heading ~ !`.
 - Commas between arguments are allowed: `{% module "hero", path="...", heading="Hi" %}`.
@@ -200,7 +204,17 @@ from blocks of HubL, which is handy for long or multi-line values:
   HubSpot renders nothing.
 - A `module_attribute` sets a field to its rendered body. That text is then
   converted by field type, as a tag argument is, so JSON works with or without
-  `is_json`. A `module_attribute` can also set the tag's options, such as
+  `is_json`.
+- With `is_json=true`, HubSpot reads the body as JSON *before* the HubL in it
+  runs. HubL inside a quoted string is filled in afterwards
+  (`{"kicker": "{{ k }}"}` works), but HubL anywhere else makes the JSON
+  invalid, and the field gets the body as text: `{"level": {{ n }}}` leaves a
+  group field unset. Drop `is_json` when a value comes from HubL; without it
+  the body runs first and is then read as JSON. **HubL**ocal warns when an
+  `is_json` body isn't valid JSON. An empty `is_json` body sets the field to
+  none, a JSON string (`"abc"`) is its text without the quotes, and
+  `is_json="false"` is the same as leaving `is_json` out.
+- A `module_attribute` can also set the tag's options, such as
   `path`. One for a name the module doesn't have sets nothing (**HubL**ocal
   warns).
 - An argument in the tag beats a `module_attribute` for the same field

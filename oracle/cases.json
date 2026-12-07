@@ -2506,5 +2506,15 @@
   "name": "nested_self_growing",
   "template": "{% set s = 'a{{ s }}' %}[{{ s|length }}]",
   "context": {}
+ },
+ {
+  "name": "trim_none",
+  "template": "[{{ none|trim }}][{% if none|trim %}T{% else %}F{% endif %}][{{ undefined_var|trim }}][{% if undefined_var|trim %}T{% else %}F{% endif %}]",
+  "context": {}
+ },
+ {
+  "name": "string_filters_none",
+  "template": "[{{ none|lower }}][{{ none|upper }}][{{ none|replace(\"a\",\"b\") }}][{{ none|truncate(3) }}][{{ none|length }}]",
+  "context": {}
  }
 ]

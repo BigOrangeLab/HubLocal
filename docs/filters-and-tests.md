@@ -24,7 +24,7 @@ as on HubSpot.
 | `upper`, `lower` | | Change case. |
 | `capitalize` | | First character upper case, the rest lower case. |
 | `title` | | Capitalise each word. |
-| `trim` | `chars=None` | Strip whitespace, or the given characters, from both ends. |
+| `trim` | `chars=None` | Strip whitespace, or the given characters, from both ends. On none or an undefined variable it gives the text `null`, which prints and is true in an `{% if %}` (**HubL**ocal warns). |
 | `center` | `width=80` | Pad both sides with spaces to `width`. |
 | `replace` | `old, new, count=all` | Replace occurrences. An empty `old` changes nothing. |
 | `regex_replace` | `regex, new` | Replace regex matches, with RE2 syntax (as on HubSpot): inline flags such as `(?i)` work, `\Q...\E` quotes, `(?P<name>...)` and `(?<name>...)` name groups, `\pL` / `\p{Greek}` are Unicode classes, and POSIX classes such as `[[:alpha:]]` and negated ones such as `[[:^digit:]]` work inside brackets. There are no backreferences, lookahead, lookbehind, atomic groups, possessive quantifiers or `\Z`. In `new`, `$0` is the whole match, `$1` a group, `${name}` a named group and `\$` a literal `$`. An invalid pattern renders nothing, with a warning. |
