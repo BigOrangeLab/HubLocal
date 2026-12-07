@@ -310,7 +310,8 @@ function groupValue(f: Field, v: Values): Values {
   for (const c of Array.isArray(f.children) ? f.children : []) {
     if (!c || typeof c.name !== 'string' || !Object.hasOwn(out, c.name)) continue;
     const x = out[c.name];
-    out[c.name] = c.occurrence && Array.isArray(x) ? x.map((item) => normalize(c, item)) : normalize(c, x);
+    if (!c.occurrence) out[c.name] = normalize(c, x);
+    else if (Array.isArray(x)) out[c.name] = x.map((item) => normalize(c, item));
   }
   return out;
 }
@@ -341,12 +342,38 @@ function merge(base: unknown, over: unknown): unknown {
   return out;
 }
 
+/** A url value without its href, when `over` points it somewhere else (a type or content_id, and no href of its own). */
+function dropHref(base: unknown, over: unknown): unknown {
+  if (!isPlainObject(base) || !isPlainObject(over) || 'href' in over || !('type' in over || 'content_id' in over)) return base;
+  const { href: _h, href_with_scheme: _s, ...rest } = base;
+  return rest;
+}
+
+/**
+ * Lay a value over a field's current one, as merge does, except that a link
+ * or url pointed somewhere new doesn't keep the old href (so a link to a page
+ * gets the page's).
+ */
+function mergeField(f: Field, base: unknown, over: unknown): unknown {
+  if (!isPlainObject(base) || !isPlainObject(over)) return merge(base, over);
+  if (f.type === 'url') return merge(dropHref(base, over), over);
+  if (f.type === 'link') return merge({ ...base, url: dropHref(base.url, over.url) }, over);
+  if (f.type !== 'group') return merge(base, over);
+  const children = Array.isArray(f.children) ? f.children : [];
+  const out: Values = { ...base };
+  for (const [k, v] of Object.entries(over)) {
+    const c = children.find((x) => x && x.name === k);
+    out[k] = c && !c.occurrence ? mergeField(c, base[k], v) : merge(base[k], v);
+  }
+  return out;
+}
+
 /** One value of a field (one item, for a repeater). */
 function itemDefault(f: Field, dflt: unknown): unknown {
   if (f.type === 'group') {
     // A group whose children aren't a list (a broken fields.json) has no children.
     const base = defaults(Array.isArray(f.children) ? f.children : []);
-    return isPlainObject(dflt) ? normalize(f, merge(base, dflt)) : base;
+    return isPlainObject(dflt) ? normalize(f, mergeField(f, base, dflt)) : base;
   }
   return normalize(f, dflt === undefined ? undefined : clone(dflt));
 }
@@ -380,7 +407,7 @@ function override(f: Field, current: unknown, a: ArgValue): unknown {
   if (typeof v === 'object' && v !== null) {
     // A text field keeps a dict or list as compact JSON text.
     if (f.type === 'text' || f.type === 'richtext') return JSON.stringify(v);
-    return normalize(f, isPlainObject(current) && isPlainObject(v) ? merge(current, v) : v);
+    return normalize(f, isPlainObject(current) && isPlainObject(v) ? mergeField(f, current, v) : v);
   }
   // Anything else stays text: t="7" is the string "7" (mq_19 to mq_22).
   return a.text;
