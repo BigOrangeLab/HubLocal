@@ -157,6 +157,35 @@ An area the page has no content for renders the template's layout.
   still shows locally. A custom class or id saved on a section or column
   isn't added.
 
+### Styles saved in the editor
+
+A published page gets a `<style id="hs_editor_style">` block in its head, after
+its stylesheets, holding the CSS behind the style classes of its saved
+drag-and-drop layout. **HubL**ocal prints the same block, after a `<!-- Editor
+Styles -->` comment, in `standard_header_includes` between the CSS and the
+head scripts. Checked against 61 published pages, it matches each one's block
+exactly:
+
+- Rules that don't depend on a breakpoint come first: a module's old-style
+  `css` setting (`#hs_cos_wrapper_widget_1  { display: block !important; ... }`
+  on one line), a section's max width or full width (`> .row-fluid`), and a
+  module's flexbox positioning.
+- Then `/* HubSpot Styles (default) */` with padding, `hidden` and the
+  background (a color or gradient, as `background-image: linear-gradient(...)`
+  on `-background-layers`), and a `/* HubSpot Styles (mobile) */` group inside
+  `@media (max-width: 768px)`.
+- Padding prints top, bottom, left, right. A module's padding targets its
+  wrapper (`.widget_1-padding > #hs_cos_wrapper_widget_1`), and a saved module
+  with padding gets the `-padding` class for it.
+- Sections come first, in order; columns and modules follow in Java
+  `HashSet` order of their names.
+
+Seen only in part, and assumed to follow the same patterns: flexbox positions
+other than `TOP_CENTER`, `hidden: true` (`display: none`), margins,
+breakpoints other than `default` and `mobile`, and background images (which
+print no rule yet). Two published pages printed a module's `css` rule twice
+for no reason visible in their records; **HubL**ocal prints it once.
+
 ### Page variables
 
 The page's fields fill in the page variables (see

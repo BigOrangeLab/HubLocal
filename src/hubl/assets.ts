@@ -8,6 +8,8 @@
 
 import type { Environment, RenderContext } from '../core/environment.ts';
 import { isDict, isTruthy, splitKwargs, toStr, SafeString } from '../core/runtime.ts';
+import { editorStyles } from './editor-styles.ts';
+import { currentPage } from './page.ts';
 
 /** Where an asset goes: require_head blocks, the header's CSS, the header's scripts, or the footer. */
 type Slot = 'meta' | 'css' | 'head' | 'footer';
@@ -198,7 +200,11 @@ export function registerAssets(env: Environment): void {
     if (!new RegExp(LEFTOVER.source, 'i').test(output)) return output;
     const list = (ctx.extras.get('assets') as Assets | undefined)?.list ?? [];
     const pick = (...slots: Slot[]) => slots.flatMap((s) => list.filter((x) => x.slot === s).map((x) => x.html)).join('\n');
-    const head = pick('meta', 'css', 'head');
+    // Styles saved in the page editor go after the stylesheets and before the
+    // head scripts, as on a published page (see editor-styles.ts).
+    const saved = editorStyles(currentPage(ctx)?.layoutSections);
+    const editor = saved ? `<!-- Editor Styles -->\n<style id="hs_editor_style" type="text/css">${saved}</style>` : '';
+    const head = [pick('meta', 'css'), editor, pick('head')].filter(Boolean).join('\n');
     const foot = pick('footer');
     const done = output.replace(MARKER, (_m, header: string | undefined) => (header ? head : foot));
     if (!new RegExp(LEFTOVER.source, 'i').test(done)) return done;
