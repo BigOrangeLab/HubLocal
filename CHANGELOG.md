@@ -87,6 +87,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Built-in tags with no name inside a module's `module.html` (`{% menu %}`,
+  `{% form %}`, `{% text %}`, ...) take the module's name and `_` as their
+  wrapper id, as on a published page, instead of `hs_cos_wrapper_` or `menu_<id>`.
+- `{% menu %}` renders HubL inside its quoted arguments
+  (`id="{{ module.menu_field }}"`), and with `id=` its `data-sitemap-name` is
+  `default` (or `site_map_name`), not the chosen menu's name.
 - Importing HubDB v3 API rows failed on row metadata such as `isSoftEditable`
   (this affected `hubdb pull` too).
 - `escapejs` split characters outside the Basic Multilingual Plane incorrectly.
