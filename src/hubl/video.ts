@@ -11,6 +11,9 @@ import { storedArg, storedWidget } from './page.ts';
 import { addAsset, moduleNumber } from './assets.ts';
 import type { SiteConfig } from './site.ts';
 
+/** A hublet's name, such as na1, na2 or eu1. */
+export const HUBLET = /^[a-z]{2,4}\d{1,2}$/;
+
 /** Flags, in the order HubSpot writes them into the player URL and the data attributes. */
 const FLAGS = ['autoplay', 'loop', 'muted', 'hidden_controls'] as const;
 
@@ -35,7 +38,8 @@ function renderVideoPlayer(call: TagCall): string {
   const saved = name ? storedWidget(ctx, name) : null;
   const cache = new Map<string, ArgValue>();
   const get = (k: string): ArgValue | undefined => {
-    if (saved && Object.hasOwn(saved, k)) return storedArg(saved[k]);
+    // A field the editor left empty (null) doesn't count.
+    if (saved && Object.hasOwn(saved, k) && saved[k] != null) return storedArg(saved[k]);
     if (!args.has(k)) return undefined;
     if (!cache.has(k)) cache.set(k, argValue(args.get(k)!, ctx));
     return cache.get(k);
@@ -59,7 +63,7 @@ export function videoPlayer(ctx: RenderContext, tag: string, get: (k: string) =>
     return '';
   }
 
-  if (portal === '0') ctx.warn(`${tag}: the player URL needs the portal's id; set portalId in the site config, or the video won't load`, line);
+  if (!/^[1-9]\d*$/.test(portal)) ctx.warn(`${tag}: the player URL needs the portal's id; set portalId in the site config, or the video won't load`, line);
 
   const query: string[] = [];
   for (const k of FLAGS) if (has(k) && flag(k)) query.push(`${k}=true`);
@@ -69,6 +73,7 @@ export function videoPlayer(ctx: RenderContext, tag: string, get: (k: string) =>
     const part = (k: string) => { const v = (ca as Record<string, unknown>)[k]; return v === null || v === undefined ? '' : toStr(v); };
     const value = `${part('type')}_${part('id')}_${part('position')}__`;
     // Other characters go in as written (&, #, ?, /, é: video_player_ca_*), but whitespace empties it (video_player_ca_space).
+    if (/\s/.test(value)) ctx.warn(`${tag}: HubSpot empties the conversion asset (ca=) when its type, id or position has whitespace in it, so it won't show; with &, #, ? or / as well, HubSpot drops the whole player`, line);
     query.push(`ca=${/\s/.test(value) ? '' : value}`);
   }
   const src = `https://${host}/v/${portal}/id/${playerId}${query.length ? `?${query.join('&')}` : ''}`;
@@ -100,8 +105,9 @@ export function videoPlayer(ctx: RenderContext, tag: string, get: (k: string) =>
 
 export function registerVideoPlayer(env: Environment, site: SiteConfig = {}): void {
   // na1 portals use play.hubspotvideo.com, others play-<hublet> (video_player_basic, on an na2 portal).
-  const hublet = typeof site.hublet === 'string' ? site.hublet.trim().toLowerCase() : 'na1';
-  const host = hublet === 'na1' || hublet === '' ? 'play.hubspotvideo.com' : `play-${hublet}.hubspotvideo.com`;
+  const given = typeof site.hublet === 'string' ? site.hublet.trim().toLowerCase() : '';
+  const hublet = HUBLET.test(given) ? given : 'na1';
+  const host = hublet === 'na1' ? 'play.hubspotvideo.com' : `play-${hublet}.hubspotvideo.com`;
   SETTINGS.set(env, { host, portal: String(site.portalId ?? 0) });
   env.addTag('video_player', { hasBody: false, rawArgs: true, render: renderVideoPlayer });
 }

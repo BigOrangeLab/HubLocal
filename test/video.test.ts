@@ -72,4 +72,18 @@ describe('video_player', () => {
   test('a conversion_asset with whitespace gives an empty ca (video_player_ca_space)', () => {
     assert.equal(src(render(`{% video_player "v" player_id="1" conversion_asset='{"type":"CTA","id":"a b"}' %}`, { portalId: 1 }).output), 'https://play.hubspotvideo.com/v/1/id/1?ca=');
   });
+  test('review follow-ups: null saved values, the attribute warning, portal and hublet checks', () => {
+    const page = { widgets: { v: { body: { player_id: 9, width: null, autoplay: null }, id: 'v', name: 'v', type: 'module' } } };
+    const env = createHublEnvironment({ loader: new MemoryLoader({ 't.html': '{% video_player "v" player_id="1" width="640" %}' }), site: { portalId: 1 }, page });
+    const out = env.getTemplate('t.html').render({});
+    assert.equal(src(out), 'https://play.hubspotvideo.com/v/1/id/9');
+    assert.match(out, /max-width: 640px;/);
+    assert.doesNotMatch(out, /null|data-hsv-autoplay/);
+    const wb = render('{% widget_block video_player "wb" player_id="5" autoplay=false %}{% widget_attribute "autoplay" %}true{% end_widget_attribute %}{% end_widget_block %}', { portalId: 1 });
+    assert.match(wb.warnings[0].message, /the tag sets autoplay, so HubSpot ignores/);
+    assert.match(render('{% video_player "v" player_id="1" %}', { portalId: '' }).warnings[0].message, /set portalId/);
+    assert.match(render(`{% video_player "v" player_id="1" conversion_asset='{"id":"a b"}' %}`, { portalId: 1 }).warnings[0].message, /empties the conversion asset/);
+    assert.throws(() => checkSiteConfig({ hublet: 'na2.example' }), /data center/);
+    assert.equal(src(render('{% video_player "v" player_id="1" %}', { portalId: 1, hublet: 'eu-1' }).output), 'https://play.hubspotvideo.com/v/1/id/1');
+  });
 });

@@ -284,6 +284,7 @@ export function checkSiteConfig(v: unknown): SiteConfig {
   const known = ['portalId', 'hublet', 'domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency', 'content', 'request', 'pageMeta', 'variables', 'themeSettings', 'menus', 'siteSettings', 'brandSettings', 'dynamicPage', 'followMeLinks'];
   for (const k of Object.keys(v)) if (!known.includes(k)) throw new Error(`"${k}" isn't a site setting; the settings are ${known.join(', ')}`);
   if (v.portalId !== undefined && !Number.isInteger(v.portalId)) throw new Error('"portalId" should be a whole number');
+  if (typeof v.hublet === 'string' && !/^[a-z]{2,4}\d{1,2}$/i.test(v.hublet.trim())) throw new Error(`"hublet" should be a data center's name, such as "na1", "na2" or "eu1", not "${v.hublet}"`);
   for (const k of ['hublet', 'domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency']) {
     if (v[k] !== undefined && typeof v[k] !== 'string') throw new Error(`"${k}" should be text`);
   }

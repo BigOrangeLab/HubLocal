@@ -394,8 +394,11 @@ export function registerWidgets(env: Environment): void {
       const body = Object.hasOwn(WIDGETS, type) ? WIDGETS[type] : undefined;
       if (type === 'video_player') {
         // Its values can come from widget_attribute blocks too; the tag's own win.
-        const { name, get } = args({ ...call, name: 'widget_block video_player', raw: m![2] });
+        const { name, map, get } = args({ ...call, name: 'widget_block video_player', raw: m![2] });
         const attrs = collectAttributes(call.ctx, () => { call.body(); });
+        for (const k of attrs.keys()) {
+          if (map.has(k)) call.ctx.warn(`widget_block video_player "${name}": the tag sets ${k}, so HubSpot ignores {% widget_attribute "${k}" %}`, call.line);
+        }
         const all: Get = (k) => get(k) ?? (attrs.has(k) ? { text: attrs.get(k)!, value: parseLiteral(attrs.get(k)!) } : undefined);
         return videoPlayer(call.ctx, `widget_block video_player${name ? ` "${name}"` : ''}`, all, call.line);
       }
