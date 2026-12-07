@@ -26,6 +26,10 @@ type Kw = Record<string, unknown>;
  * RenderContext.callFilter applies this to these filters (and only while the
  * built-in implementation is registered).
  */
+
+/** Characters a URL can hold as is (RFC 3986), minus the quote `'`. */
+const URL_SAFE = /^[A-Za-z0-9\-._~:/?#\[\]@!$&()*+,;=%]*$/;
+const SAFE_SCHEMES = new Set(['http', 'https', 'mailto', 'tel']);
 export const POSITIONAL_KWARG_FILTERS: ReadonlySet<string> = new Set((
   'abs add attr batch bool capitalize center closehtml count cut date datetimeformat dictsort divisible e escape ' +
   'escape_jinjava escapejs escapejson filesizeformat first float forceescape format_number fromjson fromyaml groupby int ipaddr ' +
@@ -759,7 +763,17 @@ export const defaultFilters: Record<string, Filter> = {
     if (isDict(v)) return dictKeys(v).map((k) => `${javaUrlEncode(k)}=${javaUrlEncode(toStr(dictGet(v, k)))}`).join('&');
     return javaUrlEncode(toStr(v));
   },
-  escape_url: (v) => encodeURIComponent(fixSurrogates(toStr(v))),
+  // A published HubSpot page leaves a valid URL unchanged (seen for
+  // https URLs). An http, https, mailto or tel URL, or one with no scheme,
+  // made only of URL characters (RFC 3986, and %) passes through. Anything
+  // else is still percent-encoded until a portal shows what HubSpot does
+  // with it (#85).
+  escape_url: (v) => {
+    const s = fixSurrogates(toStr(v));
+    const scheme = /^([A-Za-z][A-Za-z0-9+.-]*):/.exec(s)?.[1].toLowerCase();
+    const keep = URL_SAFE.test(s) && (scheme === undefined || SAFE_SCHEMES.has(scheme));
+    return keep ? s : encodeURIComponent(s);
+  },
   urldecode: (v) => { try { return decodeURIComponent(toStr(v).replace(/\+/g, ' ')); } catch { return toStr(v); } },
   xmlattr: (v, a, kw, ctx) => {
     const autospace = javaBool(arg(a, kw, 0, 'autospace', true));
