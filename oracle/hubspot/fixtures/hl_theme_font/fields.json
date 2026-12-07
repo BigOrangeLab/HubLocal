@@ -1,0 +1,70 @@
+[
+  {
+    "name": "type",
+    "label": "Type",
+    "type": "group",
+    "children": [
+      {
+        "name": "body",
+        "label": "Body",
+        "type": "font",
+        "load_external_fonts": false,
+        "default": {
+          "font": "Open Sans",
+          "font_set": "GOOGLE",
+          "size": { "units": "px", "value": 16 },
+          "variant": "regular"
+        }
+      },
+      {
+        "name": "heading",
+        "label": "Heading",
+        "type": "font",
+        "load_external_fonts": false,
+        "default": {
+          "color": "#333333",
+          "size": { "units": "px", "value": 42 },
+          "variant": "300"
+        },
+        "inherited_value": {
+          "property_value_paths": {
+            "font": "theme.type.body.font",
+            "font_set": "theme.type.body.font_set"
+          }
+        }
+      },
+      {
+        "name": "own",
+        "label": "Own family and inherited",
+        "type": "font",
+        "load_external_fonts": false,
+        "default": { "font": "Lato", "font_set": "GOOGLE", "variant": "700" },
+        "inherited_value": {
+          "property_value_paths": { "font": "theme.type.body.font" }
+        }
+      },
+      {
+        "name": "em",
+        "label": "Italic",
+        "type": "font",
+        "load_external_fonts": false,
+        "default": { "font": "Open Sans", "font_set": "GOOGLE", "variant": "italic" }
+      },
+      {
+        "name": "bold_italic",
+        "label": "Bold italic",
+        "type": "font",
+        "load_external_fonts": false,
+        "default": { "font": "Open Sans", "font_set": "GOOGLE", "variant": "700italic", "fallback": "sans-serif" }
+      },
+      {
+        "name": "whole",
+        "label": "Whole value",
+        "type": "font",
+        "load_external_fonts": false,
+        "default": { "variant": "500" },
+        "inherited_value": { "default_value_path": "theme.type.body" }
+      }
+    ]
+  }
+]
