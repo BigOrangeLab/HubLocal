@@ -91,7 +91,9 @@ renders, its saved values are used:
   default, so a boolean whose default is true reads as false. This is what a
   published page showed, probably for a field added to the module after the
   content was saved. The fields the item does hold are still converted by
-  type.
+  type, and a group inside the item is treated the same way (its own fields,
+  converted, without defaults). An item saved as something other than a dict
+  is kept as it is.
 - Values go through the same conversion as tag arguments, by field type:
   booleans, numbers, colors, links, images and rich text.
 - A value saved as null makes the field none.

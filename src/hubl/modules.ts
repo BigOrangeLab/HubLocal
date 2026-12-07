@@ -359,17 +359,21 @@ function override(f: Field, current: unknown, a: ArgValue): unknown {
 }
 
 /**
- * A value saved in the page editor, converted as a tag argument is, except
- * that the items of a saved repeater keep only the fields they hold: a field
- * missing from a saved item stays missing rather than taking its default (a
- * published page showed this for a boolean field whose default is true).
+ * A value saved in the page editor (a copy: the page record is never
+ * changed), converted as a tag argument is, except that the items of a saved
+ * repeater keep only the fields they hold: a field missing from a saved item
+ * stays missing rather than taking its default (a published page showed this
+ * for a boolean field whose default is true). A group inside an item is
+ * treated the same way. An item that isn't a dict is kept as saved.
  */
-function storedValue(f: Field, current: unknown, v: unknown): unknown {
+function storedValue(f: Field, current: unknown, v: unknown, inItem = false): unknown {
   if (v === null) return null;
   if (f.occurrence && f.type === 'group' && Array.isArray(v)) return v.map((x) => storedItem(f, x));
+  if (inItem && !f.occurrence && f.type === 'group' && isPlainObject(v)) return storedItem(f, v);
   return override(f, current, storedArg(v));
 }
 
+/** A saved group's fields, each converted by type; fields it doesn't hold stay missing. */
 function storedItem(f: Field, item: unknown): unknown {
   if (!isPlainObject(item)) return item;
   const children = Array.isArray(f.children) ? f.children : [];
@@ -377,7 +381,7 @@ function storedItem(f: Field, item: unknown): unknown {
   for (const [k, v] of Object.entries(item)) {
     if (k === '__proto__') continue;
     const c = children.find((x) => x && x.name === k);
-    out[k] = c ? storedValue(c, undefined, v) : v;
+    out[k] = c ? storedValue(c, undefined, v, true) : v;
   }
   return out;
 }
@@ -526,7 +530,10 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
   const values = defaults(fields);
   for (const f of fields) {
     if (!f || typeof f.name !== 'string' || f.name === '__proto__') continue;
-    if (saved && Object.hasOwn(saved, f.name) && !OPTIONS.has(f.name)) { values[f.name] = storedValue(f, values[f.name], saved[f.name]); continue; }
+    if (saved && Object.hasOwn(saved, f.name) && (saved[f.name] === null || !OPTIONS.has(f.name))) {
+      values[f.name] = storedValue(f, values[f.name], structuredClone(saved[f.name]));
+      continue;
+    }
     const a = get(f.name);
     if (a) values[f.name] = override(f, values[f.name], a);
   }
