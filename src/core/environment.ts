@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import type { Expr, Node, TemplateAST, MacroParam } from './ast.ts';
-import { parse, type ExtensionTagSpec } from './parser.ts';
+import { parse, ExprParser, type ExtensionTagSpec } from './parser.ts';
+import { tokenize } from './lexer.ts';
 import { TemplateError, TemplateNotFoundError, ExpressionAbort, type RenderWarning } from './errors.ts';
 import { replaceLoneSurrogates } from './java.ts';
 import {
@@ -193,6 +194,18 @@ export class RenderContext {
     } catch (e) {
       throw asExpressionError(e, `Test "${name}"`);
     }
+  }
+
+  /**
+   * Evaluate one expression from source text (`{"a": b|upper}`) in the current
+   * scope, as `{{ src }}` would, but keeping the value instead of printing it.
+   * Throws TemplateSyntaxError if `src` isn't a single expression.
+   */
+  evalExpression(src: string): unknown {
+    const p = new ExprParser(tokenize(src, this.line, this.template), this.line, this.template);
+    const e = p.parseExpr();
+    p.expectEnd();
+    return new Renderer(this).eval(e);
   }
 
   /** Render a template string with the current scope (used by the `render` filter and HubL modules). */

@@ -21,6 +21,10 @@ const fields = [
   { name: 'tint', label: 'Tint', type: 'color', default: { color: '#ff0000', opacity: 50 } },
   { name: 'cta', label: 'CTA', type: 'link', default: { url: { type: 'EXTERNAL', href: '/a' }, open_in_new_tab: true, no_follow: false } },
   { name: 'empty', label: 'Empty', type: 'text' },
+  { name: 'items', label: 'Items', type: 'group', occurrence: { min: 0, max: 5 }, children: [
+    { name: 'kind', label: 'Kind', type: 'text', default: 'plain' },
+    { name: 'link', label: 'Link', type: 'group', children: [{ name: 'href', label: 'Href', type: 'text' }] },
+  ] },
 ];
 
 const files = {
@@ -78,6 +82,38 @@ describe('module tag arguments', () => {
     assert.deepEqual(values('g={y: 9}').g, { x: 'gx', y: 9 });
     assert.equal(values('tint={"opacity": 100}').tint.css, '#ff0000');
     assert.equal(values('cta={"no_follow": true}').cta.rel, 'nofollow noopener');
+  });
+  test('a dict or list holding variables is evaluated in the template\'s scope (#78)', () => {
+    const set = '{% set row_id = 42 %}{% set row = {"hero": {"url": "/a b.png"}, "title": "T"} %}{% set label = "L" %}';
+    const v = (args: string) => {
+      const res = r(`${set}{% module "m" path="../modules/card" no_wrapper="true" ${args} %}`);
+      assert.deepEqual(res.warnings.map((w) => w.message), []);
+      return JSON.parse(res.output) as Record<string, any>;
+    };
+    // A bare variable in a nested dict, next to literal keys (seen on a published page).
+    assert.deepEqual(v('g={"x": "category", "y": {"id": row_id}}').g, { x: 'category', y: { id: 42 } });
+    // Filters and attribute access in a value.
+    assert.deepEqual(v('g={"x": row.hero.url|escape_url}').g, { x: '%2Fa%20b.png', y: 5 });
+    assert.deepEqual(v('g={"x": label ~ "!", "y": row.title|length}').g, { x: 'L!', y: 1 });
+    // A list of dicts mixing literals and expressions.
+    assert.deepEqual(v('items=[{"kind": "custom", "link": {"href": row.hero.url}}, {"link": {"href": "/b"}}]').items, [
+      { kind: 'custom', link: { href: '/a b.png' } },
+      { kind: 'plain', link: { href: '/b' } },
+    ]);
+    assert.deepEqual(v('r=[label, "b"]').r, ['L', 'b']);
+    // A bare key is the key's name, as in a HubL dict literal (not checked on a portal).
+    assert.deepEqual(v('g={x: label}').g, { x: 'L', y: 5 });
+    // An undefined variable is null, as Jinjava resolves it (not checked on a portal).
+    assert.deepEqual(v('g={"x": missing_var}').g, { x: null, y: 5 });
+    // A text field keeps the evaluated dict as JSON text.
+    assert.equal(v('t={"a": label}').t, '{"a":"L"}');
+    // HubL inside a quoted string is still rendered (mq_16), with or without variables beside it.
+    assert.deepEqual(v('g={"x": "{{ label }}", "y": row_id}').g, { x: 'L', y: 42 });
+    assert.deepEqual(v('g={"x": "{{ label }}"}').g, { x: 'L', y: 5 });
+  });
+  test('a dict that is not a valid expression stays text', () => {
+    assert.equal(values('t={"a": b').t, '{a: b');
+    assert.equal(values('t=heading').t, 'heading');
   });
   test('an unquoted value runs on into the next argument, with a warning', () => {
     const res = r('{% module "m" path="../modules/card" n=7 t="x" no_wrapper=True %}');

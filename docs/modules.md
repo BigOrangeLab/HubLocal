@@ -105,6 +105,17 @@ follows it:
 
 - **Values are text.** `heading=title` sets the text `title`, not the
   variable. Use `heading="{{ title }}"`: HubL inside a value is rendered.
+- **Except inside a dict or list.** A `{...}` or `[...]` value that holds
+  variables or expressions is evaluated in the template's scope, as on a
+  published page: `settings={"select_by": "category", "category": {"id": cat_id}}`
+  gives the module `module.settings.category.id`, and
+  `hero={"src": row.hero_image.url|escape_url}` or
+  `buttons=[{"style": "custom", "link": {"url": row.link}}]` work too
+  (filters, attribute access, `~`, lists of dicts). HubL inside a quoted
+  string in the dict is still rendered (`g={"x": "{{ title }}"}`), and bare
+  keys are key names (`g={y: 9}`). Not yet checked on a portal: an undefined
+  variable inside a dict becomes `none` (null), and a dict or list that
+  doesn't parse as an expression stays text.
 - **The text is then converted by field type.** A number field reads
   `count="7"` as 7, and a boolean field reads `show="false"` or `show=0` as
   false. Text and choice fields keep the text as is (`title="7"` is the text

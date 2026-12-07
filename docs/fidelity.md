@@ -277,7 +277,9 @@ This applies to any template involved, including one pulled in with
 
 `{% module %}` arguments aren't expressions: `heading=title` is the text
 `title`, `heading="{{ title }}"` is the variable, and an unquoted value runs on
-into the next argument. See [modules.md](modules.md#tag-arguments).
+into the next argument. A dict or list value is the exception: variables and
+expressions inside it are evaluated (`settings={"id": row_id}`). See
+[modules.md](modules.md#tag-arguments).
 
 ### HubDB values
 
