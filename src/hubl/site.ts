@@ -16,7 +16,7 @@ import { posix } from 'node:path';
 import type { Environment, RenderContext } from '../core/environment.ts';
 import { HUBL_OBJECT } from './functions.ts';
 import { checkMenus, type MenuConfig } from './menus.ts';
-import type { DynamicPageConfig } from './dynamic-pages.ts';
+import { currentDynamicPage, type DynamicPageConfig } from './dynamic-pages.ts';
 import { SITE_SETTINGS_DEFAULTS } from './site-settings-defaults.ts';
 import { copyTree } from './theme.ts';
 import { beanPropertyName, JAVA_BEAN, JAVA_TYPE, repr, TO_JSON, TO_STRING } from '../core/runtime.ts';
@@ -171,7 +171,20 @@ export function contentFor(ctx: RenderContext, site: SiteConfig): Values {
     widget_containers: {},
     ...(site.pageType === 'email' ? { subject: '', email_type: 'BATCH_EMAIL' } : {}),
     ...given,
+    ...rowTitle(ctx, site),
   });
+}
+
+/**
+ * On a dynamic page's row, the page title is the row's hs_name, as a
+ * published row page's page_meta.html_title showed; the listing page keeps
+ * the page's own. (content.html_title follows it here, since page_meta is
+ * built from content; that part is unverified.)
+ */
+function rowTitle(ctx: RenderContext, site: SiteConfig): Values {
+  if (!site.dynamicPage) return {};
+  const name = currentDynamicPage(ctx)?.row?.hs_name;
+  return typeof name === 'string' && name ? { html_title: name } : {};
 }
 
 function requestFor(content: Values, site: SiteConfig): Values {

@@ -265,7 +265,7 @@ function makeSite(): { dir: string; db: string } {
   const dir = mkdtempSync(join(tmpdir(), 'hublocal-page-'));
   const files: Record<string, string> = {
     ...FILES,
-    'theme/templates/event.html': '{{ content.name }}|{{ dynamic_page_route_level }}|{{ dynamic_page_hubdb_row.city }}|{{ request.path }}|{% module "hero" path="../modules/hero" %}',
+    'theme/templates/event.html': '{{ page_meta.html_title }}|{{ content.name }}|{{ dynamic_page_route_level }}|{{ dynamic_page_hubdb_row.city }}|{{ request.path }}|{% module "hero" path="../modules/hero" %}',
   };
   for (const [f, text] of Object.entries(files)) {
     mkdirSync(join(dir, dirname(f)), { recursive: true });
@@ -279,7 +279,7 @@ function makeSite(): { dir: string; db: string } {
   const content = new SqliteContent(db);
   importContentJson(content, { pages: [
     PAGE,
-    { id: '5004', name: 'Events', slug: 'events', url: 'https://www.example.com/events', templatePath: 'theme/templates/event.html', dynamicPageHubDbTableId: '10', widgets: { hero: widget('hero', { heading: 'Event heading' }) } },
+    { id: '5004', name: 'Events', htmlTitle: 'All events', slug: 'events', url: 'https://www.example.com/events', templatePath: 'theme/templates/event.html', dynamicPageHubDbTableId: '10', widgets: { hero: widget('hero', { heading: 'Event heading' }) } },
   ] });
   content.close();
   return { dir, db };
@@ -303,9 +303,9 @@ test('hublocal render --page', async () => {
     // A dynamic page's row, by its URL, or with --hubdb-path; its table is the page's own.
     const row = run('--page', '/events/boston');
     assert.equal(row.status, 0, row.stderr);
-    assert.match(row.stdout, /^Events\|1\|Boston\|\/events\/boston\|<div [^>]*>Event heading\|/);
+    assert.match(row.stdout, /^Boston\|Events\|1\|Boston\|\/events\/boston\|<div [^>]*>Event heading\|/);
     assert.equal(run('--page', 'events', '--hubdb-path', 'boston').stdout, row.stdout);
-    assert.match(run('--page', '/events').stdout, /^Events\|0\|\|\/events\|/);
+    assert.match(run('--page', '/events').stdout, /^All events\|Events\|0\|\|\/events\|/);
     const missingRow = run('--page', '/events/nowhere');
     assert.equal(missingRow.status, 1);
     assert.match(missingRow.stderr, /no row in HubDB table "events" has the path "nowhere"/);
@@ -338,8 +338,8 @@ describe('serve: pulled pages', () => {
     const t = await (await fetch(`${base}/sample`)).text();
     assert.match(t, /^Sample \| Example\|Sample page\|5001\|\/sample\|/);
     assert.match(t, /Saved heading/);
-    assert.match(await (await fetch(`${base}/events/boston`)).text(), /^Events\|1\|Boston\|\/events\/boston\|/);
-    assert.match(await (await fetch(`${base}/events`)).text(), /^Events\|0\|/);
+    assert.match(await (await fetch(`${base}/events/boston`)).text(), /^Boston\|Events\|1\|Boston\|\/events\/boston\|/);
+    assert.match(await (await fetch(`${base}/events`)).text(), /^All events\|Events\|0\|/);
     const missing = await fetch(`${base}/events/nowhere`);
     assert.equal(missing.status, 404);
     assert.match(await missing.text(), /no row in HubDB table/);

@@ -142,7 +142,7 @@ The page's fields fill in the page variables (see
 | Variable | From |
 |---|---|
 | `content.id`, `content.name`, `content.label` | `id`, `name` |
-| `content.html_title`, `page_meta.html_title` | `htmlTitle` |
+| `content.html_title`, `page_meta.html_title` | `htmlTitle`; on a dynamic page's row, the row's `hs_name` (see [HubDB](hubdb.md#dynamic-pages)) |
 | `content.meta_description` | `metaDescription` |
 | `content.slug`, `content.absolute_url` | `slug`, `url` |
 | `content.template_path` | `templatePath`, with a leading `/` |
