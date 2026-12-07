@@ -2481,6 +2481,43 @@
   "context": {}
  },
  {
+  "name": "mq_dict_var",
+  "template": "{% set outer = \"O\" %}{% module \"q\" path=\"./_fx/hl_mini\" g={\"x\": outer} %}",
+  "context": {}
+ },
+ {
+  "name": "mq_dict_var_nested",
+  "template": "{% set outer = \"O\" %}{% module \"q\" path=\"./_fx/hl_mini\" g={\"y\": {\"x\": outer}} %}",
+  "context": {}
+ },
+ {
+  "name": "mq_dict_var_expr",
+  "template": "{% set outer = \"O\" %}{% module \"q\" path=\"./_fx/hl_mini\" g={\"x\": outer ~ \"!\"} %}",
+  "context": {}
+ },
+ {
+  "name": "mq_dict_var_text_field",
+  "template": "{% set outer = \"O\" %}{% module \"q\" path=\"./_fx/hl_mini\" t={\"a\": outer} %}",
+  "context": {}
+ },
+ {
+  "name": "mq_dict_var_missing",
+  "template": "{% set outer = \"O\" %}{% module \"q\" path=\"./_fx/hl_mini\" g={\"x\": missing_var} %}",
+  "context": {}
+ },
+ {
+  "name": "mq_list_var",
+  "template": "{% set outer = \"O\" %}{% module \"q\" path=\"./_fx/hl_mini\" r=[outer, \"b\"] %}",
+  "context": {}
+ },
+ {
+  "name": "mq_dict_var_bare_key",
+  "template": "{% set outer = \"O\" %}{% module \"q\" path=\"./_fx/hl_mini\" g={x: outer} %}",
+  "context": {}
+ },
+ {
+  "name": "mq_dict_var_filter",
+  "template": "{% set outer = \"O\" %}{% module \"q\" path=\"./_fx/hl_mini\" g={\"x\": outer|lower, \"y\": outer|length} %}",
   "name": "escape_url_plain",
   "template": "[{{ 'https://www.example.com/a/b?x=1&y=2#f'|escape_url }}][{{ 'http://example.com'|escape_url }}][{{ '/rel/path'|escape_url }}][{{ 'page.html'|escape_url }}]",
   "context": {}

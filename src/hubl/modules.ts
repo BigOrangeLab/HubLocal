@@ -7,11 +7,11 @@
 // portal (the md_*, mp_*, mq_* and mr_* cases in oracle/hubspot-cases.json).
 
 import type { Environment, RenderContext, TagCall } from '../core/environment.ts';
-import { isTruthy, toStr } from '../core/runtime.ts';
+import { isTruthy, toStr, isUndefined, SafeString } from '../core/runtime.ts';
 import { joinTemplatePath } from '../core/loader.ts';
 import { renderHubSpotModule, hubSpotModuleValues } from './widgets.ts';
 import { wrapperStyle, isEmail } from './email.ts';
-import { TemplateNotFoundError } from '../core/errors.ts';
+import { TemplateNotFoundError, TemplateSyntaxError, ExpressionAbort } from '../core/errors.ts';
 import { addAsset, moduleCss, moduleJs } from './assets.ts';
 
 type Field = {
@@ -159,8 +159,9 @@ export function parseLiteral(s: string): unknown {
 
 /**
  * An argument's value: its text, with any HubL in it rendered ("{{ var }}"),
- * and the literal that text spells, if it is one. Which of the two a field
- * gets depends on the field's type (see override).
+ * and the literal that text spells, if it is one. A dict or list that isn't a
+ * literal is evaluated as an expression instead (see evalArg). Which of the
+ * two a field gets depends on the field's type (see override).
  */
 export interface ArgValue { text: string; value: unknown }
 
@@ -178,6 +179,15 @@ export function argValue(raw: string, ctx: RenderContext): ArgValue {
       const value = deep(lit);
       return { text: JSON.stringify(value), value };
     }
+    // Not a literal: a dict or list that holds variables or expressions
+    // ({"id": row_id}, [{"src": img.url|escape_url}]). HubSpot evaluates it in
+    // the template's scope (seen on a published page), so the module gets the
+    // values rather than the text.
+    const evaluated = evalArg(raw, ctx);
+    if (evaluated !== undefined) {
+      const value = deep(evaluated);
+      return { text: JSON.stringify(value), value };
+    }
   }
   // Quotes are dropped wherever they appear: heading ~ "!" is the text `heading ~ !`.
   let text = '';
@@ -192,7 +202,32 @@ export function argValue(raw: string, ctx: RenderContext): ArgValue {
   return { text, value: parseLiteral(text) };
 }
 
-export const literalOrText = (a: ArgValue) => (a.value === undefined ? a.text : a.value);
+/**
+ * Evaluate a dict or list argument as a HubL expression and return it as plain
+ * data: an undefined variable becomes null (as in Jinjava, where it resolves
+ * to null) and a safe string becomes a string. Returns undefined if `raw`
+ * isn't an expression that gives a dict or list, so the caller keeps the text.
+ */
+function evalArg(raw: string, ctx: RenderContext): unknown {
+  let v: unknown;
+  try {
+    v = ctx.evalExpression(raw);
+  } catch (e) {
+    if (e instanceof TemplateSyntaxError || e instanceof ExpressionAbort) return undefined;
+    throw e;
+  }
+  if (!Array.isArray(v) && !isPlainObject(v)) return undefined;
+  const plain = (x: unknown): unknown => {
+    if (isUndefined(x)) return null;
+    if (x instanceof SafeString) return x.value;
+    if (Array.isArray(x)) return x.map(plain);
+    if (isPlainObject(x)) return Object.fromEntries(Object.entries(x).map(([k, y]) => [k, plain(y)]));
+    return x;
+  };
+  return plain(v);
+}
+
+export const literalOrText =(a: ArgValue) => (a.value === undefined ? a.text : a.value);
 
 // ---------------------------------------------------------------------------
 // Field values

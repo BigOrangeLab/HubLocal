@@ -87,6 +87,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A `{% module %}` argument that is a dict or list holding variables or
+  expressions (`settings={"category": {"id": cat_id}}`,
+  `hero={"src": row.image.url|escape_url}`) is evaluated in the template's
+  scope, as on a published page. It used to stay text, so every
+  `module.settings.*` read warned `Cannot resolve property ... on string`.
 - `escape_url` keeps the shape of an `http`, `https`, `mailto`, `tel` or
   relative URL, as a published HubSpot page does, encoding only characters a
   URL can't hold. It percent-encoded the whole string, so image `src` and link
