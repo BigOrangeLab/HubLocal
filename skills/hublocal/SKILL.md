@@ -181,6 +181,7 @@ When a template looks right but renders wrong, it's usually one of these
 | `{% module "m" path="x" count=7 show=false %}` | unquoted values swallow the next argument; none set | quote every value: `count="7" show="false"` |
 | two `{% dnd_column width="6" %}` side by side | overlap at offset 0: **the whole `dnd_area` renders nothing** | `offset="0"`, then `offset="6"` |
 | `{% for %}` or `{% if %}` around `dnd_section` | ignored inside a `dnd_area`, contents and all | write the sections out |
+| `{{ s }}` where `s` is `'w="{{ x }}"'` | prints the text as written | rendered again: `w="3"` (text printed by `{{ }}` that holds `{{`/`{%` is HubL) |
 | `{% set obj.x = 1 %}` in a loop | changes nothing unless `obj` is a `namespace()` | `{% set ns = namespace(x=0) %}...{% set ns.x = 1 %}` |
 
 `{% break %}`, `{% continue %}`, `strtodate('2025-12-01', 'yyyy-MM-dd')` (a

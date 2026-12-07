@@ -481,7 +481,7 @@ export class Parser {
         p.expectEnd();
         return e;
       });
-      return { type: 'Output', expr, line: seg.line, warn };
+      return { type: 'Output', expr, line: seg.line, warn, image: seg.source };
     }
     return this.parseTag(seg);
   }

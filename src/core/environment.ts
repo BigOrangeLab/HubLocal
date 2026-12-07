@@ -125,6 +125,11 @@ export class RenderContext {
    * another file brings that file's top-level variables with it when called.
    */
   importScope: Scope | null = null;
+  /**
+   * Printed text that is never rendered again (see Renderer.output), such as
+   * the send-time tokens HubSpot defers (`{{deal.amount}}`).
+   */
+  readonly deferredText = new Set<string>();
   /** The for loops being rendered, innermost last, for break and continue (shared by macros and |render). */
   readonly loops: Array<{ skipRest: boolean; stop: boolean }> = [];
 
@@ -371,10 +376,35 @@ export class Renderer {
     return out.join('');
   }
 
-  output(value: unknown, out: string[]): void {
-    if (value instanceof SafeString) { out.push(value.value); return; }
-    const s = toStr(value);
-    out.push(this.ctx.autoescape ? escapeHtml(s) : s);
+  /**
+   * Print a value. `image` is the source of the `{{ ... }}` being printed: as
+   * in Jinjava (nested interpretation), text that contains `{{` or `{%` is
+   * rendered again as HubL, in the current scope, unless it is that same
+   * source. Autoescaping applies afterwards.
+   */
+  output(value: unknown, out: string[], image?: string): void {
+    const safe = value instanceof SafeString;
+    let s = safe ? (value as SafeString).value : toStr(value);
+    if (image !== undefined && s !== image && (s.includes('{{') || s.includes('{%')) && !this.ctx.deferredText.has(s)) s = this.renderNested(s);
+    out.push(safe || !this.ctx.autoescape ? s : escapeHtml(s));
+  }
+
+  /** Render text printed by `{{ }}` again. If it can't be rendered, it is printed as it is, as Jinjava does. */
+  renderNested(s: string): string {
+    const ctx = this.ctx;
+    const line = ctx.line;
+    const from = ctx.warnings.length;
+    try {
+      return ctx.renderAST(ctx.env.parseString(s, ctx.template), ctx.template);
+    } catch (e) {
+      if (e instanceof PageFatal || (ctx.env.options.strict && e instanceof TemplateError)) throw e;
+      ctx.warn(`The printed value contains "{{" or "{%", so HubL rendered it again, and that failed (${(e as Error).message}); it is printed as it is`, line);
+      return s;
+    } finally {
+      // Warnings from the printed text point at the {{ }} that printed it.
+      for (const w of ctx.warnings.slice(from)) w.line = line;
+      ctx.line = line;
+    }
   }
 
   renderNode(n: Node, out: string[]): void {
@@ -393,7 +423,7 @@ export class Renderer {
 
       case 'Output':
         if (n.warn) this.ctx.warn(n.warn);
-        this.output(this.eval(n.expr), out);
+        this.output(this.eval(n.expr), out, n.image);
         return;
 
       case 'If': {
