@@ -449,13 +449,19 @@ and three times the width (and the height, when there is one), rounded half
 up. The URLs are on the site's `domain` (see [site.md](site.md)), as HubSpot
 puts them on the page's own domain. Without a domain, or with one HubSpot
 can't be serving (`localhost`, an IP address, a domain with a port), they
-stay on the file's domain, so the images still load. Left as they are:
-images without a `width` (a CSS width doesn't count), a `width` or `height`
-that isn't a whole number of pixels (`100%`, `""`), SVG files, an `<img>`
-that already has a `srcset` or `sizes`, a `src` with a query, a relative
-`/hubfs/` path, files on HubSpot's file hosts (`*.hubspotusercontent*.net`),
-other URLs, images inside comments, scripts, styles and textareas, emails,
-and the `.css` and `.js` files `hublocal serve` renders. See [fidelity.md](fidelity.md#file-manager-images) for what was
+stay on the file's domain, so the images still load. A file on the
+portal's own CDN (`https://<portal>.fs1.hubspotusercontent-<hublet>.net/hubfs/<portal>/<path>`,
+as saved module values often hold) counts as `/hubfs/<path>` on the site's
+domain, as on HubSpot; that needs a `domain`, and the id must match the
+site's `portalId` when one is set. A fractional `height` is dropped and the
+image resized by its width, as a published page did. Left as they are:
+images without a `width` (a CSS width doesn't count), a `width` that isn't a
+whole number of pixels or a `height` that isn't a number (`100%`, `""`), SVG
+files, an `<img>` that already has a `srcset` or `sizes`, a `src` with a
+query, a relative `/hubfs/` path, a folder, other files on HubSpot's file
+hosts, other URLs, images inside comments, scripts, styles, textareas and
+other tags' attributes, emails, and templates that aren't HTML (the `.css`
+and `.js` files `hublocal serve` renders, `.json`, ...). See [fidelity.md](fidelity.md#file-manager-images) for what was
 checked.
 
 ### Theme settings (`theme`)

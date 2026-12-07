@@ -122,6 +122,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- File Manager images on the portal's own CDN
+  (`<portal>.fs1.hubspotusercontent-<hublet>.net/hubfs/<portal>/...`) get the
+  resized `src`, `srcset` and `sizes` too, on the site's domain, as on a
+  published page; a fractional `height` is dropped. An `<img>` inside another
+  tag's attribute is no longer rewritten (it broke the markup), nor are
+  non-HTML templates, folder paths or `/HUBFS/`.
 - An `<img>` of a File Manager file (`https://<domain>/hubfs/…`) with a
   `width` now gets the resized `src`, `srcset` and `sizes` a published HubSpot
   page gives it, wherever it is on the page: rich text, a template or a
