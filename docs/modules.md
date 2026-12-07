@@ -120,7 +120,7 @@ repeater's items):
 A dict merged into a group (from its `default` or a tag argument) gets these
 extra keys for its children too.
 
-A field named `name`, at any depth (a child of a repeater group included),
+A field named `name` (or `body`), at any depth (a child of a repeater group included),
 renders locally, but HubSpot won't upload the module: the upload fails with
 "field name cannot be 'name'". **HubL**ocal warns once per module and render,
 naming the `fields.json` and the field's path (`people.name`); under

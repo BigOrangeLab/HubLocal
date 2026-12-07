@@ -506,9 +506,11 @@ function readJson(ctx: RenderContext, name: string): { name: string; value: unkn
  * here; see docs/fidelity.md#module-field-names for the ones that are only
  * suspected.
  */
-const RESERVED_FIELD_NAMES: ReadonlyMap<string, string> = new Map([
+const RESERVED_FIELD_NAMES: ReadonlyMap<string, string | null> = new Map<string, string | null>([
   // #98. In module.html, `name` is the module's own name.
   ['name', "field name cannot be 'name'"],
+  // Rejected on upload while building the portal fixtures; the error text wasn't recorded.
+  ['body', null],
 ]);
 /**
  * The fields.json files already checked, per render. Keyed by the render's
@@ -531,7 +533,7 @@ function checkFieldNames(ctx: RenderContext, fields: unknown[], file: string, li
       if (!isPlainObject(f) || typeof f.name !== 'string') continue;
       const path = prefix + f.name;
       const error = RESERVED_FIELD_NAMES.get(f.name);
-      if (error) ctx.warn(`${file}: HubSpot won't upload a field named "${f.name}" (${path}): the upload fails with "${error}", and the module's fields aren't saved although its HTML and CSS are. Rename the field, and its uses in module.html`, line);
+      if (error !== undefined) ctx.warn(`${file}: HubSpot won't upload a field named "${f.name}" (${path}): ${error === null ? 'the upload is rejected' : `the upload fails with "${error}"`}, and the module's fields aren't saved although its HTML and CSS are. Rename the field, and its uses in module.html`, line);
       if (Array.isArray(f.children)) walk(f.children, `${path}.`);
     }
   };
