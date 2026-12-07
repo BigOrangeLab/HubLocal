@@ -30,6 +30,23 @@ export function stripTemplateAnnotation(ast: TemplateAST): TemplateAST {
   return { ...ast, body, annotation: m[1] };
 }
 
+/**
+ * The template without the whitespace at the very end of its file. A portal
+ * printed included files without it: "x\n\n" as "x", "y  \n" as "y" (the
+ * include_trailing_whitespace case), most likely because the design manager
+ * saves files that way. Only text at the end of the file counts, not
+ * whitespace inside a tag's body.
+ */
+export function stripTrailingWhitespace(ast: TemplateAST): TemplateAST {
+  const last = ast.body[ast.body.length - 1];
+  if (!last || last.type !== 'Text') return ast;
+  const value = last.value.replace(/\s+$/, '');
+  if (value === last.value) return ast;
+  const body = value ? [...ast.body.slice(0, -1), { ...last, value }] : ast.body.slice(0, -1);
+  return { ...ast, body };
+}
+
 export function registerTemplateAnnotations(env: Environment): void {
   env.addTemplateTransform(stripTemplateAnnotation);
+  env.addTemplateTransform(stripTrailingWhitespace);
 }

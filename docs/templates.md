@@ -208,6 +208,10 @@ Evaluates an expression and throws the result away, for its side effects:
   output. Themes use it to share
   variables between stylesheets. This follows Jinjava's source; see
   [fidelity.md](fidelity.md#macros).
+- A template loses the whitespace at the very end of its file, as on a
+  portal, which printed an included `x\n\n` as `x` (most likely the design
+  manager saves files that way). Whitespace inside a tag's body, such as before
+  an `{% endif %}`, stays.
 - A template's annotation, the comment at the very top that holds
   `templateType:` (`<!--\n  templateType: page\n  label: Card\n-->`), is left
   out of the page together with the whitespace right after it, as on HubSpot.

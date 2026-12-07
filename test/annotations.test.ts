@@ -58,3 +58,13 @@ describe('template annotations', () => {
     assert.equal(plain.getTemplate('theme/templates/standalone.html').render({}), files['theme/templates/standalone.html']);
   });
 });
+
+// A portal printed included files without the whitespace at their end
+// (include_trailing_whitespace): "x\n\n" as "x", "y  \n" as "y".
+test('a template loses the whitespace at the end of its file, not inside a tag', () => {
+  const env = createHublEnvironment({ loader: new MemoryLoader({
+    'theme/a.html': 'x\n\n', 'theme/b.html': 'y  \n', 'theme/c.html': '{% if true %}z \n{% endif %}\n',
+    'theme/page.html': '[{% include "./a.html" %}][{% include "./b.html" %}][{% include "./c.html" %}]',
+  }) });
+  assert.equal(env.getTemplate('theme/page.html').render({}), '[x][y][z \n]');
+});
