@@ -78,8 +78,10 @@ export function splitModuleArgs(raw: string): ModuleArgs {
     if (lastEq !== -1) params.push([raw.slice(i, lastEq).replace(/^[\s,]+/, '').trim(), raw.slice(lastEq + 1, j).trim()]);
     else {
       // Text with no "=", such as " World" after t=Hello, World: HubSpot ignores it (mq_comma_text_end).
-      const rest = raw.slice(i, j).replace(/^[\s,]+|[\s,]+$/g, '');
-      if (rest) params.push(['', rest]);
+      const piece = raw.slice(i, j);
+      const rest = piece.replace(/^[\s,]+|[\s,]+$/g, '');
+      // The key marks it: "," if a comma cut the value before it short.
+      if (rest) params.push([/^\s*,/.test(piece) ? ',' : '', rest]);
     }
     i = j;
   }
@@ -575,8 +577,8 @@ function checkFieldNames(ctx: RenderContext, fields: unknown[], file: string, li
 export function moduleParams(ctx: RenderContext, tag: string, params: Array<[string, string]>, line?: number): Map<string, string> {
   const args = new Map<string, string>();
   for (const [k, v] of params) {
-    if (k === '') {
-      ctx.warn(`${tag}: "${v}" isn't an argument (it has no "="), so HubSpot ignores it. If it's the rest of a value that has a comma in it, quote the value: a comma ends an unquoted one`, line);
+    if (k === '' || k === ',') {
+      ctx.warn(`${tag}: ${/^["']/.test(v) ? v : `"${v}"`} isn't an argument (it has no "="), so HubSpot ignores it${k === ',' ? '. If it\'s the rest of a value with a comma in it, quote the value: a comma ends an unquoted one' : ''}`, line);
       continue;
     }
     if (/[\s=]/.test(k)) {
@@ -799,7 +801,7 @@ function jsonAttribute(call: TagCall, field: string): { text: string; value: unk
   const parsed = parse(src);
   if (!parsed) {
     // Blame the HubL only if the body would be valid JSON with a value in its place.
-    const hublToBlame = holes.length > 0 && parse(src.replace(/\uE000\d+\uE001/g, '0')) !== null;
+    const hublToBlame = holes.length > 0 && parse(src.replace(/(?:\uE000\d+\uE001)+/g, '0')) !== null;
     call.ctx.warn(hublToBlame
       ? `module_attribute "${field}" is_json=true: HubSpot reads the body as JSON before it runs the HubL in it, so HubL outside a quoted string makes the JSON invalid and the field gets the text instead. Put the HubL in quotes ("{{ x }}"), or drop is_json=true, which runs the HubL first`
       : `module_attribute "${field}" is_json=true: the body isn't valid JSON, so the field gets it as text`, call.line);
@@ -858,15 +860,17 @@ export function registerModules(env: Environment): void {
     render(call) {
       const field = toStr(call.args[0] ?? '');
       if (!field) { call.ctx.warn('module_attribute needs a field name, as in {% module_attribute "heading" %}'); return ''; }
-      if (!call.ctx.extras.get(ATTRS)) { call.ctx.warn('module_attribute only works inside a module_block, dnd_module or widget_block; HubSpot renders nothing for it here'); return ''; }
-      let ok: boolean;
-      // is_json="false" is false (mb_json_false_str).
+      if (!call.ctx.extras.get(ATTRS)) {
+        call.body(); // a set in it still counts
+        call.ctx.warn('module_attribute only works inside a module_block, dnd_module or widget_block; HubSpot renders nothing for it here', call.line);
+        return '';
+      }
+      // is_json="false" is false (mb_json_false_str); other values are as truthy as ever.
       const json = call.kwargs.is_json;
-      if (typeof json === 'string' ? json.trim().toLowerCase() === 'true' : isTruthy(json)) {
+      if (typeof json === 'string' ? !['false', ''].includes(json.trim().toLowerCase()) : isTruthy(json)) {
         const { text, value } = jsonAttribute(call, field);
-        ok = setAttribute(call.ctx, field, text, { value });
-      } else ok = setAttribute(call.ctx, field, call.body());
-      if (!ok) call.ctx.warn('module_attribute only works inside a module_block, dnd_module or widget_block; HubSpot renders nothing for it here');
+        setAttribute(call.ctx, field, text, { value });
+      } else setAttribute(call.ctx, field, call.body());
       return '';
     },
   });

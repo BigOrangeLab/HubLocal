@@ -155,7 +155,8 @@ describe('module tag arguments', () => {
     // A comma cuts an unquoted value short; the rest is ignored, with a warning (mq_comma_text_end).
     const cut = r('{% module "m" path="../modules/card" no_wrapper="true" t=Hello, World %}');
     assert.equal(JSON.parse(cut.output).t, 'Hello');
-    assert.match(cut.warnings[0].message, /"World" isn't an argument/);
+    assert.match(cut.warnings[0].message, /"World" isn't an argument .* a comma ends an unquoted one/);
+    assert.doesNotMatch(r('{% module "m" path="../modules/card" no_wrapper="true" t="x" "extra" %}').warnings[0].message, /comma|""/);
   });
   test('splitModuleArgs and parseLiteral', () => {
     assert.deepEqual(splitModuleArgs(' "a" path="p" t="x"n=7 heading=heading ~ "!"'), { name: 'a', params: [['path', '"p"'], ['t', '"x"'], ['n=7 heading', 'heading ~ "!"']] });
@@ -241,6 +242,10 @@ describe('module_block', () => {
     assert.equal(t.output, W('b', 'b:abc:2:a'));
     // Outside a block: one warning, not a JSON one too.
     assert.equal(r('{% module_attribute "g" is_json=true %}{"y": {{ n }}}{% end_module_attribute %}').warnings.length, 1);
+    // Its body still runs.
+    assert.equal(r('{% module_attribute "t" %}{% set q = 1 %}{% end_module_attribute %}[{{ q }}]').output, '[1]');
+    // HubL side by side outside a string is still blamed.
+    assert.match(g('{"y": {{ n }}{{ n }}}').warnings[0], /reads the body as JSON before/);
   });
   test('the body runs as template code; the last attribute wins (mb_body_code, mb_attr_twice)', () => {
     assert.equal(r('{% module_block module "b" path="../modules/m" %}TEXT{% set leak = "L" %}{% if true %}{% module_attribute "t" %}one{% end_module_attribute %}{% endif %}{% module_attribute "t" %}two{% end_module_attribute %}{% end_module_block %}[{{ leak }}]').output,
