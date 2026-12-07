@@ -2536,5 +2536,15 @@
   "name": "escape_url_odd",
   "template": "[{{ none|escape_url }}][{{ 12|escape_url }}][{{ ''|escape_url }}][{{ 'not a url'|escape_url }}]",
   "context": {}
+ },
+ {
+  "name": "module_hubdbrow_table_id",
+  "template": "{% module \"hr\" path=\"./_fx/hl_refs\" no_wrapper=True %}",
+  "context": {}
+ },
+ {
+  "name": "module_hubdbrow_and_content_link_args",
+  "template": "{% module \"hr\" path=\"./_fx/hl_refs\" no_wrapper=\"true\" row='{\"id\": 1234567}' lnk='{\"url\": {\"type\": \"CONTENT\", \"content_id\": 1234567}}' %}",
+  "context": {}
  }
 ]

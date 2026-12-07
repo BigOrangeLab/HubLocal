@@ -1,0 +1,4 @@
+[
+ { "name": "row", "label": "Row", "type": "hubdbrow", "table_name_or_id": "hublocal_conf", "default": { "id": null } },
+ { "name": "lnk", "label": "Link", "type": "link", "default": { "url": { "type": "EXTERNAL", "href": "/x" } } }
+]

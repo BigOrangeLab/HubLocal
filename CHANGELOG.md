@@ -109,6 +109,15 @@ All notable changes to this project are documented here. The format follows
   relative URL, as a published HubSpot page does, encoding only characters a
   URL can't hold. It percent-encoded the whole string, so image `src` and link
   `href` values passed through it broke locally (#85).
+- Module field values, as on a published page: a `hubdbrow` value gets
+  `table_id` from the field's `table_name_or_id`, so
+  `hubdb_table_row(row.table_id, row.id)` finds the row; and a `link` or `url`
+  value of type `CONTENT` (a `content_id` with no `href`) gets `href` and
+  `href_with_scheme` from the linked page in the content store, with a warning
+  when the page isn't loaded. Values merged into a group get the extra keys
+  of their field types too. Proposed portal cases `module_hubdbrow_table_id`
+  and `module_hubdbrow_and_content_link_args`, with the `hl_refs` fixture module
+  (skipped until rendered on a portal).
 - Built-in tags with no name inside a module's `module.html` (`{% menu %}`,
   `{% form %}`, `{% text %}`, ...) take the module's name and `_` as their
   wrapper id, as on a published page, instead of `hs_cos_wrapper_` or `menu_<id>`.

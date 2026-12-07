@@ -8,9 +8,9 @@
 
 It finds the `hero.module/` folder, reads the field defaults from its
 `fields.json`, lays the tag's arguments over them, and renders `module.html`
-with the result in `module`. Everything on this page was checked on a real
-HubSpot portal (the `md_*`, `mp_*`, `mq_*` and `mr_*` cases in
-`oracle/hubspot-cases.json`).
+with the result in `module`. Unless it says otherwise, everything on this
+page was checked on a real HubSpot portal (the `md_*`, `mp_*`, `mq_*` and
+`mr_*` cases in `oracle/hubspot-cases.json`).
 
 A module's `module.css` and `module.js` go into `standard_header_includes`
 and `standard_footer_includes`: see [Page assets](templates.md#page-assets).
@@ -88,6 +88,28 @@ Field values are the `default` from `fields.json`, with these extras:
 | `color` | Also `css`, `hex`, `rgb` and `rgba`. `css` is the hex color at opacity 100, otherwise `rgba(r, g, b, N%)`. With no opacity, `opacity` is `none` and the color counts as opaque. |
 | `link` | Also `rel` (`nofollow`, `noopener`, `sponsored` and `ugc`, from the flags), and `sponsored` and `user_generated_content` default to `false`. Its `url` is filled in as for a `url` field. |
 | `url` | Also `href_with_scheme`, the same as `href`, and `content_id: none`. |
+| `hubdbrow` | Also `table_id`: the field's `table_name_or_id`, unless the value has one. |
+
+Two of these come from a published page rather than a template preview, and
+apply wherever a value comes from (defaults, tag arguments, a group's or
+repeater's items):
+
+- **hubdbrow.** The page editor saves only `{"id": ...}`, but on the page the
+  value also has the table, so `hubdb_table_row(row.table_id, row.id)` finds the
+  row. **Not checked:** whether HubSpot gives `table_id` as a number or as
+  text (HubLocal keeps `table_name_or_id` as written), and whether it adds other
+  keys, such as the row's name or columns.
+- **Links to pages.** A `link` or `url` value whose `type` is `CONTENT` is
+  saved with a `content_id` and no `href`. On the page, `href` and
+  `href_with_scheme` are the linked page's full URL (its `url`, as
+  `content_by_id(id).absolute_url` gives it). HubLocal reads the page from the
+  content store (see [Content lookups](content.md)); if it isn't loaded, the
+  `href` stays empty and HubLocal warns once per page. **Not checked:** an
+  `href` that's already there is kept, and other types (`BLOG`, `FILE`,
+  ...) are left as they are.
+
+A dict merged into a group (from its `default` or a tag argument) gets these
+extra keys for its children too.
 
 ## Tag arguments
 

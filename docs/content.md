@@ -43,6 +43,10 @@ These shapes were checked against a portal's pages in a template preview.
 The committed cases (`hs_content_*` in `oracle/hubspot-cases.json`) cover only
 the missing-page results, since real page ids are portal-specific.
 
+Module link and url fields that point to a page (`type` `CONTENT`, with a
+`content_id`) get their `href` from the same store: see
+[Modules](modules.md#inside-modulehtml).
+
 Blog posts aren't in this store yet; see #34 (the draft is #66).
 
 ## Rendering a pulled page
