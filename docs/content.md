@@ -89,6 +89,9 @@ renders, its saved values are used:
 - Values go through the same conversion as tag arguments, by field type:
   booleans, numbers, colors, links, images and rich text.
 - A value saved as null makes the field none.
+- Only the page template's own tags read them, including those in its
+  `include`s; a tag inside a module's `module.html`, or in a global partial
+  (which holds the portal's global content), doesn't.
 - `@hubspot/` default modules (`html` for `@hubspot/rich_text`) and
   `export_to_template_context` (`widget_data`) use the saved values too.
 - Editor bookkeeping saved beside the values (`module_id`, `css`,
@@ -120,7 +123,8 @@ An area the page has no content for renders the template's layout.
   padding and margin (from any breakpoint), background color and image,
   max width, full width and vertical alignment. A background gradient gives
   `-background-layers`, and a module's flexbox positioning gives
-  `-flexbox-positioning`. Hidden elements aren't hidden.
+  `-flexbox-positioning`. Hidden elements aren't hidden, and a custom class
+  or id saved on a section or column isn't added.
 
 ### Page variables
 
