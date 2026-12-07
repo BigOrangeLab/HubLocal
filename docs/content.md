@@ -142,6 +142,8 @@ An area the page has no content for renders the template's layout.
   `-background-layers`, and a module's flexbox positioning gives
   `-flexbox-positioning`. A `hidden` setting in any breakpoint gives
   `-hidden`: a published page gave it to sections saved with `"hidden": false`.
+  Columns and rows get it the same way, and it's kept when full width and max
+  width clash; neither was seen. A module saved as hidden gets no class.
   HubSpot's CSS for it (`display: block !important` for those) isn't
   generated, as for the other style classes, so a section saved as hidden
   still shows locally. A custom class or id saved on a section or column
