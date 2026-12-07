@@ -158,6 +158,17 @@ describe('tags with no name inside a module', () => {
     // Only the page's own nameless text tag warns.
     assert.equal(r.warnings.filter((w) => /needs a name/.test(w.message)).length, 1);
   });
+  test('a menu warning keeps the tag\'s line and names the HubL it came from', () => {
+    const e = createHublEnvironment({ loader: new MemoryLoader({
+      'theme/modules/f.module/fields.json': JSON.stringify([{ name: 'm', label: 'M', type: 'menu' }]),
+      'theme/modules/f.module/module.html': 'a\nb\n{% menu id="{{ module.m }}" %}',
+      'theme/page.html': '{% module "f" path="./modules/f" %}',
+    }), site: { menus: { default: flat } } });
+    const w = e.getTemplate('theme/page.html').renderWithDetails({}).warnings.filter((x) => /found no menu/.test(x.message));
+    assert.equal(w.length, 1);
+    assert.equal(w[0].line, 3);
+    assert.match(w[0].message, /with id "" \(from \{\{ module\.m \}\}\)/);
+  });
   test('outside a module they keep their own defaults', () => {
     assert.deepEqual(ids.slice(5), ['menu_77:menu', ':form', ':text']);
   });
