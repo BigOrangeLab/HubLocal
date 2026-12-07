@@ -231,7 +231,12 @@ export function registerMenus(env: Environment, menus: Record<string, MenuConfig
       const { ctx } = call;
       // HubL inside a quoted argument is rendered, as for widget tags: a
       // published page found its menus from id="{{ module.menu_field }}".
-      const hubl = (v: unknown) => (typeof v === 'string' && /\{[{%]/.test(v) ? ctx.renderString(v, ctx.template) : v);
+      // Rendering moves ctx.line, so put it back for the tag's own warnings.
+      const hubl = (v: unknown) => {
+        if (typeof v !== 'string' || !/\{[{%]/.test(v)) return v;
+        const line = ctx.line;
+        try { return ctx.renderString(v, ctx.template); } finally { ctx.line = line; }
+      };
       const kwargs: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(call.kwargs)) kwargs[k] = hubl(v);
       const hasName = kwargs.site_map_name !== undefined && kwargs.site_map_name !== null;
@@ -243,7 +248,8 @@ export function registerMenus(env: Environment, menus: Record<string, MenuConfig
       // (namelessTagId); elsewhere it's menu_<id> (case menus).
       const inModule = given ? null : namelessTagId(ctx);
       if (!found) {
-        ctx.warn(`{% menu %} found no menu ${byIdArg ? `with id "${toStr(kwargs.id)}"` : `"${mapName}"`}, so it shows HubSpot's placeholder menu. Add the menu to "menus" in the site config (--site)`);
+        const from = (k: string) => (call.kwargs[k] !== kwargs[k] ? ` (from ${toStr(call.kwargs[k])})` : '');
+        ctx.warn(`{% menu %} found no menu ${byIdArg ? `with id "${toStr(kwargs.id)}"${from('id')}` : `"${mapName}"${from('site_map_name')}`}, so it shows HubSpot's placeholder menu. Add the menu to "menus" in the site config (--site)`);
         return wrapperStart(ctx, escapeHtml(given || inModule || 'menu')) + PLACEHOLDER + `</${wrapperTag(ctx)}>`;
       }
       const id = escapeHtml(given || inModule || `menu_${found.id}`);
