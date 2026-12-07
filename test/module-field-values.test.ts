@@ -30,17 +30,19 @@ describe('hubdbrow values', () => {
 
   test('defaults get the field\'s table as table_id, in a repeater group too', () => {
     const v = rows();
-    assert.deepEqual(v.team, [{ member: { id: 1234567, table_id: '7654321' } }, { member: { id: 2345678, table_id: 'other' } }]);
-    assert.deepEqual(v.one, { id: null, table_id: 'people' });
+    // No HubDB here, so the rows' columns are empty (as a portal printed them for a row that isn't there).
+    assert.deepEqual(v.team, [{ member: { id: 1234567, table_id: '7654321', columns: {} } }, { member: { id: 2345678, table_id: 'other', columns: {} } }]);
+    // No row picked: none, as a portal printed it (module_hubdbrow_table_id).
+    assert.equal(v.one, null);
     assert.deepEqual(v.notable, { id: 5 }); // no table_name_or_id: nothing to add
   });
   test('tag arguments get it too: a dict, repeater items, a child of a group without a default', () => {
     const v = rows('one=\'{"id": 42}\' team=\'[{"member": {"id": 43}}]\' nodefault=\'{"row": {"id": 44}}\'');
-    assert.deepEqual(v.one, { id: 42, table_id: 'people' });
-    assert.deepEqual(v.team, [{ member: { id: 43, table_id: '7654321' } }]);
-    assert.deepEqual(v.nodefault, { row: { id: 44, table_id: 'people' } });
+    assert.deepEqual(v.one, { id: 42, table_id: 'people', columns: {} });
+    assert.deepEqual(v.team, [{ member: { id: 43, table_id: '7654321', columns: {} } }]);
+    assert.deepEqual(v.nodefault, { row: { id: 44, table_id: 'people', columns: {} } });
     // An empty table_id counts as none.
-    assert.deepEqual(rows('one=\'{"id": 45, "table_id": ""}\'').one, { id: 45, table_id: 'people' });
+    assert.deepEqual(rows('one=\'{"id": 45, "table_id": ""}\'').one, { id: 45, table_id: 'people', columns: {} });
   });
   test('module.html can read table_id beside id', () => {
     assert.equal(env.fromString('{% module "m" path="../modules/lookup" no_wrapper="true" %}', PAGE).render(), '[7654321:1234567][other:2345678]');
@@ -171,7 +173,7 @@ describe('hubdbrow columns', () => {
   test('tag arguments and repeater items get columns too; an item without an id gets none', () => {
     assert.match(render(env, 'items=\'[{"res": {"id": 1234567}}, {"res": {"id": null}}]\'').output, /^\[First guide\|[^\]]*\]\|First guide\|false$/);
   });
-  test('a row or table that isn\'t loaded leaves columns out, with one warning per module and row', () => {
+  test('a row or table that isn\'t loaded gives empty columns, with one warning per module and row', () => {
     const r = render(env, 'items=\'[{"res": {"id": 999}}, {"res": {"id": 999}}]\' byname=\'{"id": 5, "table_id": "nosuch"}\'');
     assert.equal(r.output, '[||||][||||]||false');
     assert.deepEqual(r.warnings.map((w) => w.message.replace(/, so.*/, '')), [
@@ -179,6 +181,6 @@ describe('hubdbrow columns', () => {
       'module "m": a hubdbrow value gets the row\'s values as columns, and HubDB table "nosuch" does not exist',
     ]);
     const none = render(createHublEnvironment({ loader: new MemoryLoader(files) }));
-    assert.match(none.warnings[0].message, /no HubDB data source is configured, so it has no columns/);
+    assert.match(none.warnings[0].message, /no HubDB data source is configured, so its columns are empty/);
   });
 });
