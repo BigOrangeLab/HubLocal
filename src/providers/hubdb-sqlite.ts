@@ -409,7 +409,8 @@ function encodeValue(col: HubDbColumn, v: unknown, changed: Set<HubDbColumn>, wh
     }
     case 'IMAGE': {
       const img = typeof v === 'string' ? { url: v } : (v as Record<string, unknown>);
-      return JSON.stringify({ url: img.url ?? '', width: img.width ?? null, height: img.height ?? null, altText: img.altText ?? img.alt ?? '', type: 'image' });
+      // fileId is the image's id in the file manager; the HubDB API returns it, and HubSpot prints it.
+      return JSON.stringify({ url: img.url ?? '', width: img.width ?? null, height: img.height ?? null, altText: img.altText ?? img.alt ?? '', fileId: img.fileId ?? null, type: 'image' });
     }
     case 'LOCATION': {
       let lat: number, lng: number;
