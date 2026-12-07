@@ -1010,6 +1010,8 @@ export class Environment {
   readonly tags = new Map<string, ExtensionTag>();
   /** Run on a page's finished output, in order (for content that depends on the whole page). */
   readonly finishers: Array<(output: string, ctx: RenderContext) => string> = [];
+  /** Run on each template as it's parsed, in order (see addTemplateTransform). */
+  readonly templateTransforms: Array<(ast: TemplateAST) => TemplateAST> = [];
   globals: Record<string, unknown> = {};
   loader?: Loader;
   private cache = new Map<string, TemplateAST>();
@@ -1029,6 +1031,14 @@ export class Environment {
   addLazyGlobal(name: string, compute: (ctx: RenderContext) => unknown): this { this.globals[name] = new LazyGlobal(compute); return this; }
   addFinisher(fn: (output: string, ctx: RenderContext) => string): this { this.finishers.push(fn); return this; }
   addTag(name: string, tag: ExtensionTag): this { this.tags.set(name, tag); this.cache.clear(); return this; }
+  /** Change each template's AST after parsing, for a page, an include, an extended or imported template alike. */
+  addTemplateTransform(fn: (ast: TemplateAST) => TemplateAST): this { this.templateTransforms.push(fn); this.cache.clear(); return this; }
+
+  private transform<T extends TemplateAST>(ast: T): T {
+    let out: TemplateAST = ast;
+    for (const fn of this.templateTransforms) out = fn(out);
+    return out as T;
+  }
 
   private parseOpts() {
     const extensionTags = new Map<string, ExtensionTagSpec>();
@@ -1037,7 +1047,7 @@ export class Environment {
   }
 
   parseString(src: string, name = '<string>'): TemplateAST {
-    return parse(src, name, this.parseOpts());
+    return this.transform(parse(src, name, this.parseOpts()));
   }
 
   fromString(src: string, name = '<string>'): Template {
@@ -1054,7 +1064,7 @@ export class Environment {
     if (!resolved) throw new TemplateNotFoundError(`Template not found: "${name}"`, undefined, from);
     const cached = this.cache.get(resolved.name);
     if (cached && (!resolved.mtime || (cached as TemplateAST & { mtime?: number }).mtime === resolved.mtime)) return cached;
-    const ast = parse(resolved.load(), resolved.name, this.parseOpts()) as TemplateAST & { mtime?: number };
+    const ast = this.transform(parse(resolved.load(), resolved.name, this.parseOpts()) as TemplateAST & { mtime?: number });
     ast.mtime = resolved.mtime;
     this.cache.set(resolved.name, ast);
     return ast;

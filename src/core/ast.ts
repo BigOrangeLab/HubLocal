@@ -62,4 +62,9 @@ export interface TemplateAST {
    * Template.render() returns "" and reports these as warnings.
    */
   fatal?: Array<{ message: string; line: number }>;
+  /**
+   * The text of a leading annotation comment that a template transform
+   * (Environment.addTemplateTransform) removed from `body`, if any.
+   */
+  annotation?: string;
 }

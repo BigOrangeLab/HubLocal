@@ -201,6 +201,15 @@ Evaluates an expression and throws the result away, for its side effects:
 - An imported template's top-level code can read the importing template's
   variables, but what it sets stays its own: its top-level macros and `set`
   variables become attributes of the import, and don't change the importer's.
+- A template's annotation, the comment at the very top that holds
+  `templateType:` (`<!--\n  templateType: page\n  label: Card\n-->`), is left
+  out of the page together with the whitespace right after it, as on HubSpot.
+  That goes for the page template, a template it `extends`, an `include` and a
+  `global_partial` alike. A comment at the top without `templateType:`
+  (`<!-- note -->`) renders as written, and so does an annotation with HubL in
+  it (`{{ ... }}`). A page served by HubSpot showed this for an extended layout
+  and an included partial; the page template's own annotation never appears
+  on a HubSpot page either.
 
 ### `global_partial`
 

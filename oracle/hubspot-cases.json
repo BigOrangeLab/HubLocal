@@ -2464,5 +2464,10 @@
   "name": "hs_macro_in_module",
   "template": "{% module \"mm1\" path=\"./_fx/hl_macro\" heading=\"Hi\" %}|{% module \"mm2\" path=\"./_fx/hl_macro\" %}",
   "context": {}
+ },
+ {
+  "name": "hs_include_annotation",
+  "template": "[{% include \"./_fx/annot.html\" %}][{% include \"./_fx/gp-note.html\" %}]",
+  "context": {}
  }
 ]

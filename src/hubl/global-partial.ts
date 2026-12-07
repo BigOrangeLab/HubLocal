@@ -16,24 +16,11 @@ import { joinTemplatePath } from '../core/loader.ts';
 import { escapeHtml, toStr, SafeString } from '../core/runtime.ts';
 
 /**
- * A leading `<!-- ... -->` annotation comment, and the whitespace after it.
- * Only plain text is matched: an annotation with HubL in it (`{{ ... }}`)
- * splits into several nodes, so it isn't recognised. Real annotations hold
- * plain text.
+ * The partial's body (its annotation comment already removed, see
+ * annotations.ts), or null when it isn't annotated `templateType: global_partial`.
  */
-const ANNOTATION = /^\s*<!--([\s\S]*?)-->\s*/;
-
-/**
- * The partial's body without its `templateType: global_partial` annotation
- * comment, or null when the partial doesn't start with one.
- */
-function stripAnnotation(ast: TemplateAST): Node[] | null {
-  const first = ast.body[0];
-  if (!first || first.type !== 'Text') return null;
-  const m = ANNOTATION.exec(first.value);
-  if (!m || !/templateType\s*:\s*global_partial\b/.test(m[1])) return null;
-  const rest = first.value.slice(m[0].length);
-  return rest ? [{ type: 'Text', value: rest }, ...ast.body.slice(1)] : ast.body.slice(1);
+function partialBody(ast: TemplateAST): Node[] | null {
+  return /templateType\s*:\s*global_partial\b/.test(ast.annotation ?? '') ? ast.body : null;
 }
 
 /**
@@ -85,7 +72,7 @@ export function registerGlobalPartial(env: Environment): void {
         ctx.warn(`global_partial: template not found: "${path}" (resolved to "${resolved}"). Paths starting with "./" or "../" are relative to this template; other paths start at the root.`, call.line);
         return '';
       }
-      const body = stripAnnotation(ast);
+      const body = partialBody(ast);
       if (!body) {
         // HubSpot renders nothing, not even the wrapper, for a template without the annotation.
         ctx.warn(`global_partial: "${ast.name}" has no "templateType: global_partial" annotation, so HubSpot renders nothing for it. Start the file with <!-- templateType: global_partial -->.`, call.line);
