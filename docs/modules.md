@@ -231,5 +231,9 @@ its id. In a module named `footer`:
 
 Every nameless tag in the module gets the same id. A published page showed
 this for two `{% menu %}` tags and a `{% form %}`; the other widget tags are
-assumed to follow it. Outside a module, a nameless widget tag's id is
-`hs_cos_wrapper_`, and a nameless menu's is `menu_<id>`.
+assumed to follow it. A tag **with** a name gets the module's name first too:
+`{% text "t2" %}` in a module named `nt` is `hs_cos_wrapper_nt_t2`, as a portal
+showed for `text`, `rich_text`, `inline_rich_text` and `menu`
+(`named_tags_in_module`, `menu_nameless_in_module`). Outside a module, a
+named tag's id is its name, a nameless widget tag's is `hs_cos_wrapper_`, and
+a nameless menu's is `menu_<id>`.

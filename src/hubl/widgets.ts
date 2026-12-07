@@ -17,7 +17,7 @@
 
 import { Renderer, type Environment, type RenderContext, type TagCall } from '../core/environment.ts';
 import { escapeHtml, isTruthy, toStr, splitKwargs } from '../core/runtime.ts';
-import { argValue, literalOrText, splitModuleArgs, collectAttributes, setAttribute, namelessTagId, type ArgValue } from './modules.ts';
+import { argValue, literalOrText, splitModuleArgs, collectAttributes, setAttribute, namelessTagId, tagId, type ArgValue } from './modules.ts';
 import { decodeEntities } from './sanitize.ts';
 import { storedArg, storedWidget } from './page.ts';
 import { isEmail, wrapperStyle, EMAIL_STYLE } from './email.ts';
@@ -376,7 +376,7 @@ export function registerWidgets(env: Environment): void {
         const inModule = namelessTagId(call.ctx);
         if (!name && inModule === null) call.ctx.warn(`${type}: the tag needs a name first, as in {% ${type} "my_${type}" ... %}`, call.line);
         if (flag('export_to_template_context')) { exportValues(call.ctx, type, name, map, get); return ''; }
-        const id = name || (inModule ?? '');
+        const id = tagId(call.ctx, name) ?? '';
         const html = body(get, id);
         return flag('no_wrapper') ? html : wrapper(id, type, html, call.ctx);
       },
@@ -408,7 +408,7 @@ export function registerWidgets(env: Environment): void {
       const flag = (k: string) => { const v = all(k); return v !== undefined && isTruthy(literalOrText(v)); };
       const inModule = namelessTagId(call.ctx);
       if (!name && inModule === null) call.ctx.warn(`widget_block ${type}: the tag needs a name, as in {% widget_block ${type} "my_${type}" %}`, call.line);
-      const id = name || (inModule ?? '');
+      const id = tagId(call.ctx, name) ?? '';
       // export_to_template_context and no_wrapper work as on the tag (widget_block_export, _no_wrapper).
       if (flag('export_to_template_context')) { exportValues(call.ctx, type, name, keys, all); return ''; }
       if (server) {
@@ -441,7 +441,7 @@ export function registerWidgets(env: Environment): void {
       const field = text(get, 'field');
       if (!field) call.ctx.warn('inline_rich_text needs the field it edits, as in {% inline_rich_text field="text" value="{{ module.text }}" %}', call.line);
       if (get('value') === undefined) call.ctx.warn(`inline_rich_text${field ? ` "${field}"` : ''} has no value, so it prints an empty wrapper; give it value="{{ module.${field || 'text'} }}"`, call.line);
-      const id = idName(name || (namelessTagId(call.ctx) ?? ''));
+      const id = idName(tagId(call.ctx, name) ?? '');
       return `<div id="hs_cos_wrapper_${id}" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_inline_rich_text" style="${wrapperStyle(call.ctx)}" data-hs-cos-general-type="widget" data-hs-cos-type="inline_rich_text" data-hs-cos-field="${attr(field)}">${text(get, 'value')}</div>`;
     },
   });
@@ -462,7 +462,7 @@ export function registerWidgets(env: Environment): void {
         const { name } = args(call);
         call.ctx.warn(`${type}${name ? ` "${name}"` : ''}: HubSpot renders this tag from portal data, so HubLocal shows a placeholder`, call.line);
         // Without a name, inside a module the wrapper takes the module's name (namelessTagId).
-        const id = name || (namelessTagId(call.ctx) ?? '');
+        const id = tagId(call.ctx, name) ?? '';
         return wrapper(id, type, `<div class="hublocal-placeholder" data-tag="${type}">${escapeHtml(`${type}${name ? ` "${name}"` : ''}`)}</div>`, call.ctx);
       },
     });

@@ -24,7 +24,7 @@ import type { Environment, RenderContext } from '../core/environment.ts';
 import { escapeHtml, hashSetOrder, isTruthy, JAVA_TYPE, splitKwargs, TO_STRING, toStr } from '../core/runtime.ts';
 import { HUBL_OBJECT } from './functions.ts';
 import { isEmail, wrapperStyle } from './email.ts';
-import { namelessTagId } from './modules.ts';
+import { tagId } from './modules.ts';
 
 type Values = Record<string, unknown>;
 
@@ -246,13 +246,14 @@ export function registerMenus(env: Environment, menus: Record<string, MenuConfig
       const given = call.args.length ? toStr(hubl(call.args[0])) : '';
       // Without a name, a menu inside a module takes the module's name and "_"
       // (namelessTagId); elsewhere it's menu_<id> (case menus).
-      const inModule = given ? null : namelessTagId(ctx);
+      // Inside a module, its name and "_" come first (tagId).
+      const ownId = tagId(ctx, given);
       if (!found) {
         const from = (k: string) => (call.kwargs[k] !== kwargs[k] ? ` (from ${toStr(call.kwargs[k])})` : '');
         ctx.warn(`{% menu %} found no menu ${byIdArg ? `with id "${toStr(kwargs.id)}"${from('id')}` : `"${mapName}"${from('site_map_name')}`}, so it shows HubSpot's placeholder menu. Add the menu to "menus" in the site config (--site)`);
-        return wrapperStart(ctx, escapeHtml(given || inModule || 'menu')) + PLACEHOLDER + `</${wrapperTag(ctx)}>`;
+        return wrapperStart(ctx, escapeHtml(ownId || 'menu')) + PLACEHOLDER + `</${wrapperTag(ctx)}>`;
       }
-      const id = escapeHtml(given || inModule || `menu_${found.id}`);
+      const id = escapeHtml(ownId || `menu_${found.id}`);
       // false, "false", 0, "" and none turn flyouts off (only false and "false" were checked on a portal).
       const flyouts = kwargs.flyouts === undefined || isTruthy(kwargs.flyouts) && toStr(kwargs.flyouts).toLowerCase() !== 'false';
       const flow = kwargs.flow === undefined || kwargs.flow === null ? 'horizontal' : toStr(kwargs.flow);
