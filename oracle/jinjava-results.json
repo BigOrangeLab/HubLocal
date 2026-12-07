@@ -2379,5 +2379,82 @@
   "name": "macro_scope_set_after",
   "output": "L",
   "errors": []
+ },
+ {
+  "name": "nested_set_string",
+  "output": "[w=\"3\"]",
+  "errors": []
+ },
+ {
+  "name": "nested_literal",
+  "output": "[a3b]",
+  "errors": []
+ },
+ {
+  "name": "nested_tag",
+  "output": "[ayb]",
+  "errors": []
+ },
+ {
+  "name": "nested_undefined",
+  "output": "[]",
+  "errors": []
+ },
+ {
+  "name": "nested_after_filter",
+  "output": "[][3]",
+  "errors": []
+ },
+ {
+  "name": "nested_dict",
+  "output": "[3][{k=3}]",
+  "errors": []
+ },
+ {
+  "name": "nested_twice",
+  "output": "[4]",
+  "errors": []
+ },
+ {
+  "name": "nested_braces_only",
+  "output": "[{{][}}][{%]",
+  "errors": [
+   "WARNING: Unclosed token"
+  ]
+ },
+ {
+  "name": "nested_own_image",
+  "output": "[{{ s }}][{{t}}][{{t}}]",
+  "errors": []
+ },
+ {
+  "name": "nested_from_context",
+  "output": "[2<b>][2<b>]",
+  "errors": []
+ },
+ {
+  "name": "nested_set_leaks",
+  "output": "[][5]",
+  "errors": []
+ },
+ {
+  "name": "nested_autoescape",
+  "output": "[&amp;lt;b&amp;gt;]",
+  "errors": []
+ },
+ {
+  "name": "nested_print_tag",
+  "output": "[{{ x }}]",
+  "errors": []
+ },
+ {
+  "name": "nested_loop_var",
+  "output": "[1][2]",
+  "errors": []
+ },
+ {
+  "name": "nested_self_growing",
+  "output": "[8]",
+  "errors": []
  }
 ]

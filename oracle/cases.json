@@ -2429,5 +2429,82 @@
   "name": "macro_scope_set_after",
   "template": "{% macro m() %}{{ late }}{% endmacro %}{% set late = 'L' %}{{ m() }}",
   "context": {}
+ },
+ {
+  "name": "nested_set_string",
+  "template": "{% set x = 3 %}{% set s = 'w=\"{{ x }}\"' %}[{{ s }}]",
+  "context": {}
+ },
+ {
+  "name": "nested_literal",
+  "template": "{% set x = 3 %}[{{ 'a{{ x }}b' }}]",
+  "context": {}
+ },
+ {
+  "name": "nested_tag",
+  "template": "{% set x = 3 %}{% set s = 'a{% if x %}y{% endif %}b' %}[{{ s }}]",
+  "context": {}
+ },
+ {
+  "name": "nested_undefined",
+  "template": "{% set s = '{{ nope.width }}' %}[{{ s }}]",
+  "context": {}
+ },
+ {
+  "name": "nested_after_filter",
+  "template": "{% set x = 3 %}{% set s = '{{ x }}' %}[{{ s|upper }}][{{ s ~ '' }}]",
+  "context": {}
+ },
+ {
+  "name": "nested_dict",
+  "template": "{% set x = 3 %}{% set d = {'k': '{{ x }}'} %}[{{ d.k }}][{{ d }}]",
+  "context": {}
+ },
+ {
+  "name": "nested_twice",
+  "template": "{% set x = '{{ 4 }}' %}{% set s = '{{ x }}' %}[{{ s }}]",
+  "context": {}
+ },
+ {
+  "name": "nested_braces_only",
+  "template": "[{{ '{{' }}][{{ '}}' }}][{{ '{%' }}]",
+  "context": {}
+ },
+ {
+  "name": "nested_own_image",
+  "template": "{% set s = '{{ s }}' %}[{{ s }}]{% set t = '{{t}}' %}[{{ t }}][{{t}}]",
+  "context": {}
+ },
+ {
+  "name": "nested_from_context",
+  "template": "[{{ v }}][{{ v|safe }}]",
+  "context": {
+   "v": "{{ 1 + 1 }}<b>"
+  }
+ },
+ {
+  "name": "nested_set_leaks",
+  "template": "{% set s = '{% set y = 5 %}' %}[{{ s }}][{{ y }}]",
+  "context": {}
+ },
+ {
+  "name": "nested_autoescape",
+  "template": "{% autoescape %}{% set s = '{{ \"<b>\" }}' %}[{{ s }}]{% endautoescape %}",
+  "context": {}
+ },
+ {
+  "name": "nested_print_tag",
+  "template": "{% set x = 3 %}{% set s = '{{ x }}' %}[{% print s %}]",
+  "context": {}
+ },
+ {
+  "name": "nested_loop_var",
+  "template": "{% set s = '{{ i }}' %}{% for i in [1, 2] %}[{{ s }}]{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "nested_self_growing",
+  "template": "{% set s = 'a{{ s }}' %}[{{ s|length }}]",
+  "context": {}
  }
 ]

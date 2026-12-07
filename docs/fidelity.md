@@ -105,6 +105,31 @@ floats in a `JDouble`. Numbers from JSON variables lose the distinction.
 | `{{ true }}` | `True` | `true` |
 | `{{ d.items() }}` | `dict_items([...])` | `[a=1]` |
 
+### Printed text is rendered again
+
+When the text a `{{ ... }}` prints contains `{{` or `{%`, Jinjava renders that
+text again as HubL, in the current scope, and prints the result (its "nested
+interpretation"). HubSpot does it too: a theme that builds attributes in a
+string prints them with their values filled in.
+
+| Template | Jinja2 | HubL |
+|---|---|---|
+| `{% set a = 'width="{{ img.width }}"' %}<img {{ a }}>` (width 640) | `<img width="{{ img.width }}">` | `<img width="640">` |
+| `{% set s = 'a{% if x %}y{% endif %}b' %}{{ s }}` (x true) | `a{% if x %}y{% endif %}b` | `ayb` |
+| `{{ s\|upper }}` with s = `'{{ x }}'` | `{{ X }}` | nothing: `{{ X }}` is rendered, and `X` is undefined |
+| `{% print s %}` with s = `'{{ x }}'` | `{{ x }}` | `{{ x }}`: only `{{ }}` does it |
+
+- It happens after the filters, and again for whatever the second render prints.
+- Text that is exactly the expression being printed (`{% set s = '{{ s }}' %}{{ s }}`) is printed as it is.
+- Autoescaping applies afterwards, to the rendered text.
+- A `{% set %}` in the printed text stays set.
+- Text that can't be parsed, such as `{{ '{{ 1' }}`, is printed as it is, with a warning.
+- Values from HubDB, the CRM or `--context` count too: a rich-text cell holding `{{ x }}` is rendered.
+- Send-time tokens from `personalization_token('deal.amount')` print as `{{deal.amount}}`, as on HubSpot.
+
+To print `{{` literally, use `{% raw %}{{{% endraw %}` in the template, or
+keep it out of text that `{{ }}` prints.
+
 ### Strings
 
 Strings are Java strings: indexes and lengths count UTF-16 code units, so an

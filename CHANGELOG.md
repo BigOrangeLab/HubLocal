@@ -48,6 +48,10 @@ All notable changes to this project are documented here. The format follows
   and an imported file's top-level code can read the importer's variables.
   A parameter left out with no default no longer hides a variable of the
   same name.
+- **Printed text is rendered again:** when `{{ ... }}` prints text that holds
+  `{{` or `{%`, that text is rendered as HubL, as Jinjava and HubSpot do
+  (`{% set a = 'width="{{ w }}"' %}<img {{ a }}>` prints the width). See
+  [Printed text is rendered again](docs/fidelity.md#printed-text-is-rendered-again).
 - **Includes:**
   - A bare include path (`partials/x.html`) resolves from the root only.
   - A missing include leaves `<!-- Missing Template at Path: '...' -->`.

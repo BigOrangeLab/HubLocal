@@ -64,7 +64,13 @@ export function registerPageHelpers(env: Environment): void {
       this.warn(`personalization_token("${t}"): the object type is case-sensitive; write "${lower}.${prop}". HubSpot gives only the default here`);
       return given(fallback) ? toStr(fallback) : '';
     }
-    if (type === 'deal' || type === 'ticket') return `{{${t}}}`;
+    if (type === 'deal' || type === 'ticket') {
+      // HubSpot leaves these for send time: the token is printed as it is,
+      // not rendered again as HubL (helper_personalization_token_*).
+      const token = `{{${t}}}`;
+      this.deferredText.add(token);
+      return token;
+    }
     if (type === 'contact') {
       const v = contactValue(this, prop);
       if (v !== undefined) return v;
