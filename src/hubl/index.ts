@@ -26,6 +26,7 @@ import { registerGeo } from './geo.ts';
 import { registerWidgets } from './widgets.ts';
 import { registerTranslations } from './translations.ts';
 import { registerEmail } from './email.ts';
+import { registerPage, pageSiteConfig, type PageRecord } from './page.ts';
 
 export interface HublEnvironmentOptions extends EnvironmentOptions {
   /** Theme / design-manager root. Used to build a FileSystemLoader when no loader is given. */
@@ -37,9 +38,16 @@ export interface HublEnvironmentOptions extends EnvironmentOptions {
   themeSettings?: Record<string, unknown>;
   /** Site and page values (portal id, domain, content, request, ...); see docs/site.md. */
   site?: SiteConfig;
+  /**
+   * A page pulled from HubSpot (a CMS v3 pages API record): render with the
+   * values saved in its editor, and its name, title, URL, ... as the page
+   * variables. See docs/content.md.
+   */
+  page?: PageRecord;
 }
 
-export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Environment {
+export function createHublEnvironment(options: HublEnvironmentOptions = {}): Environment {
+  const opts = options.page ? { ...options, site: pageSiteConfig(options.page, options.site) } : options;
   const loader = opts.loader ?? (opts.root ? new FileSystemLoader(opts.root) : undefined);
   const env = new Environment({ ...opts, loader });
   env.addGlobal('locale', javaLocale(opts.locale ?? 'en-US'));
@@ -72,6 +80,7 @@ export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Enviro
   registerMenus(env, opts.site?.menus, { domain: opts.site?.domain });
   registerAssets(env);
   registerDnd(env);
+  registerPage(env, opts.page);
   return env;
 }
 
@@ -87,4 +96,6 @@ function javaLocale(tag: string): string {
 
 export { registerHubDb, registerModules, registerAssets, registerDnd, registerTheme, registerSite, registerMenus };
 export type { SiteConfig };
+export { findPage, pageTemplate, pageHubDbTable, pageSiteConfig } from './page.ts';
+export type { PageRecord, FoundPage } from './page.ts';
 export type { MenuConfig, MenuItemConfig } from './menus.ts';

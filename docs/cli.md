@@ -13,6 +13,7 @@ Renders a template to standard output. Warnings go to standard error.
 
 ```
 hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict] [--hubdb-table TABLE [--hubdb-path PATH]]
+hublocal render --page ID|PATH [<template>] [same options]
 ```
 
 | Option | Default | Description |
@@ -29,6 +30,7 @@ hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale T
 | `--strict` | off | Stop with an error at the first warning, instead of finishing the render. Useful in CI. |
 | `--hubdb-table TABLE` | none | Render as a HubDB [dynamic page](hubdb.md#dynamic-pages) of this table (name or id). Without `--hubdb-path`, the listing page. |
 | `--hubdb-path PATH` | none | The row's `hs_path` (`boston`), or `parent/child` for a child table's row. A path with no row is an error, where HubSpot would show its 404 page. |
+| `--page ID\|PATH` | none | Render a page pulled with `content pull` (by id, or URL path such as `/about`), with the values saved in its editor and its name, title and URL as the page variables. The template is the page's `templatePath` under `--root` unless you name one. A path below a HubDB dynamic page (`/events/boston`) renders that row. See [Rendering a pulled page](content.md#rendering-a-pulled-page). |
 
 Examples:
 
@@ -36,6 +38,7 @@ Examples:
 hublocal render templates/home.html --root .
 hublocal render templates/team.html --root . --db fixtures/hubdb.sqlite --context fixtures/team-page.json
 hublocal render templates/home.html --root . --strict > /dev/null   # lint: exit 1 on any warning
+hublocal render --page /about --root . --db hublocal.sqlite          # a page pulled with "content pull"
 ```
 
 Each warning looks like this:
@@ -67,15 +70,17 @@ It takes the same options as `render` (`--db`, `--context`, `--locale`,
 | `--port N` | Port to listen on (default 3000; 0 picks a free one). |
 | `--host HOST` | Address to listen on. The default, `127.0.0.1`, serves this computer only. `0.0.0.0` serves your network too. |
 | `--routes FILE` | JSON of URL paths to templates (see below). |
+| `--pages` | Render each page pulled with `content pull` at its own URL path, with the values saved in its editor. |
 | `--no-reload` | Don't reload the browser when files change. |
 | `--no-overlay` | Don't show render warnings in the page. |
 
 **Which template a URL renders:**
 
-1. A route from `--routes`: `{"/": "templates/home.html", "/team": {"template": "templates/team.html", "context": {"department": "Engineering"}}}`. A route's `context` is laid over `--context`.
-2. A template's own path, such as `/templates/about.html`.
-3. `/about` is `templates/about.html`, `about.html`, `about/index.html` or `templates/about/index.html`, whichever exists first. `/` is `templates/home.html`, `templates/index.html`, `home.html` or `index.html`.
-4. Otherwise, a file under `--root` (CSS, JavaScript, images, fonts) is served as it is, so the paths `get_asset_url` gives load.
+1. A route from `--routes`: `{"/": "templates/home.html", "/team": {"template": "templates/team.html", "context": {"department": "Engineering"}}}`. A route's `context` is laid over `--context`. A route with `page` renders a pulled page: `{"/about": {"page": "/about"}}` (by id or URL path; the template is the page's unless the route gives one).
+2. With `--pages`, a pulled page whose URL path is the request's, or a row of a pulled HubDB dynamic page below it.
+3. A template's own path, such as `/templates/about.html`.
+4. `/about` is `templates/about.html`, `about.html`, `about/index.html` or `templates/about/index.html`, whichever exists first. `/` is `templates/home.html`, `templates/index.html`, `home.html` or `index.html`.
+5. Otherwise, a file under `--root` (CSS, JavaScript, images, fonts) is served as it is, so the paths `get_asset_url` gives load.
 
 A route matches with or without a trailing slash. HubL source files (`.html`)
 are never served raw. `/__hublocal` lists the templates, with a link that
@@ -110,7 +115,8 @@ path and renders the same template for each row below it:
 `{"/events": {"template": "templates/event.html", "hubdbTable": "events"}}`
 serves `/events`, `/events/{hs_path}` and, for child tables,
 `/events/{hs_path}/{child hs_path}`. A path with no row is a 404. See
-[HubDB](hubdb.md#dynamic-pages).
+[HubDB](hubdb.md#dynamic-pages). A route whose `page` is a pulled dynamic page
+works the same way, with the page's own table.
 
 Not yet: blog listing and post pages (#34; a draft is in #66).
 

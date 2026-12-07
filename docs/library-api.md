@@ -39,6 +39,7 @@ functions registered. Options:
 | `providers` | `{ hubdb?: HubDbProvider, crm?: CrmProvider, content?: ContentProvider }` | `{}` | Data sources for HubL functions. `new SqliteCrm('hublocal.sqlite')` gives CRM records (see [CRM objects](crm.md)); `new SqliteContent('hublocal.sqlite')` gives pages and files (see [Content lookups](content.md)). |
 | `timeZone` | `string` | `'UTC'` | The portal's time zone. CRM dates are shown in it, and `local_dt` and `year` use it. |
 | `site` | `SiteConfig` | `{}` | Site and page values for `content`, `request`, `page_meta`, `hub_id` and the rest; see [Site and page variables](site.md). |
+| `page` | `object` | none | A page pulled from HubSpot (a CMS v3 pages API record): render with the values its editor saved, and its fields as the page variables. See [Rendering a pulled page](#rendering-a-pulled-page). |
 | `themeSettings` | `object` | none | Theme settings laid over the defaults in the theme's `fields.json` for `theme`; see [Theme settings](templates.md#theme-settings-theme). |
 | `strict` | `boolean` | `false` | Throw a `TemplateError` on the first warning. |
 | `autoescape` | `boolean` | `false` | HTML-escape every `{{ }}` output. HubSpot doesn't do this by default. |
@@ -211,6 +212,26 @@ includes or imports. `createHublEnvironment` uses it to leave out each
 template's `templateType:` annotation comment. Like `addTag`, it clears the
 template cache.
 
+## Rendering a pulled page
+
+```ts
+import { createHublEnvironment, findPage, pageTemplate, pageHubDbTable, SqliteContent } from 'hublocal';
+
+const content = new SqliteContent('hublocal.sqlite', { readOnly: true });
+const found = findPage(content, '/about');   // by id, URL path, full URL or slug
+if (found) {
+  const env = createHublEnvironment({ root: './portal', page: found.page, providers: { content } });
+  const { output } = env.getTemplate(pageTemplate(found.page)!).renderWithDetails({});
+}
+```
+
+`findPage` returns `{ page, rowPath, others }`. For a path below a HubDB
+dynamic page, `rowPath` is the row's path: pass `site: { dynamicPage: { table:
+pageHubDbTable(found.page), path: found.rowPath } }` (without `dynamicPage`, a
+dynamic page renders as its listing page). `others` are pages with the same
+path that weren't picked. See
+[Rendering a pulled page](content.md#rendering-a-pulled-page).
+
 ## Dev server from code
 
 `hublocal serve` is `createDevServer` (see [CLI](cli.md#hublocal-serve) for
@@ -232,7 +253,8 @@ dev.server.listen(3000, '127.0.0.1');
 `routes` and `context` can be functions, read again on every request. Other
 options: `site` (a function returning the site config for each request),
 `watchFiles` (files outside `root` that reload pages when they change),
-`privateFiles` (files never to serve, such as the database), `allowedHosts`
+`privateFiles` (files never to serve, such as the database), `pages` (render
+pulled pages at their own paths, from `env.providers.content`), `allowedHosts`
 (host names to answer to besides `localhost` and IP addresses), and
 `reload`/`overlay` (both default to `true`).
 

@@ -294,6 +294,10 @@ flags replace it, and `serve` takes dynamic pages only from routes). A name in
 URL below a dynamic route that has no row is still checked against templates
 and theme files before the 404, so `/events/main.css` can be a file.
 
+A dynamic page pulled with `content pull` knows its table: `hublocal render
+--page /events/boston --root .` renders the row `boston` with the values saved
+in the page's editor (see [Rendering a pulled page](content.md#rendering-a-pulled-page)).
+
 In a template preview, where there's no dynamic page, all three variables
 are undefined, as on HubSpot (checked on a portal). The values on a real
 dynamic page come from HubSpot's documentation and haven't been checked

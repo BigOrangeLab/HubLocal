@@ -18,7 +18,8 @@ and `standard_footer_includes`: see [Page assets](templates.md#page-assets).
 Modules in drag-and-drop areas use `{% dnd_module %}`: see
 [Drag-and-drop areas](drag-and-drop.md).
 
-Not supported yet: per-page values entered in the page editor.
+A page pulled from HubSpot renders with the values its editor saved, which
+win over the tag's arguments: see [Rendering a pulled page](content.md#rendering-a-pulled-page).
 
 ### HubSpot's default modules
 

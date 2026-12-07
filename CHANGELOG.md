@@ -8,6 +8,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Render a page pulled with `hublocal content pull` with the values saved in
+  its page editor: `hublocal render --page /about` (or an id, or a dynamic
+  page's row such as `/events/boston`), `hublocal serve --pages`, a route's
+  `page`, and the `page` option of `createHublEnvironment()`. Saved module
+  values win over the tag's arguments, a saved drag-and-drop layout replaces
+  the template's (with the same markup), and the page's name, title and URL
+  fill in `content`, `page_meta` and `request`. See docs/content.md.
+
 - A comparison harness against a real HubSpot portal (`oracle/hubspot/`):
   - `run.ts` renders cases on a test portal through HubSpot's template preview.
   - `npm run oracle:hubspot` compares **HubL**ocal with the recorded output; CI runs it.

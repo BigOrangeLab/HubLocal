@@ -6,13 +6,16 @@
 // numbering and class names here follow a real portal (the dnd_* cases in
 // oracle/hubspot-cases.json).
 //
-// On a page, the editor's saved layout replaces what the template says; that
-// part isn't available locally, so the template's layout is always used.
+// On a page, the editor's saved layout replaces what the template says. When
+// HubLocal renders a page pulled from HubSpot (see page.ts), an area the page
+// has saved content for is printed from that layout instead, with the same
+// markup; otherwise the template's layout is used.
 
 import type { Environment, RenderContext, TagCall } from '../core/environment.ts';
 import type { Node } from '../core/ast.ts';
 import { hashSetOrder, isTruthy, toStr } from '../core/runtime.ts';
 import { argValue, collectAttributes, literalOrText, moduleParams, renderModule, splitModuleArgs } from './modules.ts';
+import { modulePathById, storedArea } from './page.ts';
 
 type Ext = Extract<Node, { type: 'Extension' }>;
 type Kind = 'dnd_section' | 'dnd_column' | 'dnd_row' | 'dnd_module';
@@ -33,10 +36,17 @@ const PLACES: Record<Kind, string> = {
 };
 const KINDS = Object.keys(PLACES) as Kind[];
 
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+
 interface Item {
   kind: Kind;
-  node: Ext;
+  /** The tag, for an element from the template. */
+  node?: Ext;
+  line?: number;
   args: Map<string, string>;
+  /** For an element saved in the page: its styles, and a module's name and field values. */
+  saved?: { name: string; styles: Obj; params: Obj };
   /** row-number for sections and rows; the number in the name for columns and modules. */
   number: number;
   /** The start of this element's class names, such as "main-row-0" or "main-column-3". */
@@ -92,7 +102,7 @@ function collect(st: State, nodes: Node[] | null, parent: string, parentItem: It
     if (split.name !== null) st.ctx.warn(`${kind} "${split.name}": HubSpot ignores the name${kind === 'dnd_module' ? ` and names the module by its place, as ${st.area}-module-N` : ''}`, n.line);
     const args = moduleParams(st.ctx, kind, split.params, n.line);
     const item: Item = {
-      kind, node: n, args, number: 0, prefix: '', children: [], aligned: false,
+      kind, node: n, line: n.line, args, number: 0, prefix: '', children: [], aligned: false,
       width: 12,
       offset: 0,
     };
@@ -123,7 +133,7 @@ function checkGrid(st: State, items: Item[], where: string): boolean {
   let end = 0;
   for (const c of cells) {
     if (c.width < 1 || c.offset < end || c.offset + c.width > 12) {
-      st.ctx.warn(`dnd_area "${st.area}": the ${c.kind}s in ${where} overlap or go past 12 columns (a ${c.kind} has width="${c.width}" offset="${c.offset}"), so HubSpot renders nothing for the whole area. Give each one an offset where the one before it ends`, c.node.line);
+      st.ctx.warn(`dnd_area "${st.area}": the ${c.kind}s in ${where} overlap or go past 12 columns (a ${c.kind} has width="${c.width}" offset="${c.offset}"), so HubSpot renders nothing for the whole area. Give each one an offset where the one before it ends`, c.line);
       return false;
     }
     end = c.offset + c.width;
@@ -131,27 +141,64 @@ function checkGrid(st: State, items: Item[], where: string): boolean {
   return items.every((i) => checkGrid(st, i.children, `a ${i.kind}`));
 }
 
-function styleClasses(st: State, item: Item): string[] {
+/** Which style classes an element gets. */
+interface Styles {
+  padding: boolean; margin: boolean; backgroundColor: boolean; backgroundImage: boolean; backgroundLayers: boolean;
+  maxWidth: boolean; fullWidth: boolean; verticalAlignment: boolean; flexbox: boolean;
+}
+
+/** From a template tag's style arguments. */
+function argStyles(st: State, item: Item): Styles {
   const has = (k: string) => item.args.has(k) && isTruthy(literalOrText(argValue(item.args.get(k)!, st.ctx)));
+  const backgroundColor = has('background_color');
+  const backgroundImage = has('background_image');
+  return {
+    padding: has('padding'), margin: has('margin'), backgroundColor, backgroundImage, backgroundLayers: backgroundColor || backgroundImage,
+    maxWidth: has('max_width'), fullWidth: has('full_width'), verticalAlignment: has('vertical_alignment'), flexbox: false,
+  };
+}
+
+/**
+ * From the styles a page saved (camelCase, as the pages API gives them).
+ * Padding in breakpointStyles giving "-padding" (and an empty breakpoint
+ * giving nothing) was seen on a published page. The rest follow the template
+ * arguments they correspond to, and are unverified.
+ */
+function savedStyles(styles: Obj): Styles {
+  const bps = isObj(styles.breakpointStyles) ? Object.values(styles.breakpointStyles).filter(isObj) : [];
+  const set = (k: string) => bps.some((b) => isObj(b[k]) && Object.keys(b[k]).length > 0);
+  const backgroundColor = isObj(styles.backgroundColor);
+  const backgroundImage = isObj(styles.backgroundImage) && !!styles.backgroundImage.imageUrl;
+  return {
+    padding: set('padding'), margin: set('margin'), backgroundColor, backgroundImage,
+    backgroundLayers: backgroundColor || backgroundImage || isObj(styles.backgroundGradient),
+    maxWidth: !!styles.maxWidthSectionCentering, fullWidth: styles.forceFullWidthSection === true,
+    verticalAlignment: !!styles.verticalAlignment, flexbox: !!styles.flexboxPositioning,
+  };
+}
+
+function styleClasses(st: State, item: Item, s: Styles): string[] {
   const out: string[] = [];
   const style = (cls: string) => out.push(`${item.prefix}-${cls}`);
   // A module's own style arguments add no classes; only its parent's vertical alignment does (dnd_module_own_styles, dnd_module_own_align).
+  // A saved module's flexbox positioning is assumed to add one.
   if (item.kind === 'dnd_module') {
     if (item.aligned) style('vertical-alignment');
+    if (s.flexbox) style('flexbox-positioning');
     return out;
   }
-  if (has('full_width') && has('max_width')) {
-    st.ctx.warn(`${item.kind}: full_width and max_width can't be used together; HubSpot drops all of its styles except vertical_alignment`, item.node.line);
+  if (s.fullWidth && s.maxWidth) {
+    if (!item.saved) st.ctx.warn(`${item.kind}: full_width and max_width can't be used together; HubSpot drops all of its styles except vertical_alignment`, item.line);
   } else {
-    if (has('padding')) style('padding');
-    if (has('margin')) style('margin');
-    if (has('background_color')) style('background-color');
-    if (has('background_image')) style('background-image');
-    if (has('background_color') || has('background_image')) style('background-layers');
-    if (has('max_width')) style('max-width-section-centering');
-    if (has('full_width')) style('force-full-width-section');
+    if (s.padding) style('padding');
+    if (s.margin) style('margin');
+    if (s.backgroundColor) style('background-color');
+    if (s.backgroundImage) style('background-image');
+    if (s.backgroundLayers) style('background-layers');
+    if (s.maxWidth) style('max-width-section-centering');
+    if (s.fullWidth) style('force-full-width-section');
   }
-  if (has('vertical_alignment') || item.aligned) style('vertical-alignment');
+  if (s.verticalAlignment || item.aligned) style('vertical-alignment');
   return out;
 }
 
@@ -161,8 +208,9 @@ function renderItems(st: State, items: Item[]): string {
 
 function renderItem(st: State, item: Item): string {
   const { ctx } = st;
-  const styles = styleClasses(st, item);
-  if (item.args.has('vertical_alignment') && isTruthy(literalOrText(argValue(item.args.get('vertical_alignment')!, ctx)))) {
+  const s = item.saved ? savedStyles(item.saved.styles) : argStyles(st, item);
+  const styles = styleClasses(st, item, s);
+  if (s.verticalAlignment) {
     for (const c of item.children) if (c.kind !== 'dnd_row') c.aligned = true;
   }
   const classes = (dnd: string) => hashSetOrder([dnd, ...styles]).join(' ');
@@ -178,11 +226,16 @@ function renderItem(st: State, item: Item): string {
         + renderItems(st, item.children)
         + '</div><!--end widget-span -->\n';
     case 'dnd_module': {
+      if (item.saved) {
+        return `<div class="span${w} widget-span widget-type-custom_widget ${classes('dnd-module')}" style="" data-widget-type="custom_widget" data-x="${x}" data-w="${w}">\n`
+          + renderSavedModule(st, item.saved)
+          + '\n\n</div><!--end widget-span -->\n';
+      }
       // Field values can also come from {% module_attribute "name" %}...{% end_module_attribute %} in the body.
       // Nothing else in the body runs, not even an if around one (dnd_module_body_code, dnd_module_body_if_true).
       // An argument in the tag beats a module_attribute (dnd_module_head_vs_attr).
       let ignored = false;
-      const body = item.node.body ?? [];
+      const body = item.node?.body ?? [];
       const attrs = collectAttributes(ctx, () => {
         for (const n of body) if (n.type === 'Extension' && n.tag === 'module_attribute') st.renderNodes([n]);
       });
@@ -190,15 +243,63 @@ function renderItem(st: State, item: Item): string {
         if (n.type === 'Extension' && n.tag === 'module_attribute') continue;
         if (!ignored && (n.type !== 'Text' || n.value.trim())) {
           ignored = true;
-          ctx.warn(`dnd_module ${item.prefix}: only module_attribute tags count in its body; HubSpot ignores everything else there, including if, set and text`, item.node.line);
+          ctx.warn(`dnd_module ${item.prefix}: only module_attribute tags count in its body; HubSpot ignores everything else there, including if, set and text`, item.line);
         }
       }
       const args = new Map([...item.args].filter(([k]) => k !== 'width' && k !== 'offset'));
       return `<div class="span${w} widget-span widget-type-custom_widget ${classes('dnd-module')}" style="" data-widget-type="custom_widget" data-x="${x}" data-w="${w}">\n`
-        + renderModule(ctx, `${st.area}-module-${item.number}`, args, { attrs, tag: 'dnd_module', line: item.node.line })
+        + renderModule(ctx, `${st.area}-module-${item.number}`, args, { attrs, tag: 'dnd_module', line: item.line })
         + '\n\n</div><!--end widget-span -->\n';
     }
   }
+}
+
+/**
+ * A module saved in the page, named as saved (its wrapper's id, as a
+ * published page showed), from its path or else its module_id. Its saved
+ * params are its field values.
+ */
+function renderSavedModule(st: State, saved: NonNullable<Item['saved']>): string {
+  const { params, name } = saved;
+  const id = params.module_id;
+  const path = typeof params.path === 'string' && params.path ? params.path : modulePathById(st.ctx, id);
+  const missing = `dnd_area "${st.area}": the page's module ${name} has ${id === undefined ? 'no path or module_id' : `no path, and no module under the root has module_id ${String(id)} in its meta.json`}, so HubLocal renders it as a missing module. "hs fetch" writes each module's module_id into its meta.json`;
+  return renderModule(st.ctx, name, new Map(), { tag: 'dnd_module', stored: { values: params, path: path ?? '', missing } });
+}
+
+/** A saved area's rows (sections), or a saved column's rows. Each row holds cells by x. */
+function savedItems(st: State, rows: unknown, meta: unknown, parent: Item | null): Item[] {
+  if (!Array.isArray(rows)) return [];
+  const metas = Array.isArray(meta) ? meta : [];
+  return rows.map((row, i) => {
+    const m = metas[i];
+    const item: Item = {
+      kind: parent ? 'dnd_row' : 'dnd_section', args: new Map(), number: ++st.rows, children: [], aligned: false, width: 12, offset: 0,
+      prefix: parent ? `${parent.prefix}-row-${i}` : `${st.area}-row-${st.sections++}`,
+      saved: { name: '', styles: isObj(m) && isObj(m.styles) ? m.styles : {}, params: {} },
+    };
+    item.children = savedCells(st, row);
+    return item;
+  });
+}
+
+/** The cells side by side in a saved row: columns (type "cell") and modules. Each is named as saved. */
+function savedCells(st: State, row: unknown): Item[] {
+  if (!isObj(row)) return [];
+  const out: Item[] = [];
+  const int = (v: unknown, d: number) => (typeof v === 'number' && Number.isInteger(v) ? v : d);
+  for (const node of Object.values(row)) {
+    if (!isObj(node)) continue;
+    const name = typeof node.name === 'string' ? node.name : '';
+    const item: Item = {
+      kind: node.type === 'cell' ? 'dnd_column' : 'dnd_module', args: new Map(), number: ++st.widgets, prefix: name, children: [], aligned: false,
+      width: int(node.w, 12), offset: int(node.x, 0),
+      saved: { name, styles: isObj(node.styles) ? node.styles : {}, params: isObj(node.params) ? node.params : {} },
+    };
+    if (item.kind === 'dnd_column') item.children = savedItems(st, node.rows, node.rowMetaData, item);
+    out.push(item);
+  }
+  return out;
 }
 
 function renderArea(call: TagCall): string {
@@ -207,7 +308,9 @@ function renderArea(call: TagCall): string {
   if (!name) ctx.warn('dnd_area needs a name first, as in {% dnd_area "main" %}');
   const args = moduleParams(ctx, `dnd_area${name ? ` "${name}"` : ''}`, params);
   const st: State = { ctx, area: name ?? '', rows: 0, widgets: 0, sections: 0, ignored: false, renderNodes: call.renderNodes };
-  const items = collect(st, call.nodes, 'dnd_area', null);
+  // A page's saved layout replaces the template's, which isn't read at all then.
+  const saved = name ? storedArea(ctx, name) : null;
+  const items = saved ? savedItems(st, saved.rows, saved.rowMetaData, null) : collect(st, call.nodes, 'dnd_area', null);
   if (!checkGrid(st, items, 'the area')) return '';
   const cls = args.has('class') ? argValue(args.get('class')!, ctx).text : '';
   return `<div class="container-fluid${cls ? ' ' + cls : ''}">\n<div class="row-fluid-wrapper">\n<div class="row-fluid">\n<div class="span12 widget-span widget-type-cell " style="" data-widget-type="cell" data-x="0" data-w="12">\n\n`
