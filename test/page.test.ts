@@ -6,11 +6,11 @@
 
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { createHublEnvironment, MemoryLoader, SqliteContent, SqliteHubDb, importContentJson, findPage } from '../src/index.ts';
+import { createHublEnvironment, FileSystemLoader, MemoryLoader, SqliteContent, SqliteHubDb, importContentJson, findPage } from '../src/index.ts';
 import { createDevServer, checkRoutes, type DevServer } from '../src/server/index.ts';
 
 const HERO_FIELDS = [
@@ -38,6 +38,10 @@ const FILES: Record<string, string> = {
     + '{% dnd_area "other" %}{% dnd_section %}{% dnd_module path="../modules/card" t="template" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}',
   'theme/templates/vars.html': '{{ content.name }}|{{ content.html_title }}|{{ content.meta_description }}|{{ content.slug }}|{{ content.id + 1 }}|{{ content.template_path }}|{{ request.domain }}|{{ request.path }}|{{ builtin_body_classes }}|{{ content.widgets.hero.body.heading }}',
   'theme/templates/export.html': '{% module "hero" path="../modules/hero" export_to_template_context=True %}{{ widget_data.hero.heading }}|{{ widget_data.hero.subhead }}',
+  'theme/templates/nested.html': '{% module "outer" path="../modules/outer" %}|{% global_partial path="../partials/footer.html" %}|{% include "../partials/inc.html" %}',
+  'theme/partials/footer.html': '<!-- templateType: global_partial -->{% module "hero" path="../modules/card" t="global" %}',
+  'theme/partials/inc.html': '{% module "inc_card" path="../modules/card" t="included" %}',
+  'theme/modules/outer.module/module.html': '{% module "hero" path="../card" t="nested" %}',
   'theme/templates/block.html': '{% module_block module "hero" path="../modules/hero" %}{% module_attribute "heading" %}Attr{% end_module_attribute %}{% module_attribute "subhead" %}Attr sub{% end_module_attribute %}{% end_module_block %}',
   'theme/modules/hero.module/module.html': '{{ module.heading }}|{{ module.subhead }}|{{ module.show }}|{{ module.count + 1 }}|{{ module.style.tone }}/{{ module.style.spacing.top }}/{{ module.style.spacing.bottom }}|{{ module.image.src }}/{{ module.image.alt }}/{{ module.image.width }}|{{ module.cta.url.href }}/{{ module.cta.rel }}|{% for i in module.items %}{{ i.label }};{% endfor %}|{{ module.body }}|{{ module.note is none }}',
   'theme/modules/hero.module/fields.json': JSON.stringify(HERO_FIELDS),
@@ -83,10 +87,11 @@ const PAGE = {
   widgets: {
     hero: widget('hero', {
       module_id: 123, heading: 'Saved heading', show: false, count: 4, style: { spacing: { top: 5 } }, image: { src: 's.png' },
-      cta: { url: { href: 'https://example.com/s' }, open_in_new_tab: true }, items: [{ label: 'X' }, {}], body: '<p>Saved</p>', note: null,
+      cta: { url: { href: 'https://example.com/s' }, open_in_new_tab: true }, items: [{ label: 'X' }, {}], body: '<p>Saved</p>', note: null, t: 'leaked',
     }),
     tagline: widget('tagline', { value: 'Saved text' }, 'text'),
     intro: widget('intro', { html: '<p>Saved html</p>' }),
+    inc_card: widget('inc_card', { t: 'saved in include' }),
   },
   widgetContainers: {},
   layoutSections: { main: MAIN },
@@ -114,6 +119,13 @@ describe('a pulled page: module values saved in the editor', () => {
   test('export_to_template_context and module_block', () => {
     assert.equal(render('theme/templates/export.html').output, 'Saved heading|Default sub');
     assert.match(render('theme/templates/block.html').output, />Saved heading\|Attr sub\|/);
+  });
+  test('only the page\'s own tags: not one nested in a module.html, nor a global partial\'s; an include\'s are', () => {
+    const out = render('theme/templates/nested.html').output;
+    assert.match(out, />hero:nested</);
+    assert.match(out, />hero:global</);
+    assert.match(out, />inc_card:saved in include</);
+    assert.doesNotMatch(out, /Saved heading|leaked/);
   });
   test('without a page nothing changes', () => {
     assert.match(render('theme/templates/page.html', null).output, /From the tag\|Tag sub/);
@@ -201,6 +213,7 @@ describe('findPage', () => {
     { ...PAGE, id: '5002', currentState: 'PUBLISHED_AB_VARIANT', state: 'PUBLISHED_AB_VARIANT' },
     { id: '5003', name: 'Home', slug: '', url: 'https://www.example.com/', templatePath: 'theme/templates/page.html' },
     { id: '5004', name: 'Events', slug: 'events', url: 'https://www.example.com/events', templatePath: 'theme/templates/event.html', dynamicPageHubDbTableId: '10' },
+    { id: '5005', name: 'Café', slug: 'café', url: 'https://www.example.com/caf%C3%A9', templatePath: 'theme/templates/page.html' },
   ] });
   test('by id, path, full URL or slug; a published page beats a variant', () => {
     assert.equal(findPage(store, '5003')?.page.name, 'Home');
@@ -211,6 +224,8 @@ describe('findPage', () => {
       assert.deepEqual(f?.others.map((o) => o.id), ['5002']);
     }
     assert.equal(findPage(store, '5003', { ids: false }), null);
+    assert.equal(findPage(store, '/caf%C3%A9')?.page.id, '5005');
+    assert.equal(findPage(store, '/café')?.page.id, '5005');
     assert.equal(findPage(store, '/nowhere'), null);
   });
   test('a path below a dynamic page is a row of it', () => {
@@ -219,6 +234,15 @@ describe('findPage', () => {
     assert.deepEqual(f?.rowPath, ['boston', 'keynote']);
     assert.deepEqual(findPage(store, '/events')?.rowPath, []);
     assert.equal(findPage(store, '/sample/x'), null);
+    // Each part is decoded once: an encoded "/" stays in the row's path.
+    assert.deepEqual(findPage(store, '/events/a%2Fb')?.rowPath, ['a/b']);
+    assert.deepEqual(findPage(store, '/events/x%2541')?.rowPath, ['x%41']);
+  });
+  test('a dynamic page at the home path doesn\'t claim every URL', () => {
+    const s2 = new SqliteContent(':memory:');
+    importContentJson(s2, { pages: [{ id: '1', slug: '', url: 'https://www.example.com/', templatePath: 't.html', dynamicPageHubDbTableId: '10' }] });
+    assert.equal(findPage(s2, '/')?.page.id, '1');
+    assert.equal(findPage(s2, '/anything'), null);
   });
 });
 
@@ -288,7 +312,7 @@ describe('serve: pulled pages', () => {
     site = makeSite();
     dev = createDevServer({
       root: site.dir, reload: false, overlay: false, pages: true,
-      routes: { '/by-route': { page: 5001 }, '/other-template': { page: '/sample', template: 'theme/templates/export.html' }, '/gone': { page: 'nope' } },
+      routes: { '/by-route': { page: 5001 }, '/other-template': { page: '/sample', template: 'theme/templates/export.html' }, '/gone': { page: 'nope' }, '/row-route': { page: '/events/boston' } },
       env: { providers: { hubdb: new SqliteHubDb(site.db, { readOnly: true }), content: new SqliteContent(site.db, { readOnly: true }) } },
     });
     await new Promise<void>((done) => dev.server.listen(0, '127.0.0.1', () => done()));
@@ -310,6 +334,9 @@ describe('serve: pulled pages', () => {
   test('a route can name a page, and a template to use instead of the page\'s', async () => {
     assert.match(await (await fetch(`${base}/by-route`)).text(), /^Sample \| Example\|Sample page\|5001\|\/by-route\|/);
     assert.equal(await (await fetch(`${base}/other-template`)).text(), 'Saved heading|Default sub');
+    const row = await fetch(`${base}/row-route`);
+    assert.equal(row.status, 404);
+    assert.match(await row.text(), /is a row of the dynamic page 5004/);
     const gone = await fetch(`${base}/gone`);
     assert.equal(gone.status, 404);
     assert.match(await gone.text(), /page nope isn&#39;t in the database|page nope isn't in the database/);
@@ -320,4 +347,24 @@ describe('serve: pulled pages', () => {
     assert.throws(() => checkRoutes({ '/a': {} }), /should name a template/);
     assert.throws(() => checkRoutes({ '/a': { page: 1, template: 3 } }), /should name a template/);
   });
+});
+
+test('FileSystemLoader.list follows links inside the root, once', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hublocal-list-'));
+  try {
+    mkdirSync(join(dir, 'theme/modules/a.module'), { recursive: true });
+    writeFileSync(join(dir, 'theme/modules/a.module/meta.json'), '{}');
+    mkdirSync(join(dir, '.hidden'));
+    writeFileSync(join(dir, '.hidden/x'), '');
+    symlinkSync(join(dir, 'theme'), join(dir, 'linked'));
+    symlinkSync(dir, join(dir, 'theme/loop'));
+    const outside = mkdtempSync(join(tmpdir(), 'hublocal-out-'));
+    writeFileSync(join(outside, 'secret.json'), '{}');
+    symlinkSync(outside, join(dir, 'out'));
+    try {
+      assert.deepEqual(new FileSystemLoader(dir).list(), ['linked/modules/a.module/meta.json']);
+    } finally { rmSync(outside, { recursive: true, force: true }); }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

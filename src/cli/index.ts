@@ -204,8 +204,6 @@ async function main(argv: string[]): Promise<void> {
       const what = values['hubdb-table'] !== undefined ? `--hubdb-table ${table}${values['hubdb-path'] ? ` --hubdb-path ${values['hubdb-path']}` : ''}` : `--page ${values.page}`;
       if (!hubdb) fail(`${what} needs a database: pass --db, or create hublocal.sqlite`);
       try { resolveDynamicPage(hubdb, site.dynamicPage); } catch (e) { fail(`${what}: ${(e as Error).message} (HubSpot would show its 404 page)`); }
-    } else if (found?.rowPath.length) {
-      fail(`--page ${values.page}: no page has that path`);
     }
     const timeZone = values.timezone ?? site.timeZone;
     if (timeZone) { try { new Intl.DateTimeFormat('en-US', { timeZone }); } catch { fail(`${values.timezone ? '--timezone' : `timeZone in ${values.site}`} ${timeZone} isn't a time zone; use an IANA id such as America/New_York`); } }

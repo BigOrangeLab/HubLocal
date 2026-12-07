@@ -14,6 +14,7 @@ import type { Node, TemplateAST } from '../core/ast.ts';
 import { TemplateNotFoundError } from '../core/errors.ts';
 import { joinTemplatePath } from '../core/loader.ts';
 import { escapeHtml, toStr, SafeString } from '../core/runtime.ts';
+import { outsidePage } from './page.ts';
 
 /**
  * The partial's body (its annotation comment already removed, see
@@ -80,7 +81,8 @@ export function registerGlobalPartial(env: Environment): void {
       }
       // Unlike an include, the partial shares the page's blocks.
       addPartialBlocks(ctx, body, ast.name);
-      const html = ctx.renderAST({ ...ast, body }, ast.name, {}).trimEnd();
+      // Its modules hold the portal's global content, not the page's saved values.
+      const html = outsidePage(ctx, () => ctx.renderAST({ ...ast, body }, ast.name, {})).trimEnd();
       return new SafeString(`<div data-global-resource-path="${escapeHtml(ast.name)}">${html}</div>`);
     },
   });

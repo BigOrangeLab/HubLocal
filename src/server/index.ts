@@ -239,7 +239,8 @@ export function createDevServer(opts: DevServerOptions): DevServer {
     let found: PageRecord | undefined;
     if (r.page !== undefined) {
       const f = content ? findPage(content, String(r.page)) : null;
-      if (!f || f.rowPath.length) return { problem: content ? `the route's page ${String(r.page)} isn't in the database; "hublocal content list" shows the pulled pages` : `the route names page ${String(r.page)}, but there is no database (--db)` };
+      if (!f) return { problem: content ? `the route's page ${String(r.page)} isn't in the database; "hublocal content list" shows the pulled pages` : `the route names page ${String(r.page)}, but there is no database (--db)` };
+      if (f.rowPath.length) return { problem: `the route's page ${String(r.page)} is a row of the dynamic page ${String(f.page.id)}; point the route at that page's own path, and its rows are served below it` };
       found = f.page;
     }
     const template = r.template ?? (found ? pageTemplate(found) : null);
@@ -343,7 +344,8 @@ export function createDevServer(opts: DevServerOptions): DevServer {
     }
     // A pulled page at its own path (--pages), or a row of a pulled dynamic page.
     if (opts.pages && content && !dynProblem) {
-      const f = findPage(content, path, { ids: false });
+      // The raw path, so findPage decodes each part once (as the dynamic routes above do).
+      const f = findPage(content, url.pathname, { ids: false });
       if (f) {
         const template = pageTemplate(f.page);
         const table = pageHubDbTable(f.page);

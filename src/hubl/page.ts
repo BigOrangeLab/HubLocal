@@ -17,7 +17,7 @@
 import type { Environment, RenderContext } from '../core/environment.ts';
 import type { ContentProvider } from '../providers/types.ts';
 import type { SiteConfig } from './site.ts';
-import { parseLiteral, type ArgValue } from './modules.ts';
+import { namelessTagId, parseLiteral, type ArgValue } from './modules.ts';
 
 export type PageRecord = Record<string, unknown>;
 type Obj = Record<string, unknown>;
@@ -36,8 +36,25 @@ export function currentPage(ctx: RenderContext): PageRecord | undefined {
   return pages.get(ctx.env);
 }
 
-/** The saved field values of the template's module or widget tag called `name`, or null. */
+const OUTSIDE_PAGE = 'hubl:outside-page';
+
+/**
+ * Run `fn` where the page's saved values don't apply: a global partial, whose
+ * modules hold the portal's global content rather than the page's.
+ */
+export function outsidePage<T>(ctx: RenderContext, fn: () => T): T {
+  const had = ctx.extras.has(OUTSIDE_PAGE);
+  ctx.extras.set(OUTSIDE_PAGE, true);
+  try { return fn(); } finally { if (!had) ctx.extras.delete(OUTSIDE_PAGE); }
+}
+
+/**
+ * The saved field values of the page template's module or widget tag called
+ * `name`, or null. Tags inside a module's module.html or a global partial
+ * aren't the page's, so they get none.
+ */
 export function storedWidget(ctx: RenderContext, name: string): Obj | null {
+  if (ctx.extras.has(OUTSIDE_PAGE) || namelessTagId(ctx) !== null) return null;
   const widgets = currentPage(ctx)?.widgets;
   if (!isObj(widgets) || !Object.hasOwn(widgets, name)) return null;
   const w = widgets[name];
@@ -106,14 +123,20 @@ export function modulePathById(ctx: RenderContext, id: unknown): string | null {
 // Finding a page, and its page variables
 
 const trimSlashes = (s: string) => s.replace(/^\/+|\/+$/g, '');
+const decode = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
+/** A path's parts, each decoded once (so an encoded "/" stays inside its part). */
+const parts = (path: string) => path.split('/').filter(Boolean).map(decode);
 
-/** A page's URL path without slashes at the ends ("" for the home page). */
+/** A page's URL path, decoded, without slashes at the ends ("" for the home page). */
 export function pagePath(p: PageRecord): string {
   if (typeof p.url === 'string' && p.url) {
-    try { return trimSlashes(new URL(p.url).pathname); } catch { /* not a URL */ }
+    try { return parts(new URL(p.url).pathname).join('/'); } catch { /* not a URL */ }
   }
   return trimSlashes(typeof p.slug === 'string' ? p.slug : '');
 }
+
+/** A decoded path as a URL path ("/caf%C3%A9/a%2Fb"). */
+const urlPath = (segments: string[]) => '/' + segments.filter(Boolean).map(encodeURIComponent).join('/');
 
 /** The HubDB table of a dynamic page, or null. */
 export function pageHubDbTable(p: PageRecord): string | null {
@@ -140,9 +163,10 @@ export interface FoundPage {
 
 /**
  * Find a pulled page by id (unless `ids` is false), by URL path ("/about",
- * "about" or a full URL) or slug. A path below a dynamic page (one with a
- * HubDB table) finds that page and the row's path. When several pages have
- * the path, a published one wins. Returns null when nothing matches.
+ * "about", "/caf%C3%A9" or a full URL) or slug. A path below a dynamic page
+ * (one with a HubDB table) finds that page and the row's path, decoded. When
+ * several pages have the path, a published one wins. Returns null when
+ * nothing matches.
  */
 export function findPage(provider: ContentProvider, ref: string, opts: { ids?: boolean } = {}): FoundPage | null {
   const r = ref.trim();
@@ -152,27 +176,25 @@ export function findPage(provider: ContentProvider, ref: string, opts: { ids?: b
   }
   let path = r;
   try { if (/^https?:\/\//i.test(r)) path = new URL(r).pathname; } catch { /* keep it */ }
-  path = trimSlashes(path.split(/[?#]/)[0]);
+  const want = parts(path.split(/[?#]/)[0]);
+  const key = want.join('/');
   const all = provider.list('page');
-  const matches = all.filter((p) => pagePath(p) === path || (typeof p.slug === 'string' && trimSlashes(p.slug) === path));
+  const matches = all.filter((p) => pagePath(p) === key || (typeof p.slug === 'string' && trimSlashes(p.slug) === key));
   if (matches.length) {
     const [page, ...others] = [...matches].sort((a, b) => rank(a) - rank(b));
     return { page, rowPath: [], others };
   }
   // A dynamic page's row: the longest dynamic page path the URL starts with.
-  const parts = path.split('/').filter(Boolean);
+  // A dynamic page at the home path has no rows here, or every URL would be one.
   let best: { page: PageRecord; len: number; others: PageRecord[] } | null = null;
   for (const p of [...all].sort((a, b) => rank(a) - rank(b))) {
     if (!pageHubDbTable(p)) continue;
     const own = pagePath(p).split('/').filter(Boolean);
-    if (own.length >= parts.length || !own.every((s, i) => s === parts[i])) continue;
+    if (!own.length || own.length >= want.length || !own.every((s, i) => s === want[i])) continue;
     if (!best || own.length > best.len) best = { page: p, len: own.length, others: [] };
     else if (own.length === best.len) best.others.push(p);
   }
-  if (!best) return null;
-  let rowPath = parts.slice(best.len);
-  try { rowPath = rowPath.map((s) => decodeURIComponent(s)); } catch { /* keep them */ }
-  return { page: best.page, rowPath, others: best.others };
+  return best ? { page: best.page, rowPath: want.slice(best.len), others: best.others } : null;
 }
 
 /** The template a page uses, as a path from the root. */
@@ -223,8 +245,7 @@ export function pageSiteConfig(p: PageRecord, site: SiteConfig = {}): SiteConfig
     ...(typeof p.featuredImage === 'string' ? { featured_image: p.featuredImage } : {}),
     ...(typeof p.featuredImageAltText === 'string' ? { featured_image_alt_text: p.featuredImageAltText } : {}),
   };
-  const own = pagePath(p);
-  const path = '/' + [own, ...rowPath.map(encodeURIComponent)].filter(Boolean).join('/');
+  const path = urlPath([...pagePath(p).split('/'), ...rowPath]);
   const request = isObj(site.request) ? site.request : {};
   const kind = p.subcategory === 'site_page' ? 'site' : p.subcategory === 'landing_page' ? 'landing' : undefined;
   let host: string | undefined;
