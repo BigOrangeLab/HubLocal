@@ -70,10 +70,12 @@ the page's values with another one: `hublocal render templates/new.html
 published one wins over a draft or an A/B variant, with a warning.
 
 A page built on one of HubSpot's own themes has a `templatePath` such as
-`@hubspot/growth/templates/home.html`. Those templates aren't part of the
-portal's design manager files, so `--page` stops and says so. Put a copy at
-that path under `--root`, or name one of your own templates to render the
-page's saved content with.
+`@hubspot/growth/templates/home.html` (a marketplace theme's starts with
+`@marketplace/`). Those templates aren't part of the portal's design manager
+files, so `--page` stops and says so, and `serve` explains it on the page's
+404. Put a copy at that path under `--root`, or name one of your own templates
+to render the page's saved content with (in `serve`, a route with a
+`template`).
 
 With `serve`, `--pages` renders each pulled page at its own path, and
 `/__hublocal` lists them. A route can also name a page:
