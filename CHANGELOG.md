@@ -122,6 +122,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A template loses the whitespace at the end of its file, as a portal showed
+  for included files (`x\n\n` printed as `x`).
 - `escape_url` follows what a portal renders (#85): an `http(s)` URL is
   normalised (`http://example.com` gives `http://example.com/`), `&` is `&amp;`,
   a `/`, `#` or `?` path is kept as written, and anything that isn't a valid
