@@ -1,0 +1,10 @@
+[
+ {"name": "crm_paging_default_limit", "template": "[{% set r = crm_objects(\"contact\", \"lastname=Hublocaltest\", \"firstname\") %}{{ r.results|length }}|{{ r.total }}|{{ r.has_more }}|{{ r.offset }}]", "context": {}},
+ {"name": "crm_paging_limit_zero", "template": "[{% set r = crm_objects(\"contact\", \"lastname=Hublocaltest&limit=0\", \"firstname\") %}{{ r.results|length }}|{{ r.has_more }}]", "context": {}},
+ {"name": "crm_paging_limit_over_max", "template": "[{% set r = crm_objects(\"contact\", \"lastname=Hublocaltest&limit=500\", \"firstname\") %}{{ r.results|length }}|{{ r.has_more }}]", "context": {}},
+ {"name": "crm_paging_offset", "template": "[{% set r = crm_objects(\"contact\", \"lastname=Hublocaltest&limit=5&offset=10&order=firstname\", \"firstname\") %}{{ r.results|map(attribute=\"firstname\")|join(\",\") }}|{{ r.has_more }}|{{ r.offset }}]", "context": {}},
+ {"name": "crm_currency_decimals", "template": "[{% for k in [\"a\", \"b\", \"c\", \"d\", \"e\"] %}{{ crm_object(\"deal\", \"dealname=hublocal-test-\" ~ k, \"amount\").amount }};{% endfor %}]", "context": {}},
+ {"name": "crm_sort_missing_values", "template": "[{{ crm_objects(\"contact\", \"lastname=Hublocaltest&order=jobtitle&limit=12\", \"firstname\").results|map(attribute=\"firstname\")|join(\",\") }}|{{ crm_objects(\"contact\", \"lastname=Hublocaltest&order=-jobtitle&limit=12\", \"firstname\").results|map(attribute=\"firstname\")|join(\",\") }}]", "context": {}},
+ {"name": "crm_product_defaults", "template": "[{% set p = crm_object(\"product\", \"name=hublocal-test-product\") %}{{ p.keys()|list|sort|join(\",\") }}|{{ p.price }}]", "context": {}},
+ {"name": "crm_number_filter_text", "template": "[{{ crm_objects(\"deal\", \"amount__gt=abc&dealname=hublocal-test-a\", \"dealname\").results|length }}]", "context": {}}
+]

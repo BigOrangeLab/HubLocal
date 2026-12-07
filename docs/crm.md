@@ -113,8 +113,8 @@ time zone (`America/New_York`): HubSpot shows CRM dates in it.
   HubSpot formatted them this way even on a portal whose language was
   Serbian. It may follow an account setting; **HubL**ocal always uses US
   English, and the `--currency` option for the currency.
-- Only `$0` was checked, so how decimals print (**HubL**ocal gives `$1,234.5`)
-  is a guess.
+- Only `$0` was checked, so how decimals print is a guess: **HubL**ocal prints
+  whole amounts bare (`$1,000`) and others with cents (`$1,234.50`, `$0.99`).
 - With `formatting` set to `false`, dates are milliseconds since 1970, and
   enumerations their internal values.
 

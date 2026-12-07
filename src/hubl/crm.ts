@@ -81,7 +81,10 @@ function formatValue(c: Ctx, v: string, def: CrmPropertyDefinition | undefined, 
     const n = Number(v);
     if (Number.isNaN(n)) return v;
     try {
-      return new Intl.NumberFormat(CRM_LOCALE, { style: 'currency', currency: c.ctx.env.options.currency || 'USD', minimumFractionDigits: 0 }).format(n).replace(/ /g, ' ');
+      // A whole amount prints bare ("$0", seen on a portal); a fraction with
+      // cents ("$1,234.50", a guess until #35 checks one).
+      const cents = Number.isInteger(n) ? 0 : 2;
+      return new Intl.NumberFormat(CRM_LOCALE, { style: 'currency', currency: c.ctx.env.options.currency || 'USD', minimumFractionDigits: cents, maximumFractionDigits: 2 }).format(n).replace(/ /g, ' ');
     } catch { return v; }
   }
   return v;

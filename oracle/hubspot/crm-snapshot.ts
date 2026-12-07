@@ -7,6 +7,7 @@
 //   node oracle/hubspot/crm-snapshot.ts -a <account>
 //
 // On another portal, change KEEP_IDS (and the ids in the crm_* cases).
+// Records that crm-setup.ts made up (all synthetic) are kept as well.
 
 import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -26,12 +27,22 @@ const KEEP_PROPS = new Set([
   'dealname', 'amount', 'closedate', 'pipeline', 'dealstage', 'annualrevenue', 'industry',
 ]);
 
+/** The made-up records from crm-setup.ts. */
+const SYNTHETIC: Record<string, (p: Record<string, unknown>) => boolean> = {
+  contact: (p) => p.lastname === 'Hublocaltest' && String(p.email ?? '').endsWith('@hublocal.test'),
+  company: (p) => p.domain === 'hublocal.test',
+  deal: (p) => String(p.dealname ?? '').startsWith('hublocal-test-'),
+  product: (p) => p.name === 'hublocal-test-product',
+};
+for (const p of ['price', 'description']) KEEP_PROPS.add(p);
+
 const { values } = parseArgs({ options: { account: { type: 'string', short: 'a' } } });
 if (!values.account) throw new Error('pass -a <account> (a HubSpot CLI account for a test portal)');
 
-const snap = await fetchCrm(hsCliApi(values.account), Object.keys(KEEP_IDS), (m) => console.error(m));
+const snap = await fetchCrm(hsCliApi(values.account), [...Object.keys(KEEP_IDS), 'product'], (m) => console.error(m));
+const keep = (type: string, r: { id: string | number; properties: Record<string, unknown> }) => (KEEP_IDS[type] ?? []).includes(String(r.id)) || !!SYNTHETIC[type]?.(r.properties);
 for (const [type, t] of Object.entries(snap.types)) {
-  t.records = (t.records ?? []).filter((r) => KEEP_IDS[type].includes(String(r.id))).map((r) => ({
+  t.records = (t.records ?? []).filter((r) => keep(type, r)).map((r) => ({
     id: String(r.id),
     properties: Object.fromEntries(Object.entries(r.properties).filter(([k, v]) => KEEP_PROPS.has(k) && v !== null)),
   }));
@@ -43,7 +54,7 @@ for (const [type, t] of Object.entries(snap.types)) {
     return rest as typeof d;
   });
 }
-const kept = new Set(Object.entries(KEEP_IDS).flatMap(([t, ids]) => ids.map((i) => `${t}:${i}`)));
+const kept = new Set(Object.entries(snap.types).flatMap(([t, x]) => (x.records ?? []).map((r) => `${t}:${r.id}`)));
 snap.associations = (snap.associations ?? []).filter((a) => kept.has(`${a.fromType}:${a.fromId}`) && kept.has(`${a.toType}:${a.toId}`));
 const out = join(dirname(fileURLToPath(import.meta.url)), 'crm.json');
 writeFileSync(out, JSON.stringify(snap, null, 1) + '\n');
