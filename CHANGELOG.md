@@ -122,6 +122,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `escape_url` follows what a portal renders (#85): an `http(s)` URL is
+  normalised (`http://example.com` gives `http://example.com/`), `&` is `&amp;`,
+  a `/`, `#` or `?` path is kept as written, and anything that isn't a valid
+  `http(s)`, `mailto` or `tel` URL or such a path (`page.html`, `javascript:...`,
+  a number) gives `""`. Checked with nine portal cases.
 - File Manager images on the portal's own CDN
   (`<portal>.fs1.hubspotusercontent-<hublet>.net/hubfs/<portal>/...`) get the
   resized `src`, `srcset` and `sizes` too, on the site's domain, as on a

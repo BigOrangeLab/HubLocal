@@ -652,7 +652,33 @@ function toJson(v: unknown): string {
 }
 
 /** URL schemes `escape_url` leaves readable. */
-const URL_SCHEMES = new Set(['http', 'https', 'mailto', 'tel']);
+/**
+ * escape_url as a portal renders it (the escape_url_* cases): an http(s) URL
+ * is normalised as a URL parser does it (lower-case host, punycode, "%20" for
+ * a space, a "/" path when there's none); a mailto: URL is kept, but nothing
+ * if it has a space; a tel: URL loses its spaces; a "/", "#" or "?" path is
+ * kept as written. Anything else (another scheme, a relative "x/y" or "./x",
+ * a number, none) gives "". In what it returns, "&" is "&amp;".
+ */
+function escapeUrl(v: unknown): string {
+  if (typeof v !== 'string' && !(v instanceof SafeString)) return '';
+  const raw = toStr(v).trim();
+  const scheme = /^([A-Za-z][A-Za-z0-9+.-]*):/.exec(raw)?.[1].toLowerCase();
+  let out: string;
+  if (scheme === 'http' || scheme === 'https') {
+    try { out = new URL(raw).href; } catch { return ''; }
+  } else if (scheme === 'mailto') {
+    if (/\s/.test(raw)) return '';
+    out = raw;
+  } else if (scheme === 'tel') {
+    out = raw.replace(/\s+/g, '');
+  } else if (scheme === undefined && /^[/#?]/.test(raw)) {
+    // Kept as written on a portal (a space too). A quote or angle bracket,
+    // which no case showed, is percent-encoded so it can't end an attribute.
+    out = raw.replace(/["<>]/g, (c) => encodeURIComponent(c));
+  } else return '';
+  return out.replace(/&/g, '&amp;');
+}
 
 export const defaultFilters: Record<string, Filter> = {
   // ---- strings ----------------------------------------------------------
@@ -762,21 +788,7 @@ export const defaultFilters: Record<string, Filter> = {
     if (isDict(v)) return dictKeys(v).map((k) => `${javaUrlEncode(k)}=${javaUrlEncode(toStr(dictGet(v, k)))}`).join('&');
     return javaUrlEncode(toStr(v));
   },
-  // A published HubSpot page leaves a valid URL unchanged (seen for https
-  // URLs, #85). A string that looks like a URL (an http, https, mailto or tel
-  // scheme, or a path starting with /, ./, ../, # or ?) keeps its shape, and
-  // only characters a URL can't hold are percent-encoded, as encodeURI does.
-  // Anything else (a bare value, another scheme) is still encoded whole,
-  // until a portal shows what HubSpot does with it.
-  escape_url: (v) => {
-    const raw = toStr(v);
-    const scheme = /^([A-Za-z][A-Za-z0-9+.-]*):/.exec(raw)?.[1].toLowerCase();
-    const looksLikeUrl = scheme !== undefined ? URL_SCHEMES.has(scheme) : /^(?:\/|\.\.?\/|[#?])/.test(raw);
-    if (!looksLikeUrl || /[\uD800-\uDFFF]/.test(raw.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ''))) {
-      return encodeURIComponent(fixSurrogates(raw));
-    }
-    return raw.replace(/%(?![0-9A-Fa-f]{2})|[^A-Za-z0-9\-._~:/?#[\]@!$&()*+,;=%]/gu, (c) => (c === "'" ? '%27' : encodeURIComponent(c)));
-  },
+  escape_url: (v) => escapeUrl(v),
   urldecode: (v) => { try { return decodeURIComponent(toStr(v).replace(/\+/g, ' ')); } catch { return toStr(v); } },
   xmlattr: (v, a, kw, ctx) => {
     const autospace = javaBool(arg(a, kw, 0, 'autospace', true));

@@ -28,17 +28,16 @@ describe('string filters', () => {
 describe('escaping', () => {
   test('escape / safe', () => assert.equal(r('{{ "<a>"|escape }}'), '&lt;a&gt;'));
   test('urlencode (Java URLEncoder rules)', () => assert.equal(r('{{ "a b&c/d"|urlencode }} {{ {"q": "x y"}|urlencode }}'), 'a+b%26c%2Fd q=x+y'));
-  test('escape_url leaves a valid http(s) URL unchanged, as a published page does', () =>
-    assert.equal(r('{{ "https://www.example.com/news/some-slug"|escape_url }}|{{ "https://cdn.example.com/f/a-b_c.png?w=1&h=2#x"|escape_url }}'),
-      'https://www.example.com/news/some-slug|https://cdn.example.com/f/a-b_c.png?w=1&h=2#x'));
-  test('escape_url keeps relative, mailto and tel URLs', () =>
-    assert.equal(r('{{ "/a/b?x=1"|escape_url }}|{{ "mailto:a@example.com"|escape_url }}|{{ "tel:+15551234"|escape_url }}'), '/a/b?x=1|mailto:a@example.com|tel:+15551234'));
-  test('escape_url encodes only what a URL cannot hold (unverified, #85)', () =>
-    assert.equal(r(`{{ "https://example.com/My Photo.png"|escape_url }}|{{ "https://example.com/café"|escape_url }}|{{ "/a/it's"|escape_url }}|{{ "https://x.example/100%"|escape_url }}`),
-      'https://example.com/My%20Photo.png|https://example.com/caf%C3%A9|/a/it%27s|https://x.example/100%25'));
-  test('escape_url encodes a value that is not a URL, and other schemes, whole (unverified, #85)', () =>
-    assert.equal(r('{{ "a&b=c#x"|escape_url }}|{{ "javascript:alert(1)"|escape_url }}|{{ "page.html"|escape_url }}'),
-      'a%26b%3Dc%23x|javascript%3Aalert(1)|page.html'));
+  // As a portal renders it (the escape_url_* cases in oracle/hubspot-cases.json).
+  test('escape_url normalises an http(s) URL as a URL parser does, with & as &amp;', () =>
+    assert.equal(r(`{{ "https://www.example.com/a/b?x=1&y=2#f"|escape_url }}|{{ "http://example.com"|escape_url }}|{{ "HTTPS://EXAMPLE.COM/A"|escape_url }}|{{ "https:/x"|escape_url }}|{{ "https://example.com/a b"|escape_url }}|{{ "https://example.com/it's"|escape_url }}|{{ "https://example.com/?q=<b>"|escape_url }}`),
+      "https://www.example.com/a/b?x=1&amp;y=2#f|http://example.com/|https://example.com/A|https://x/|https://example.com/a%20b|https://example.com/it's|https://example.com/?q=%3Cb%3E"));
+  test('escape_url keeps a /, # or ? path as written, mailto (unless it has a space) and tel (without spaces)', () =>
+    assert.equal(r('{{ "/a b"|escape_url }}|{{ "#x"|escape_url }}|{{ "?q=1&r=2"|escape_url }}|{{ "//example.com/x"|escape_url }}|{{ "MAILTO:A@EXAMPLE.COM"|escape_url }}|{{ "mailto:a b@example.com"|escape_url }}|{{ "tel:+1 555"|escape_url }}'),
+      '/a b|#x|?q=1&amp;r=2|//example.com/x|MAILTO:A@EXAMPLE.COM||tel:+1555'));
+  test('escape_url gives nothing for anything else', () =>
+    assert.equal(r('[{{ "page.html"|escape_url }}][{{ "./x"|escape_url }}][{{ "javascript:alert(1)"|escape_url }}][{{ "ftp://example.com/x"|escape_url }}][{{ 12|escape_url }}][{{ none|escape_url }}][{{ "not a url"|escape_url }}]'),
+      '[][][][][][][]'));
   test('xmlattr (Jinjava joins with newlines and keeps nulls)', () => assert.equal(r('<a{{ {"href": "/x", "skip": none}|xmlattr }}>'), '<a href="/x"\nskip="">'));
   test('xmlattr reads its argument as Java does', () => assert.equal(r("<a{{ {'x': 1}|xmlattr('no') }}>|<a{{ {'x': 1}|xmlattr('yes') }}>"), '<ax="1">|<a x="1">'));
   test('tojson / fromjson', () => assert.equal(r('{{ {"a": [1, "b"]}|tojson }} {{ (\'{"x": 2}\'|fromjson).x }}'), '{"a":[1,"b"]} 2'));
