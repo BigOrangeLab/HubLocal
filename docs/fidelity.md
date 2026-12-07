@@ -298,6 +298,13 @@ checked on a portal:
   the field replaces both. `default_value_path` works the same way for the
   whole value, and for every field type, not just fonts.
 - A size given as `{"value": 16, "units": "px"}` prints as `16px` in `.css`.
+- A name that is a list (`Example Sans, Arial`) or holds a quote is printed
+  as written, and a variant other than a weight, `regular` or `italic` adds no
+  `font-weight`.
+
+The proposed portal case `theme_font_style_inherited` (fixture theme
+`oracle/hubspot/fixtures/hl_theme_font/`) covers most of these; it has no
+recorded result yet, so `npm run oracle:hubspot` skips it.
 
 ### HubDB values
 

@@ -101,14 +101,15 @@ export function themeFont(v: unknown): Values {
   };
   if (!font) return out;
   // A published page quoted a name with a space ('Example Sans'); names
-  // without one (Lato) print bare, as in the theme_values case.
-  const name = /\s/.test(font) && !/^(['"]).*\1$/.test(font) ? `'${font}'` : font;
+  // without one (Lato) print bare, as in the theme_values case. A list of
+  // names, or one that holds a quote, is left as written.
+  const name = /\s/.test(font) && !/[,'"]/.test(font) ? `'${font}'` : font;
   const family = out.fallback ? `${name}, ${String(out.fallback)}` : name;
   const given = isObj(o.styles) ? o.styles : {};
   const variant = typeof out.variant === 'string' ? out.variant : '';
   // "700", "700italic"; "regular" and "italic" are the normal weight.
   const weight = /^\d+/.exec(variant)?.[0];
-  const styleWeight = weight ?? (variant ? 'normal' : undefined);
+  const styleWeight = weight ?? (/^(regular|italic)$/i.test(variant) ? 'normal' : undefined);
   const styles: Values = { ...given };
   if (!has(styles, 'font-family')) styles['font-family'] = family;
   if (styleWeight && !has(styles, 'font-weight')) styles['font-weight'] = weight ? Number(weight) : styleWeight;
@@ -125,7 +126,9 @@ export function themeFont(v: unknown): Values {
     ...(/italic/i.test(variant) && !has(given, 'font-style') ? ['font-style: italic'] : []),
   ];
   // Newer font fields give size as {value, units}.
-  const size = isObj(out.size) ? `${String(out.size.value ?? '')}${String(out.size.units ?? '')}` : out.size != null ? `${String(out.size)}${String(out.size_unit ?? '')}` : null;
+  const set = (x: unknown) => x !== undefined && x !== null && x !== '';
+  const size = isObj(out.size) ? (set(out.size.value) ? `${String(out.size.value)}${String(out.size.units ?? '')}` : null)
+    : set(out.size) ? `${String(out.size)}${String(out.size_unit ?? '')}` : null;
   out.css = (out.color ? `color: ${String(out.color)};` : '') + (size ? `font-size: ${size};` : '') + decls.join('; ') + ';';
   return out;
 }
@@ -161,8 +164,11 @@ const OBJECT_FIELDS: Record<string, string> = {
   spacing: '{"padding": {"top": {"value": 10, "units": "px"}}}',
 };
 
-/** The whole theme, for following `inherited_value` paths; busy holds the fields being worked out. */
-interface Inheritance { fields: unknown[]; settings: unknown; busy: Set<string>; warned: Set<string> }
+/**
+ * The whole theme, for following `inherited_value` paths: busy holds the
+ * fields being worked out, and raw the values already worked out for them.
+ */
+interface Inheritance { fields: unknown[]; settings: unknown; busy: Set<string>; warned: Set<string>; raw: Map<string, unknown> }
 
 function fieldAt(fields: unknown[], settings: unknown, names: string[]): { f: ThemeField; setting: unknown } | null {
   let list = fields;
@@ -192,15 +198,34 @@ function inheritedAt(inh: Inheritance, path: string, from: string, warn: Warn): 
   }
   for (let i = parts.length; i > 0; i--) {
     const hit = fieldAt(inh.fields, inh.settings, parts.slice(0, i));
-    if (!hit || hit.f.type === 'group') continue;
+    if (!hit) continue;
+    if (hit.f.type === 'group') {
+      // Nothing longer matched, so the path names no field.
+      if (i < parts.length) break;
+      warn(`theme field ${from} inherits from ${path}, which is a group, not a field, so it isn't inherited`);
+      return undefined;
+    }
     const key = parts.slice(0, i).join('.');
     if (inh.busy.has(key)) {
       warn(`theme field ${from} inherits from ${path}, which inherits back from it, so it isn't inherited`);
       return undefined;
     }
-    const ok = !OBJECT_FIELDS[String(hit.f.type)] || hit.setting === undefined || isObj(hit.setting);
-    let v = rawValue(hit.f, ok ? hit.setting : undefined, key, inh, warn);
-    for (const p of parts.slice(i)) v = isObj(v) && has(v, p) ? v[p] : undefined;
+    let v: unknown;
+    if (inh.raw.has(key)) v = inh.raw.get(key);
+    else {
+      const ok = !OBJECT_FIELDS[String(hit.f.type)] || hit.setting === undefined || isObj(hit.setting);
+      v = rawValue(hit.f, ok ? hit.setting : undefined, key, inh, warn);
+      inh.raw.set(key, v);
+    }
+    for (const p of parts.slice(i)) {
+      // A field with no value has nothing to give; a value without the property is likely a typo in the path.
+      if (v === undefined || v === null) return undefined;
+      if (!isObj(v) || !has(v, p)) {
+        warn(`theme field ${from} inherits from ${path}, but ${key} has no ${parts.slice(i).join('.')}, so it isn't inherited`);
+        return undefined;
+      }
+      v = v[p];
+    }
     return v;
   }
   warn(`theme field ${from} inherits from ${path}, which isn't a field in fields.json, so it isn't inherited`);
@@ -219,13 +244,15 @@ function rawValue(f: ThemeField, setting: unknown, path: string, inh: Inheritanc
     try {
       if (typeof iv.default_value_path === 'string') {
         const v = inheritedAt(inh, iv.default_value_path, path, warn);
-        if (v !== undefined) raw = merge(raw, copyTree(v));
+        if (isObj(v) || (v !== undefined && v !== null && !isObj(raw))) raw = merge(raw, copyTree(v));
+        else if (v !== undefined && v !== null) warn(`theme field ${path} inherits its whole value from ${iv.default_value_path}, which isn't an object like its own, so it isn't inherited`);
       }
       if (isObj(iv.property_value_paths)) {
         for (const [prop, p] of Object.entries(iv.property_value_paths)) {
           if (typeof p !== 'string' || prop === '__proto__') continue;
           const v = inheritedAt(inh, p, path, warn);
-          if (v !== undefined) raw = { ...(isObj(raw) ? raw : {}), [prop]: copyTree(v) };
+          // An unset value (none) doesn't replace the field's own.
+          if (v !== undefined && v !== null) raw = { ...(isObj(raw) ? raw : {}), [prop]: copyTree(v) };
         }
       }
     } finally {
@@ -275,7 +302,7 @@ function groupValue(fields: unknown[], settings: unknown, prefix: string, warn: 
 export function themeValues(fields: unknown, settings?: Record<string, unknown>, warn: Warn = () => {}): Values {
   const list = Array.isArray(fields) ? fields : [];
   const copied = settings === undefined ? undefined : copyTree(settings);
-  return groupValue(list, copied, '', warn, { fields: list, settings: copied, busy: new Set(), warned: new Set() });
+  return groupValue(list, copied, '', warn, { fields: list, settings: copied, busy: new Set(), warned: new Set(), raw: new Map() });
 }
 
 /** The nearest folder above `page` (from the loader's root) with a theme.json, or null. */

@@ -106,7 +106,8 @@ All notable changes to this project are documented here. The format follows
   field type). A family name with a space is quoted (`'Example Sans'`), and the
   variants `regular` and `italic` give `font-weight: normal`, as on a
   published page. A font size given as `{"value": 16, "units": "px"}` goes
-  into `.css` as `16px`.
+  into `.css` as `16px`. Proposed portal case `theme_font_style_inherited`,
+  with the `hl_theme_font` fixture theme (skipped until rendered on a portal).
 - A `{% module %}` argument that is a dict or list holding variables or
   expressions (`settings={"category": {"id": cat_id}}`,
   `hero={"src": row.image.url|escape_url}`) is evaluated in the template's

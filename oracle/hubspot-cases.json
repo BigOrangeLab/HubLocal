@@ -1238,6 +1238,12 @@
   "context": {}
  },
  {
+  "name": "theme_font_style_inherited",
+  "dir": "_fx/hl_theme_font/templates",
+  "template": "[{{ theme.type.body.style }}]\n[{{ theme.type.heading.style }}|{{ theme.type.heading.font_set }}]\n[{{ theme.type.own.font }}]\n[{{ theme.type.em.style }}]\n[{{ theme.type.bold_italic.style }}]\n[{{ theme.type.whole.style }}]\n[{{ theme.type.body.css }}]\n[{{ theme.type.heading.css }}]",
+  "context": {}
+ },
+ {
   "name": "zd_today",
   "template": "[{{ (today()|string)[10:] }}|{{ (today('Asia/Tokyo')|string)[10:] }}|{{ (today('UTC')|string)[10:] }}|{{ (today('+05:30')|string)[10:] }}]\n[{{ today('Asia/Tokyo').hour }}|{{ today('Asia/Tokyo').minute }}|{{ today('Asia/Tokyo').second }}|{{ today('Asia/Tokyo').zone }}|{{ today('Asia/Tokyo').offset }}|{{ today('Asia/Tokyo').month }}|{{ today('Asia/Tokyo').day }}|{{ today('Asia/Tokyo').microsecond }}|{{ today('Asia/Tokyo').dayOfMonth == (today('Asia/Tokyo')|datetimeformat('%d')|int) }}|{{ today('Asia/Tokyo').monthValue == (today('Asia/Tokyo')|datetimeformat('%m')|int) }}|{{ today('Asia/Tokyo').year is number }}]\n[{{ today('Asia/Tokyo')|datetimeformat('%H:%M %z') }}|{{ (today('Asia/Tokyo')|unixtimestamp) % 3600000 }}|{{ today().zone }}|{{ today().offset }}|{{ today()|datetimeformat('%H:%M %Z') }}|{{ today('+05:30').zone }}|{{ type(today()) }}]",
   "context": {}

@@ -204,6 +204,33 @@ describe('font fields: style, variants and inherited values (#94)', () => {
     assert.match(msgs, /type\.a inherits from theme\.type\.nope\.variant, which isn't a field/);
     assert.match(msgs, /inherits back from it/);
   });
+  test('a list of names, or a name with a quote, is left as written; other variants add no weight', () => {
+    const r = render('t/p.html', fontTheme([
+      { name: 'a', type: 'font', default: { font: 'Example Sans, Arial', variant: 'bold' } },
+      { name: 'b', type: 'font', default: { font: "Example's Script" } },
+    ], '{{ theme.type.a.style }}\n{{ theme.type.b.styles["font-family"] }}'));
+    assert.equal(r.output, "font-family: Example Sans, Arial; font-style: normal; text-decoration: none\nExample's Script");
+  });
+  test('an empty size leaves font-size out of css', () => {
+    const r = render('t/p.html', fontTheme([
+      { name: 'a', type: 'font', default: { font: 'Lato', size: { units: 'px', value: null } } },
+      { name: 'b', type: 'font', default: { font: 'Lato', size: '', size_unit: 'px' } },
+    ], '{{ theme.type.a.css }}|{{ theme.type.b.css }}'));
+    assert.equal(r.output, 'font-family: Lato;|font-family: Lato;');
+  });
+  test('a missing property, a group, or a value of the wrong shape is warned about', () => {
+    const r = render('t/p.html', fontTheme([
+      body,
+      { name: 'a', type: 'font', default: { font: 'A' }, inherited_value: { property_value_paths: { variant: 'theme.type.body.nope' } } },
+      { name: 'b', type: 'font', default: { font: 'B' }, inherited_value: { default_value_path: 'theme.type' } },
+      { name: 'c', type: 'font', default: { font: 'C' }, inherited_value: { default_value_path: 'theme.type.body.font' } },
+    ], '{{ theme.type.a.font }}{{ theme.type.b.font }}{{ theme.type.c.font }}'));
+    assert.equal(r.output, 'ABC');
+    const msgs = r.warnings.map((w) => w.message).join('\n');
+    assert.match(msgs, /type\.body has no nope/);
+    assert.match(msgs, /which is a group, not a field/);
+    assert.match(msgs, /type\.c inherits its whole value from theme\.type\.body\.font, which isn't an object/);
+  });
   test('a color can inherit too', () => {
     const r = render('t/p.html', fontTheme([
       { name: 'main', type: 'color', default: { color: '#336699' } },
