@@ -264,11 +264,11 @@ export function createDevServer(opts: DevServerOptions): DevServer {
   };
 
   /**
-   * A stylesheet renders through HubL first, as HubSpot renders HubL in
-   * design manager CSS (includes, theme values). A template error gives a
-   * 500 with the message in a CSS comment.
+   * A stylesheet or script renders through HubL first, as HubSpot renders
+   * HubL in design manager CSS and JavaScript (includes, theme values). A
+   * template error gives a 500 with the message in a comment.
    */
-  const sendCss = (req: IncomingMessage, res: ServerResponse, rel: string, url: URL): void => {
+  const sendRendered = (req: IncomingMessage, res: ServerResponse, rel: string, url: URL): void => {
     let body: string;
     let status = 200;
     try {
@@ -277,9 +277,10 @@ export function createDevServer(opts: DevServerOptions): DevServer {
       const message = e instanceof Error ? e.message : String(e);
       process.stderr.write(`error: ${url.pathname} ${message}\n`);
       status = 500;
-      body = `/* HubLocal: template error in ${rel}: ${message} */\n`.replace(/\*\/(?=.)/g, '* /');
+      const safe = (s: string) => s.replace(/\*\//g, '* /');
+      body = `/* HubLocal: template error in ${safe(rel)}: ${safe(message)} */\n`;
     }
-    const type = MIME['.css'];
+    const type = MIME[extname(rel).toLowerCase()];
     if (req.method === 'HEAD') { res.writeHead(status, { 'Content-Type': type, 'Content-Length': Buffer.byteLength(body), 'Cache-Control': 'no-store' }); res.end(); return; }
     send(res, status, type, body);
   };
@@ -395,14 +396,16 @@ export function createDevServer(opts: DevServerOptions): DevServer {
     if (file && extname(file) === '.html' && isFile(file)) { render(res, path.slice(1), url); return; }
     const template = resolveRoute(root, path);
     if (template) { render(res, template, url); return; }
-    // A file under root that isn't a template: a stylesheet renders through
-    // HubL (but not a module's own CSS, inside a .module folder); anything
-    // else, JavaScript included, is served as it is.
+    // A file under root that isn't a template: a .css or .js file renders
+    // through HubL, except a module's own files (inside a .module folder) and
+    // node_modules, which `hs upload` leaves out; anything else is served as it is.
     if (file && !isPrivate(file)) {
       let size = -1;
       try { const st = statSync(file); if (st.isFile()) size = st.size; } catch { /* not there */ }
       const rel = relative(root, file).split(sep).join('/');
-      if (size >= 0 && extname(file).toLowerCase() === '.css' && !rel.split('/').some((p) => p.endsWith('.module'))) { sendCss(req, res, rel, url); return; }
+      const parts = rel.split('/');
+      const hubl = ['.css', '.js'].includes(extname(file).toLowerCase()) && !parts.some((p) => p.endsWith('.module') || p === 'node_modules');
+      if (size >= 0 && hubl) { sendRendered(req, res, rel, url); return; }
       if (size >= 0) { sendFile(req, res, file, size); return; }
     }
     notFound();
