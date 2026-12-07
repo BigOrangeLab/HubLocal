@@ -299,7 +299,7 @@ the field.
 
 | Field name | Status | What HubSpot does |
 |---|---|---|
-| `name` | **Confirmed** on a portal (#98) | The upload fails with `field name cannot be 'name'`. The module's HTML and CSS upload but its fields don't, so it's left half updated. In `module.html`, `name` is the module's own name. |
+| `name` | **Confirmed** on a portal (#98) | The upload fails with `field name cannot be 'name'`. The module's HTML and CSS upload but its fields aren't saved, so the module on HubSpot doesn't match your files. In `module.html`, `name` is the module's own name. |
 
 **Suspected, unverified:** `label`, `type`, `id`, `module_id` and
 `css_class` are other names a module or field already uses, so HubSpot may

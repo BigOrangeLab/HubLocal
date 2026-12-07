@@ -301,6 +301,7 @@ describe('field names HubSpot refuses on upload (#98)', () => {
   test('once per module and render, however often it is used', () => {
     const res = render('{% module "a" path="../modules/top" %}{% module "b" path="../modules/top" %}{% module "c" path="../modules/team" %}');
     assert.equal(res.warnings.length, 2);
+    assert.equal(res.extras.size, 0);
   });
   test('a label or default of "name" is fine', () => {
     const res = render('{% module "o" path="../modules/ok" no_wrapper=true %}');
