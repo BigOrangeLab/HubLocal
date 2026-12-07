@@ -15,7 +15,7 @@
 // Tags whose output comes from HubSpot's servers ({% form %}, {% cta %},
 // {% icon %}, ...) render a marked placeholder inside the same wrapper, and warn.
 
-import type { Environment, RenderContext, TagCall } from '../core/environment.ts';
+import { Renderer, type Environment, type RenderContext, type TagCall } from '../core/environment.ts';
 import { escapeHtml, isTruthy, toStr, splitKwargs } from '../core/runtime.ts';
 import { argValue, literalOrText, splitModuleArgs, collectAttributes, setAttribute, namelessTagId, type ArgValue } from './modules.ts';
 import { decodeEntities } from './sanitize.ts';
@@ -199,6 +199,44 @@ export function hubSpotModuleValues(path: string, get: Get, keys: Iterable<strin
 const moduleDiv = (name: string, type: string | null, body: string, email = false) =>
   `<div id="hs_cos_wrapper_${name}" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module${type ? ` widget-type-${type}` : ''}" style="${email ? EMAIL_STYLE : ''}" data-hs-cos-general-type="widget" data-hs-cos-type="module">${body}</div>`;
 
+/** Saved rich text being rendered, per render, so html that includes its own module isn't rendered inside itself. */
+const renderingHtml = new WeakMap<Map<string, unknown>, Set<string>>();
+
+/**
+ * Rich text saved in the page editor, with any HubL in it rendered, as
+ * Jinjava renders text that {{ }} prints (Renderer.renderNested: text that
+ * fails is printed as it is, with a warning). A published page rendered the
+ * {{ include_custom_fonts(...) }} calls HubSpot's editor writes there. Values
+ * written in the template aren't touched (their quoted HubL was rendered
+ * already), nor is text HubSpot leaves for send time (ctx.deferredText).
+ */
+export function savedHtml(ctx: RenderContext, a: ArgValue): ArgValue {
+  if (!a.saved || !/\{[{%]/.test(a.text) || ctx.deferredText.has(a.text)) return a;
+  let active = renderingHtml.get(ctx.extras);
+  if (!active) renderingHtml.set(ctx.extras, active = new Set());
+  if (active.has(a.text)) {
+    ctx.warn('Saved rich text includes the module it belongs to, so HubLocal prints it there as it is instead of rendering it inside itself');
+    return a;
+  }
+  active.add(a.text);
+  try {
+    const html = new Renderer(ctx).renderNested(a.text);
+    return { text: html, value: html };
+  } finally {
+    active.delete(a.text);
+  }
+}
+
+/** A getter whose saved html is rendered (savedHtml), once. */
+function hublInHtml(ctx: RenderContext, get: Get): Get {
+  let done: ArgValue | undefined;
+  return (k) => {
+    const a = get(k);
+    if (k !== 'html' || !a) return a;
+    return (done ??= savedHtml(ctx, a));
+  };
+}
+
 /**
  * One of HubSpot's default modules, or null for a path it doesn't have.
  * noWrapper drops the module's div but keeps the widget's span, as on a portal.
@@ -213,6 +251,10 @@ export function renderHubSpotModule(ctx: RenderContext, path: string, name: stri
   const email = isEmail(ctx);
   const given = [...new Set(keys)].filter((k) => !['path', 'no_wrapper', 'label', 'export_to_template_context'].includes(k));
   if (m) {
+    // HubL in a rich text module's html is rendered, as Jinjava renders text
+    // that {{ }} prints: a published page's saved rich text lost its
+    // {{ include_custom_fonts(...) }} call this way.
+    if (m.type === 'rich_text') get = hublInHtml(ctx, get);
     if (m.type === 'linked_image') {
       const direct = given.filter((k) => ['src', 'alt', 'width', 'height', 'target'].includes(k));
       if (direct.length) ctx.warn(`${tag} "${name}": @hubspot/${id} ignores ${direct.join(', ')}; HubSpot reads the image from img={"src": ..., "alt": ..., "width": ...}${direct.includes('target') ? ' and always opens links with target="_parent"' : ''}`, line);
@@ -291,7 +333,12 @@ function args(call: TagCall) {
   // Values saved in the page editor win over the tag's (see page.ts).
   const saved = name ? storedWidget(call.ctx, name) : null;
   const get: Get = (k) => {
-    if (saved && Object.hasOwn(saved, k) && !['no_wrapper', 'export_to_template_context', 'label'].includes(k)) return storedArg(saved[k]);
+    if (saved && Object.hasOwn(saved, k) && !['no_wrapper', 'export_to_template_context', 'label'].includes(k)) {
+      // Saved rich text has its HubL rendered, as for the @hubspot/rich_text module (savedHtml).
+      if (k !== 'html') return storedArg(saved[k]);
+      if (!cache.has(k)) cache.set(k, savedHtml(call.ctx, storedArg(saved[k])));
+      return cache.get(k);
+    }
     const raw = map.get(k);
     if (raw === undefined) return undefined;
     if (!cache.has(k)) cache.set(k, argValue(raw, call.ctx));

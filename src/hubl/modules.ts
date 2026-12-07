@@ -168,7 +168,11 @@ export function parseLiteral(s: string): unknown {
  * literal is evaluated as an expression instead (see evalArg). Which of the
  * two a field gets depends on the field's type (see override).
  */
-export interface ArgValue { text: string; value: unknown }
+export interface ArgValue {
+  text: string; value: unknown;
+  /** Saved in the page editor (page.ts storedArg), not written in the template. */
+  saved?: boolean;
+}
 
 export function argValue(raw: string, ctx: RenderContext): ArgValue {
   const render = (s: string) => (/\{[{%]/.test(s) ? ctx.renderString(s, ctx.template) : s);

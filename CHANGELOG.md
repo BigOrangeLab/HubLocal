@@ -12,6 +12,13 @@ All notable changes to this project are documented here. The format follows
   text tag, prints its value inside HubSpot's `<div ... data-hs-cos-field="...">`
   wrapper, as on a published page. It used to warn `Unknown tag` and print
   nothing. Proposed portal case `inline_rich_text_in_module`.
+- `include_custom_fonts(...)`, which HubSpot's rich text editor writes into
+  content, prints nothing (with a warning), as on a published page. It used to
+  be left in the page as raw `{{ include_custom_fonts(...) }}` text.
+- HubL in rich text saved in the page editor (in a `@hubspot/rich_text`
+  module, or a `{% rich_text %}` or `widget_block rich_text` tag) is rendered,
+  as Jinjava renders text that `{{ }}` prints, so it behaves as on a published
+  page. Proposed portal case `include_custom_fonts_prints_nothing`.
 - Render a page pulled with `hublocal content pull` with the values saved in
   its page editor: `hublocal render --page /about` (or an id, or a dynamic
   page's row such as `/events/boston`), `hublocal serve --pages`, a route's
