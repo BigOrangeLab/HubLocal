@@ -122,6 +122,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Inside a module, a built-in tag with a name gets the module's name first in
+  its wrapper id (`hs_cos_wrapper_<module>_<name>`), as a portal showed for
+  `text`, `rich_text`, `inline_rich_text` and `menu`.
 - A template loses the whitespace at the end of its file, as a portal showed
   for included files (`x\n\n` printed as `x`).
 - `escape_url` follows what a portal renders (#85): an `http(s)` URL is

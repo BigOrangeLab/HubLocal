@@ -720,6 +720,19 @@ export function namelessTagId(ctx: RenderContext): string | null {
   return typeof m === 'string' ? `${m}_` : null;
 }
 
+/**
+ * A built-in tag's wrapper id inside a module's module.html: the module's
+ * name and "_", then the tag's own name, if it has one (a portal gave
+ * hs_cos_wrapper_nt_t2 for {% text "t2" %} in a module named "nt", and the
+ * same for rich_text, inline_rich_text and menu: named_tags_in_module,
+ * menu_nameless_in_module). Outside a module, the tag's name as it is; null
+ * for a nameless tag there, which keeps its own default.
+ */
+export function tagId(ctx: RenderContext, name: string): string | null {
+  const prefix = namelessTagId(ctx);
+  return prefix === null ? (name || null) : prefix + name;
+}
+
 /** Store a module_attribute or widget_attribute value; false outside a block. */
 export function setAttribute(ctx: RenderContext, field: string, value: string): boolean {
   const sink = ctx.extras.get(ATTRS) as Map<string, string> | undefined;

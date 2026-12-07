@@ -151,7 +151,8 @@ describe('tags with no name inside a module', () => {
     .getTemplate('theme/page.html').renderWithDetails({});
   const ids = [...r.output.matchAll(/<span id="hs_cos_wrapper_([^"]*)"[^>]*hs_cos_wrapper_type_(\w+)/g)].map((m) => `${m[1]}:${m[2]}`);
   test('take the module name and "_"', () => {
-    assert.deepEqual(ids.slice(0, 5), ['footer_:menu', 'footer_:menu', 'footer_:form', 'footer_:text', 'own:menu']);
+    // A named tag gets the module's name first too (named_tags_in_module, menu_nameless_in_module).
+    assert.deepEqual(ids.slice(0, 5), ['footer_:menu', 'footer_:menu', 'footer_:form', 'footer_:text', 'footer_own:menu']);
     assert.match(r.output, /<div id="hs_menu_wrapper_footer_" [^>]*data-sitemap-name="default" data-menu-id="77"/);
     // The second menu field is empty, so that menu is the placeholder.
     assert.match(r.output, /data-sitemap-name="default_horizontal_menu_html"/);

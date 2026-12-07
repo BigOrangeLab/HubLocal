@@ -192,8 +192,9 @@ prints the menu:
 - Flat menus match HubSpot exactly, checked on a portal: the wrapper, one
   `<li>` per item, and `href="javascript:;"` for an item with no URL.
 - The tag's name becomes the wrapper's id; without a name it's `menu_<id>`.
-  Inside a custom module's `module.html`, a menu with no name takes the
-  module's name and `_` instead (`hs_cos_wrapper_footer_` in a module named
+  Inside a custom module's `module.html`, a menu's id starts with the module's
+  name and `_` (`hs_cos_wrapper_footer_own` for a menu named `own`); a menu
+  with no name takes just that (`hs_cos_wrapper_footer_` in a module named
   `footer`), so two nameless menus in one module share an id. This was seen
   on a published page; see [Tags with no name](modules.md#tags-with-no-name).
 - HubL inside a quoted argument is rendered, as for other built-in tags:
