@@ -293,6 +293,7 @@ function makeSite(): { dir: string; db: string } {
   importContentJson(content, { pages: [
     PAGE,
     { id: '5004', name: 'Events', htmlTitle: 'All events', slug: 'events', url: 'https://www.example.com/events', templatePath: 'theme/templates/event.html', dynamicPageHubDbTableId: '10', widgets: { hero: widget('hero', { heading: 'Event heading' }) } },
+    { id: '5006', name: 'Landing', slug: 'landing', url: 'https://www.example.com/landing', templatePath: '@hubspot/growth/templates/home.html' },
   ] });
   content.close();
   return { dir, db };
@@ -325,6 +326,13 @@ test('hublocal render --page', async () => {
     assert.match(run('--page', '/nowhere').stderr, /no page with that id or URL path/);
     assert.match(run('--page', 'sample', '--hubdb-path', 'x').stderr, /isn't a HubDB dynamic page/);
     assert.match(spawnSync(process.execPath, [cli, 'render', '--db', db, '--page', 'sample'], { encoding: 'utf8' }).stderr, /give --root/);
+    // A page on one of HubSpot's own themes says so, and how to render it anyway.
+    const theme = run('--page', '/landing');
+    assert.equal(theme.status, 1);
+    assert.match(theme.stderr, /uses HubSpot's own theme @hubspot\/growth, whose templates aren't part of your design manager files/);
+    const own = run('theme/templates/export.html', '--page', '/landing');
+    assert.equal(own.status, 0, own.stderr);
+    assert.equal(own.stdout, run('theme/templates/export.html').stdout);
     assert.match(spawnSync(process.execPath, [cli, 'serve', '--root', dir, '--page', 'sample'], { encoding: 'utf8' }).stderr, /--page is for render/);
   } finally {
     rmSync(dir, { recursive: true, force: true });

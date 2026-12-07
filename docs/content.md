@@ -69,6 +69,12 @@ the page's values with another one: `hublocal render templates/new.html
 `about`, or the full URL) or by slug. When several pages have the path, a
 published one wins over a draft or an A/B variant, with a warning.
 
+A page built on one of HubSpot's own themes has a `templatePath` such as
+`@hubspot/growth/templates/home.html`. Those templates aren't part of the
+portal's design manager files, so `--page` stops and says so. Put a copy at
+that path under `--root`, or name one of your own templates to render the
+page's saved content with.
+
 With `serve`, `--pages` renders each pulled page at its own path, and
 `/__hublocal` lists them. A route can also name a page:
 `{"/about": {"page": "/about"}}`, or `{"/new": {"page": 123456789, "template":

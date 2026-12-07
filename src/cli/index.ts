@@ -268,7 +268,12 @@ async function main(argv: string[]): Promise<void> {
       tpl = pageTemplate(opts.page) ?? undefined;
       if (!tpl) fail(`--page ${values.page}: the page has no templatePath; name the template to render it with`);
       if (!values.root) fail(`--page ${values.page}: give --root, the design manager's top level, where the page's template ${tpl} is`);
-      if (!existsSync(resolve(values.root, tpl))) fail(`--page ${values.page}: the page's template ${tpl} isn't under --root ${values.root}; --root should be the design manager's top level (the folder "hs fetch" wrote), or name the template to use`);
+      if (!existsSync(resolve(values.root, tpl))) {
+        // A page built on one of HubSpot's own themes (@hubspot/growth, ...):
+        // its templates aren't among the portal's design manager files.
+        if (tpl.startsWith('@hubspot/')) fail(`--page ${values.page}: the page uses HubSpot's own theme ${tpl.split('/').slice(0, 2).join('/')}, whose templates aren't part of your design manager files, so ${tpl} isn't under --root ${values.root}. Put a copy of it at that path under --root, or name one of your own templates to render the page's saved content with`);
+        fail(`--page ${values.page}: the page's template ${tpl} isn't under --root ${values.root}; --root should be the design manager's top level (the folder "hs fetch" wrote), or name the template to use`);
+      }
     }
     if (!tpl) fail('render needs a template path, or --page');
     let file = resolve(tpl);
