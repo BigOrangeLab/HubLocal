@@ -488,11 +488,12 @@ function moduleDir(path: string): string {
   return p.startsWith('/') || p.startsWith('./') || p.startsWith('../') ? p : './' + p;
 }
 
-function readJson(ctx: RenderContext, name: string): unknown {
+/** A JSON file next to a template, with the name the loader found it under. */
+function readJson(ctx: RenderContext, name: string): { name: string; value: unknown } | undefined {
   const r = ctx.env.loader?.resolve(name, ctx.template);
   if (!r) return undefined;
   try {
-    return JSON.parse(r.load());
+    return { name: r.name, value: JSON.parse(r.load()) };
   } catch (e) {
     ctx.warn(`${r.name} isn't valid JSON: ${(e as Error).message}`);
     return undefined;
@@ -501,39 +502,40 @@ function readJson(ctx: RenderContext, name: string): unknown {
 
 /**
  * Field names HubSpot refuses when a module is uploaded, at any depth, with
- * the error the upload fails with. Only names confirmed on a portal belong here; see
- * docs/fidelity.md#module-field-names for the ones that are only suspected.
+ * the error the upload fails with. Only names confirmed on a portal belong
+ * here; see docs/fidelity.md#module-field-names for the ones that are only
+ * suspected.
  */
 const RESERVED_FIELD_NAMES: ReadonlyMap<string, string> = new Map([
-  // Upload fails with "field name cannot be 'name'" (#98). In module.html,
-  // `name` is the module's own name.
+  // #98. In module.html, `name` is the module's own name.
   ['name', "field name cannot be 'name'"],
 ]);
-const CHECKED_FIELDS = 'module-fields-checked';
+/**
+ * The fields.json files already checked, per render. Keyed by the render's
+ * extras map (one per render, shared by its modules) so the bookkeeping
+ * stays out of renderWithDetails().extras.
+ */
+const checkedFields = new WeakMap<Map<string, unknown>, Set<string>>();
 
 /**
  * Warn about each field HubSpot won't upload, once per fields.json and
  * render. Locally the module still renders with the field.
  */
 function checkFieldNames(ctx: RenderContext, fields: unknown[], file: string, line?: number): void {
-  const found: string[] = [];
+  let checked = checkedFields.get(ctx.extras);
+  if (!checked) checkedFields.set(ctx.extras, checked = new Set());
+  if (checked.has(file)) return;
+  checked.add(file);
   const walk = (list: unknown[], prefix: string): void => {
     for (const f of list) {
       if (!isPlainObject(f) || typeof f.name !== 'string') continue;
       const path = prefix + f.name;
       const error = RESERVED_FIELD_NAMES.get(f.name);
-      if (error) found.push(`${file}: HubSpot won't upload a field named "${f.name}" (${path}): the upload fails with "${error}" and leaves the module with its new HTML and CSS but its old fields. Rename the field, and its uses in module.html`);
+      if (error) ctx.warn(`${file}: HubSpot won't upload a field named "${f.name}" (${path}): the upload fails with "${error}", and the module's fields aren't saved although its HTML and CSS are. Rename the field, and its uses in module.html`, line);
       if (Array.isArray(f.children)) walk(f.children, `${path}.`);
     }
   };
   walk(fields, '');
-  if (!found.length) return;
-  // Only a module with a problem is remembered, so a clean render's extras stay empty.
-  let checked = ctx.extras.get(CHECKED_FIELDS) as Set<string> | undefined;
-  if (!checked) ctx.extras.set(CHECKED_FIELDS, checked = new Set());
-  if (checked.has(file)) return;
-  checked.add(file);
-  for (const m of found) ctx.warn(m, line);
 }
 
 /**
@@ -654,8 +656,8 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
   }
 
   const fieldsJson = readJson(ctx, `${dir}/fields.json`);
-  const fields: Field[] = Array.isArray(fieldsJson) ? fieldsJson : [];
-  checkFieldNames(ctx, fields, joinTemplatePath(`${dir}/fields.json`, ctx.template)[0], line);
+  const fields: Field[] = Array.isArray(fieldsJson?.value) ? fieldsJson.value : [];
+  if (fieldsJson) checkFieldNames(ctx, fields, fieldsJson.name, line);
   const values = defaults(fields);
   for (const f of fields) {
     if (!f || typeof f.name !== 'string' || f.name === '__proto__') continue;
