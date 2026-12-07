@@ -100,6 +100,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- An `<img>` of a File Manager file (`https://<domain>/hubfs/…`) with a
+  `width` now gets the resized `src`, `srcset` and `sizes` a published HubSpot
+  page gives it, wherever it is on the page: rich text, a template or a
+  module (#110). The URLs go on the site's `domain`. SVGs, images without a
+  `width`, and other URLs are left alone. See docs/templates.md.
 - A module field named `name` or `body`, at any depth, now warns (an error under
   `--strict`), naming the module's `fields.json` and the field's path (#98).
   It still renders locally, but HubSpot refuses to upload the module ("field

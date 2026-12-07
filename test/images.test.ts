@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// File Manager images get HubSpot's resized src, srcset and sizes (#110). The
+// expected markup follows published HubSpot pages.
+
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHublEnvironment, MemoryLoader } from '../src/index.ts';
+import type { SiteConfig } from '../src/hubl/site.ts';
+
+const render = (tpl: string, site?: SiteConfig, context: Record<string, unknown> = {}) =>
+  createHublEnvironment({ loader: new MemoryLoader({}), site }).fromString(tpl, 'theme/templates/page.html').render(context);
+
+/** What a published page shows for a /hubfs/ file at the given size. */
+function expected(host: string, path: string, w: number, h: number | null, before: string, after = '>'): string {
+  const name = path.slice(path.lastIndexOf('/') + 1);
+  const r = (n: number, k: number) => Math.floor(n * k + 0.5);
+  const url = (k: number) => `https://${host}/hs-fs/hubfs/${path}?width=${r(w, k)}${h === null ? '' : `&amp;height=${r(h, k)}`}&amp;name=${name}`;
+  const srcset = [0.5, 1, 1.5, 2, 2.5, 3].map((k) => `${url(k)} ${r(w, k)}w`).join(', ');
+  return `<img src="${url(1)}"${before} srcset="${srcset}" sizes="(max-width: ${w}px) 100vw, ${w}px"${after}`;
+}
+
+describe('File Manager images', () => {
+  test('an <img> with a width gets the resized src, srcset and sizes; heights round half up', () => {
+    assert.equal(render('<img src="https://www.example.com/hubfs/app%20badge.png" alt="Badge" width="136" height="45" loading="lazy">'),
+      expected('www.example.com', 'app%20badge.png', 136, 45, ' alt="Badge" width="136" height="45" loading="lazy"'));
+    // Spelled out once: 45 × 0.5 = 22.5 gives 23, 45 × 2.5 = 112.5 gives 113.
+    assert.match(render('<img src="https://www.example.com/hubfs/a.png" width="136" height="45">'),
+      /\?width=68&amp;height=23&amp;name=a\.png 68w, .*\?width=340&amp;height=113&amp;name=a\.png 340w, .*\?width=408&amp;height=135&amp;name=a\.png 408w" sizes="\(max-width: 136px\) 100vw, 136px">$/);
+  });
+  test('without a height, the URLs have none; odd widths round half up', () => {
+    assert.equal(render('<img src="https://files.example.com/hubfs/images/2024/hero.webp" class="hero" alt="" width="681" style="max-width: 100%; height: auto;">'),
+      expected('files.example.com', 'images/2024/hero.webp', 681, null, ' class="hero" alt="" width="681" style="max-width: 100%; height: auto;"'));
+    // Attributes before src stay where they are.
+    assert.ok(render('<img class="hero" src="https://www.example.com/hubfs/a.png" width="10">').startsWith('<img class="hero" src="https://www.example.com/hs-fs/hubfs/a.png?width=10&amp;name=a.png" width="10" srcset='));
+    assert.match(render('<img src="https://www.example.com/hubfs/a.png" width="681">'), / 341w, .* 1022w, .* 1703w, .* 2043w"/);
+  });
+  test('the URLs are on the site\'s domain, whichever domain the file was on', () => {
+    assert.equal(render('<img src="https://files.example.com/hubfs/a.png" width="10" height="10">', { domain: 'www.example.com' }),
+      expected('www.example.com', 'a.png', 10, 10, ' width="10" height="10"'));
+  });
+  test('rich text, templates and modules alike: the whole page is checked', () => {
+    const rich = '<p>Text <img src="https://www.example.com/hubfs/inline.jpg" width="300" height="200" alt="Inline"></p>';
+    assert.equal(render('<div>{{ body }}</div>', undefined, { body: rich }),
+      `<div><p>Text ${expected('www.example.com', 'inline.jpg', 300, 200, ' width="300" height="200" alt="Inline"')}</p></div>`);
+  });
+  test('a self-closing tag keeps its ending; single-quoted and unquoted values work', () => {
+    assert.equal(render("<img src='https://www.example.com/hubfs/a.png' width=20 />"),
+      expected('www.example.com', 'a.png', 20, null, ' width=20', ' />'));
+  });
+  test('left as written: no width, SVG, a width that isn\'t whole pixels, a srcset already, other URLs', () => {
+    const same = [
+      '<img src="https://www.example.com/hubfs/a.png" alt="no width">',
+      '<img src="https://www.example.com/hubfs/a.png" style="width: 450px">',
+      '<img src="https://www.example.com/hubfs/logo.svg" width="106" height="44">',
+      '<img src="https://www.example.com/hubfs/logo.SVG" width="106">',
+      '<img src="https://www.example.com/hubfs/a.png" width="100%">',
+      '<img src="https://www.example.com/hubfs/a.png" width="0">',
+      '<img src="https://www.example.com/hubfs/a.png" width="10" height="auto">',
+      '<img src="https://www.example.com/hubfs/a.png" width="10" srcset="a.png 1x">',
+      '<img src="https://www.example.com/hubfs/a.png?v=2" width="10">',
+      '<img src="/hubfs/a.png" width="10">',
+      '<img src="https://cdn.example.com/images/a.png" width="10">',
+      '<img src="https://example-1.fs1.hubspotusercontent-na1.net/hubfs/1/a.png" width="10">',
+      '<img src="https://www.example.com:8080/hubfs/a.png" width="10">',
+      '<script>var t = \'<img src="https://www.example.com/hubfs/a.png" width="10">\';</script>',
+      '<!-- <img src="https://www.example.com/hubfs/a.png" width="10"> -->',
+      '<img src="https://www.example.com/hubfs/a.png" alt="say "hi" < there" width="10">',
+    ];
+    for (const t of same) assert.equal(render(t), t, t);
+  });
+  test('not in emails', () => {
+    const t = '<img src="https://www.example.com/hubfs/a.png" width="10">';
+    assert.equal(render(t, { pageType: 'email' }), t);
+  });
+});

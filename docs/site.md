@@ -48,7 +48,7 @@ the rest as `site` to `createHublEnvironment()`.
 | Field | Used for |
 |---|---|
 | `portalId` | `hub_id` and `portal_id` (default `0`). |
-| `domain`, `scheme` | `content.absolute_url`, `request.domain`, `request.full_url` (default `https://localhost`). |
+| `domain`, `scheme` | `content.absolute_url`, `request.domain`, `request.full_url` (default `https://localhost`), and the host of the resized URLs File Manager images get (see [File Manager images](templates.md#file-manager-images)). |
 | `language` | `html_lang`, lowercased (`fr-CA` gives `fr-ca`). HubSpot uses the domain's language; without this setting, HubLocal guesses from the locale. |
 | `languageDirection` | `html_lang_dir` (`rtl`). None by default, as on HubSpot. |
 | `followMeLinks` | The list `follow_me_links()` returns: the portal's social accounts, as dicts (`[{"service": "LinkedIn", "url": "https://..."}]`). Without it, the list is empty, as on a portal with no accounts. The dicts' fields haven't been checked on a portal. |

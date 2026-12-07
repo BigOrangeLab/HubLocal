@@ -335,6 +335,37 @@ The proposed portal case `theme_font_style_inherited` (fixture theme
 `oracle/hubspot/fixtures/hl_theme_font/`) covers most of these; it has no
 recorded result yet, so `npm run oracle:hubspot` skips it.
 
+### File Manager images
+
+A published page rewrites each `<img>` whose `src` is a File Manager file
+(`https://<domain>/hubfs/<path>`) and which has a `width` attribute: the
+`src` becomes `/hs-fs/hubfs/<path>?width=W&height=H&name=<file name>` on the
+page's domain, and a `srcset` (0.5, 1, 1.5, 2, 2.5 and 3 times the size,
+rounded half up) and `sizes="(max-width: Wpx) 100vw, Wpx"` are added after
+the other attributes (#110). **HubL**ocal does the same; see
+[templates.md](templates.md#file-manager-images).
+
+| What | Status |
+|---|---|
+| The markup above, for images with a width and height, or a width alone (no `height` in the URLs). | **Confirmed**: every one of about 450 such images on 60 published pages of one portal, and on a HubSpot-hosted blog, matched it exactly. |
+| It applies to every `<img>` on the page, not just rich text: images printed by templates and modules got it too. | **Confirmed** on the same pages. |
+| Images without a `width` attribute (with or without a CSS width), and SVG files with one, are left alone. | **Confirmed** on the same pages (about 3,500 images). |
+| The URLs move to the page's domain from another of the portal's domains. | **Confirmed**; locally that's the site's `domain`, or the file's own domain without one. |
+| A file on `*.hubspotusercontent*.net` is left alone. | Seen once, in a theme module from HubSpot; assumed for every such URL. |
+| A file on a domain that isn't the portal's is rewritten too. | Assumed: **HubL**ocal can't tell the portal's domains from others. |
+| A relative `/hubfs/` `src`, a `src` with a query, a `width` that isn't a whole number, and an `<img>` that already has a `srcset` are left alone. | Assumed. (An image imported with a `srcset` of its own had each of its URLs rewritten to `/hs-fs/`; **HubL**ocal leaves such an image as written.) |
+| A template preview does this too, and emails don't. | Assumed: the portal cases have no `/hubfs/` images, and **HubL**ocal skips emails. |
+
+HubSpot rewrites the page's HTML as a whole (see `xmlattr` under
+[Escaping](#escaping)); **HubL**ocal only changes `src` and adds the two
+attributes, and leaves the rest of the tag as written.
+
+The proposed portal case `img_hubfs_srcset` checks a template preview with
+images on a domain that isn't the portal's (`www.example.com`), a relative
+`/hubfs/` path, an SVG, an image without a width, and one with single-quoted
+attributes. It has no recorded result yet, so `npm run oracle:hubspot` skips
+it.
+
 ### HubDB values
 
 See [hubdb.md](hubdb.md#rows). In short: BOOLEAN columns are `1`/`0`, options
