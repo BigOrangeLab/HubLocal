@@ -104,3 +104,34 @@ describe('File Manager images', () => {
     assert.equal(render(t, { pageType: 'email' }), t);
   });
 });
+
+// Review follow-ups (#112), and what a fuller comparison with published pages showed.
+describe('File Manager images: follow-ups', () => {
+  const site: SiteConfig = { domain: 'www.example.com', portalId: 123 };
+  test('the portal\'s own file CDN is rewritten as /hubfs/ on the page\'s domain', () => {
+    // Published pages: 239 such images reproduced exactly; SVGs and images without a width were left alone there too.
+    const cdn = '<img src="https://123.fs1.hubspotusercontent-na1.net/hubfs/123/dir/Photo%201.webp" alt="P" width="704" height="752">';
+    assert.equal(render(cdn, site), expected('www.example.com', 'dir/Photo%201.webp', 704, 752, ' alt="P" width="704" height="752"'));
+    assert.equal(render('<img src="https://123.fs1.hubspotusercontent-na1.net/hubfs/123/icon.svg" width="40">', site), '<img src="https://123.fs1.hubspotusercontent-na1.net/hubfs/123/icon.svg" width="40">');
+    // Another portal's files, or no domain to serve them from: left as they are.
+    for (const s of [{ domain: 'www.example.com', portalId: 999 }, {}]) assert.equal(render(cdn, s), cdn);
+    const other = '<img src="https://456.fs1.hubspotusercontent-na1.net/hubfs/456/a.png" width="10">';
+    assert.equal(render(other, { domain: 'www.example.com' }), expected('www.example.com', 'a.png', 10, null, ' width="10"'));
+    assert.equal(render('<img src="https://456.fs1.hubspotusercontent-na1.net/hubfs/789/a.png" width="10">', { domain: 'www.example.com' }), '<img src="https://456.fs1.hubspotusercontent-na1.net/hubfs/789/a.png" width="10">');
+  });
+  test('a fractional height is dropped, and the image resized by its width (seen once)', () => {
+    assert.equal(render('<img src="https://www.example.com/hubfs/f.webp" alt="F" width="2000" height="1333.3333333333333" style="x">', site),
+      expected('www.example.com', 'f.webp', 2000, null, ' alt="F" width="2000" style="x"'));
+  });
+  test('an <img> inside another tag\'s attribute is text, not a tag', () => {
+    const t = '<div title="<img src=https://www.example.com/hubfs/a.png width=10>">x</div>';
+    assert.equal(render(t, site), t);
+  });
+  test('parsing edge cases: a "/" in an unquoted value, <!-->, folders, case, non-HTML templates', () => {
+    assert.match(render('<img src="https://www.example.com/hubfs/a.png" width="10" alt=a/>', site), / alt=a\/ srcset="[^"]*" sizes="[^"]*">$/);
+    assert.match(render('<!--> <img src="https://www.example.com/hubfs/a.png" width="10"> <!-- c -->', site), /srcset=/);
+    for (const t of ['<img src="https://www.example.com/hubfs/dir/" width="10">', '<img src="https://www.example.com/HUBFS/a.png" width="10">']) assert.equal(render(t, site), t);
+    const json = '{"html": "<img src=\'https://www.example.com/hubfs/a.png\' width=\'10\'>"}';
+    assert.equal(createHublEnvironment({ loader: new MemoryLoader({}), site }).fromString(json, 'theme/feed.json').render({}), json);
+  });
+});

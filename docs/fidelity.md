@@ -351,9 +351,12 @@ the other attributes (#110). **HubL**ocal does the same; see
 | It applies to every `<img>` on the page, not just rich text: images printed by templates and modules got it too. | **Confirmed** on the same pages. |
 | Images without a `width` attribute (with or without a CSS width), and SVG files with one, are left alone. | **Confirmed** on the same pages (about 3,500 images). |
 | The URLs move to the page's domain from another of the portal's domains. | **Confirmed**; locally that's the site's `domain`, or the file's own domain without one. |
-| A file on `*.hubspotusercontent*.net` is left alone. | Seen once, in a theme module from HubSpot; assumed for every such URL. |
+| A file on the portal's own CDN (`https://<portal>.fs1.hubspotusercontent-<hublet>.net/hubfs/<portal>/<path>`) is rewritten as `/hubfs/<path>` on the page's domain. | **Confirmed**: 239 such images on another portal's 61 published pages matched exactly, and the 101 that weren't rewritten there (SVGs, no width) aren't by the same rule. **HubL**ocal does it only when both ids match (and match the site's `portalId`, if set), and only with a site `domain`. |
+| Other files on HubSpot's hosts (`*.hubspotusercontent*.net` without that shape) are left alone. | Seen once, in a theme module from HubSpot; assumed for every such URL. |
+| A fractional `height` (`1333.3333333333333`) is dropped from the tag, and the image is resized by its width alone. | Seen once. |
+| An `<img>` inside another tag's attribute value, a folder path, and `/HUBFS/` in capitals are left alone; only HTML templates are rewritten (not `.css`, `.js`, `.json`, ...). | Assumed (as a browser reads the markup). |
 | A file on a domain that isn't the portal's is rewritten too. | Assumed: **HubL**ocal can't tell the portal's domains from others. |
-| A relative `/hubfs/` `src`, a `src` with a query or a raw space or `&` in its path, a `width` or `height` that isn't a whole number (`height=""` too), and an `<img>` that already has a `srcset` are left alone. | Assumed. (An image imported with a `srcset` of its own had each of its URLs rewritten to `/hs-fs/`; **HubL**ocal leaves such an image as written.) |
+| A relative `/hubfs/` `src`, a `src` with a query or a raw space or `&` in its path, a `width` that isn't a whole number or a `height` that isn't a number (`height=""` too), and an `<img>` that already has a `srcset` are left alone. | Assumed. (An image imported with a `srcset` of its own had each of its URLs rewritten to `/hs-fs/`; **HubL**ocal leaves such an image as written.) |
 | A template preview does this too, and emails don't. | Assumed: the portal cases have no `/hubfs/` images, and **HubL**ocal skips emails. |
 
 HubSpot rewrites the page's HTML as a whole (see `xmlattr` under
