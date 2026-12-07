@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `{% inline_rich_text field="..." value="..." %}`, the in-place editable rich
+  text tag, prints its value inside HubSpot's `<div ... data-hs-cos-field="...">`
+  wrapper, as on a published page. It used to warn `Unknown tag` and print
+  nothing. Proposed portal case `inline_rich_text_in_module`.
 - Render a page pulled with `hublocal content pull` with the values saved in
   its page editor: `hublocal render --page /about` (or an id, or a dynamic
   page's row such as `/events/boston`), `hublocal serve --pages`, a route's

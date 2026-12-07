@@ -324,6 +324,7 @@ HubSpot's built-in widget tags render as they do on a portal, inside HubSpot's
 | `{% image "n" src=... alt=... width=... %}` | An `<img class="hs-image-widget ">`, with `alt` as the title too. Only a numeric `width` is used (`50%` is dropped), and `height` is ignored. Nothing without `src`. |
 | `{% linked_image "n" src=... link=... target=... %}` | The same image in an `<a id="hs-link-n">`, with `rel="noopener"` for `target="_blank"`; just the image without `link`. |
 | `{% boolean %}`, `{% choice %}`, `{% color "n" color=... %}` | The value as text. A boolean is `true` only for `true` (any case); anything else, or no value, is `false`. |
+| `{% inline_rich_text field="f" value="..." %}` | The value as given, in a `<div>` wrapper (not a `<span>`) with `data-hs-cos-field="f"`. It takes no name: inside a module its id is the module's name and `_` (see [Tags with no name](modules.md#tags-with-no-name)). A published page showed this inside a module; the id outside one (`hs_cos_wrapper_`) is assumed. |
 
 Arguments are separated by commas or spaces; an unquoted value ends at the
 next comma (`value=a,b` is `a`), and a repeated key replaces the earlier one.

@@ -2560,5 +2560,10 @@
   "name": "module_hubdbrow_and_content_link_args",
   "template": "{% module \"hr\" path=\"./_fx/hl_refs\" no_wrapper=\"true\" row='{\"id\": 1234567}' lnk='{\"url\": {\"type\": \"CONTENT\", \"content_id\": 1234567}}' %}",
   "context": {}
+ },
+ {
+  "name": "inline_rich_text_in_module",
+  "template": "{% module \"irt\" path=\"./_fx/hl_irt\" %}|{% inline_rich_text field=\"top\" value=\"<b>t</b>\" %}",
+  "context": {}
  }
 ]
