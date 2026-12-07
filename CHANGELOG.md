@@ -100,6 +100,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Theme font fields (#94): `.style` is no longer empty for a font that
+  inherits its family from another field through `inherited_value`
+  (`property_value_paths` or `default_value_path`, followed for every theme
+  field type). A family name with a space is quoted (`'Example Sans'`), and the
+  variants `regular` and `italic` give `font-weight: normal`, as on a
+  published page. A font size given as `{"value": 16, "units": "px"}` goes
+  into `.css` as `16px`.
 - A `{% module %}` argument that is a dict or list holding variables or
   expressions (`settings={"category": {"id": cat_id}}`,
   `hero={"src": row.image.url|escape_url}`) is evaluated in the template's
