@@ -26,9 +26,12 @@ write('theme/theme.json', '{"label": "T"}');
 write('theme/fields.json', '[{"name": "max_width", "type": "number", "default": 1200}]');
 write('theme/css/main.css', "{% include './reset.css' %}\n.w { max-width: {{ theme.max_width }}px; color: {{ who }}; }");
 write('theme/css/reset.css', 'body { margin: 0; }');
-write('theme/css/broken.css', '{% if %}*/');
-write('theme/js/app.js', 'const t = "{{ theme.max_width }}";');
+write('theme/css/broken.css', '{% if %}*/\n.x { color: red; }');
+write('theme/js/app.js', "{% include './part.js' %}\nconst w = {{ theme.max_width }}, msg = 'Go to slide {{index}}';");
+write('theme/js/part.js', 'const who = "{{ who }}";');
 write('theme/m.module/module.css', '.m { width: {{ theme.max_width }}px; }');
+write('theme/m.module/module.js', 'const m = "{{ theme.max_width }}";');
+write('theme/node_modules/lib/lib.css', '.lib { content: "{{ raw }}"; }');
 
 let dev: DevServer;
 let base: string;
@@ -98,12 +101,20 @@ describe('serve', () => {
     const css = await get('/theme/css/broken.css');
     assert.equal(css.status, 500);
     assert.match(css.type, /text\/css/);
-    assert.match(css.body, /^\/\* HubLocal: template error in theme\/css\/broken\.css: .* \*\/\n$/);
+    assert.match(css.body, /^\/\* HubLocal: template error in theme\/css\/broken\.css: .* \*\/\n$/s);
     assert.equal(css.body.match(/\*\//g)?.length, 1);
   });
-  test('JavaScript and a module\'s own module.css are served as they are', async () => {
-    assert.equal((await get('/theme/js/app.js')).body, 'const t = "{{ theme.max_width }}";');
+  // A published page's theme JavaScript had a library's "{{index}}" placeholders rendered away.
+  test('JavaScript renders through HubL too', async () => {
+    const js = await get('/theme/js/app.js');
+    assert.equal(js.status, 200);
+    assert.match(js.type, /text\/javascript/);
+    assert.equal(js.body, "const who = \"World\";\nconst w = 1200, msg = 'Go to slide ';");
+  });
+  test('a module\'s own module.css and module.js, and node_modules, are served as they are', async () => {
     assert.equal((await get('/theme/m.module/module.css')).body, '.m { width: {{ theme.max_width }}px; }');
+    assert.equal((await get('/theme/m.module/module.js')).body, 'const m = "{{ theme.max_width }}";');
+    assert.equal((await get('/theme/node_modules/lib/lib.css')).body, '.lib { content: "{{ raw }}"; }');
   });
   test('warnings show in an overlay; syntax errors get an error page', async () => {
     const w = await get('/warn');
