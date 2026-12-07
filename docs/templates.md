@@ -193,6 +193,38 @@ Evaluates an expression and throws the result away, for its side effects:
 - An imported template is rendered in isolation. Its top-level macros and `set`
   variables become attributes of the import.
 
+### `global_partial`
+
+```jinja
+{% global_partial path="../partials/header.html" %}
+```
+
+A global partial is a template that starts with a `templateType: global_partial`
+annotation, usually a header or footer. **HubL**ocal renders it as a HubSpot
+page does, inside a `div` that names the partial's path from `--root`:
+
+```html
+<div data-global-resource-path="theme/templates/partials/header.html"><header>...</header></div>
+```
+
+- `path` resolves like an `include` path: `./` and `../` are relative to the
+  current template, and any other path starts at `--root`. Set `--root` to the
+  folder that holds the theme folder so the path in the `div` matches the one
+  on HubSpot.
+- The annotation comment and the whitespace right after it are left out, and
+  so is the whitespace at the end of the partial, as on HubSpot.
+- The partial sees the template's variables. A `{% set %}` inside it doesn't
+  carry over to the template, unlike an `include`.
+- A partial without the `templateType: global_partial` annotation still
+  renders, with a warning: HubSpot needs the annotation.
+- A missing partial, or a tag with no `path`, renders nothing, with a warning.
+
+The wrapper and whitespace were copied from a page rendered by HubSpot; no
+`oracle/hubspot-cases.json` case covers the tag yet, and neither the scope
+rule nor what HubSpot shows for a missing partial has been checked on a
+portal. Editing the partial's content in HubSpot's global content editor is
+not supported: the template is rendered as written.
+
 ### `extends`, `block`, `super()`
 
 ```jinja
