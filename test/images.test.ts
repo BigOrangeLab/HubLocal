@@ -66,6 +66,8 @@ describe('File Manager images', () => {
       '<script>var t = \'<img src="https://www.example.com/hubfs/a.png" width="10">\';</script>',
       '<!-- <img src="https://www.example.com/hubfs/a.png" width="10"> -->',
       '<img src="https://www.example.com/hubfs/a.png" width="10" height="">',
+      '<img src="https://www.example.com/hubfs/my photo.png" width="10">',
+      '<img src="https://www.example.com/hubfs/a&b.png" width="10">',
       '<script>x<img src="https://www.example.com/hubfs/a.png" width="10">',
       '<img src="https://www.example.com/hubfs/a.png" width="10"',
     ];

@@ -15,8 +15,11 @@ import type { SiteConfig } from './site.ts';
 /** The multiples of the width in the srcset, smallest first. */
 const STEPS = [0.5, 1, 1.5, 2, 2.5, 3];
 
-/** A File Manager URL, with no query or fragment. */
-const HUBFS = /^(https?):\/\/([^/?#"]+)\/hubfs\/([^?#"]+)$/i;
+/**
+ * A File Manager URL, with no query or fragment. A path with a space, "&" or
+ * a quote, which HubSpot's own URLs have percent-encoded, is left alone.
+ */
+const HUBFS = /^(https?):\/\/([^/?#"'\s]+)\/hubfs\/([^?#"'\s&<>]+)$/i;
 /** HubSpot's own file hosts: a published page left an <img> on one of these as it was. */
 const FILE_HOST = /(^|\.)(hubspotusercontent[\w-]*\.net|hubspot\.net|hubspot\.com)$/i;
 /** A domain HubSpot can't be serving (this machine, an IP address, a port): the URLs stay on the file's domain. */
@@ -116,6 +119,7 @@ export function responsiveImages(html: string, site: SiteConfig = {}): string {
       next.lastIndex = e ? e.index + e[0].length : html.length;
     } else {
       const t = readTag(html, m.index + 4);
+      // A quote that never closes runs to the end of the page, as in a browser: nothing after it is a tag.
       if (!t) break;
       out += html.slice(last, m.index) + responsiveImg(html.slice(m.index, t.end), site);
       last = next.lastIndex = t.end;
