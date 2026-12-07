@@ -24,7 +24,7 @@ const HERO_FIELDS = [
   ] },
   { name: 'image', type: 'image', default: { src: 'd.png', alt: 'd', width: 100 } },
   { name: 'cta', type: 'link', default: { url: { href: 'https://example.com/d' }, open_in_new_tab: false } },
-  { name: 'items', type: 'group', occurrence: { default: 1 }, default: [{ label: 'A' }], children: [{ name: 'label', type: 'text', default: 'L' }] },
+  { name: 'items', type: 'group', occurrence: { default: 1 }, default: [{ label: 'A' }], children: [{ name: 'label', type: 'text', default: 'L' }, { name: 'check', type: 'boolean', default: true }] },
   { name: 'body', type: 'richtext', default: '<p>d</p>' },
   { name: 'note', type: 'text', default: 'n' },
 ];
@@ -43,7 +43,7 @@ const FILES: Record<string, string> = {
   'theme/partials/inc.html': '{% module "inc_card" path="../modules/card" t="included" %}',
   'theme/modules/outer.module/module.html': '{% module "hero" path="../card" t="nested" %}',
   'theme/templates/block.html': '{% module_block module "hero" path="../modules/hero" %}{% module_attribute "heading" %}Attr{% end_module_attribute %}{% module_attribute "subhead" %}Attr sub{% end_module_attribute %}{% end_module_block %}',
-  'theme/modules/hero.module/module.html': '{{ module.heading }}|{{ module.subhead }}|{{ module.show }}|{{ module.count + 1 }}|{{ module.style.tone }}/{{ module.style.spacing.top }}/{{ module.style.spacing.bottom }}|{{ module.image.src }}/{{ module.image.alt }}/{{ module.image.width }}|{{ module.cta.url.href }}/{{ module.cta.rel }}|{% for i in module.items %}{{ i.label }};{% endfor %}|{{ module.body }}|{{ module.note is none }}',
+  'theme/modules/hero.module/module.html': '{{ module.heading }}|{{ module.subhead }}|{{ module.show }}|{{ module.count + 1 }}|{{ module.style.tone }}/{{ module.style.spacing.top }}/{{ module.style.spacing.bottom }}|{{ module.image.src }}/{{ module.image.alt }}/{{ module.image.width }}|{{ module.cta.url.href }}/{{ module.cta.rel }}|{% for i in module.items %}{{ i.label }}{{ i.check }};{% endfor %}|{{ module.body }}|{{ module.note is none }}',
   'theme/modules/hero.module/fields.json': JSON.stringify(HERO_FIELDS),
   'theme/modules/card.module/module.html': '{{ name }}:{{ module.t }}',
   'theme/modules/card.module/fields.json': '[{ "name": "t", "type": "text", "default": "dt" }, { "name": "u", "type": "text", "default": "du" }]',
@@ -87,7 +87,7 @@ const PAGE = {
   widgets: {
     hero: widget('hero', {
       module_id: 123, heading: 'Saved heading', show: false, count: 4, style: { spacing: { top: 5 } }, image: { src: 's.png' },
-      cta: { url: { href: 'https://example.com/s' }, open_in_new_tab: true }, items: [{ label: 'X' }, {}], body: '<p>Saved</p>', note: null, t: 'leaked',
+      cta: { url: { href: 'https://example.com/s' }, open_in_new_tab: true }, items: [{ label: 'X' }, { check: 'false' }], body: '<p>Saved</p>', note: null, t: 'leaked',
     }),
     tagline: widget('tagline', { value: 'Saved text' }, 'text'),
     intro: widget('intro', { html: '<p>Saved html</p>' }),
@@ -104,7 +104,14 @@ describe('a pulled page: module values saved in the editor', () => {
   test('saved values win over the tag, which wins over fields.json; groups merge field by field', () => {
     const r = render('theme/templates/page.html');
     const hero = /hs_cos_wrapper_hero"[^>]*>([^<]*(?:<p>Saved<\/p>)?[^<]*)<\/div>/.exec(r.output)?.[1];
-    assert.equal(hero, 'Saved heading|Tag sub|false|5|light/5/20|s.png/d/100|https://example.com/s/noopener|X;L;|<p>Saved</p>|true');
+    assert.equal(hero, 'Saved heading|Tag sub|false|5|light/5/20|s.png/d/100|https://example.com/s/noopener|X;false;|<p>Saved</p>|true');
+  });
+  test('a saved repeater item keeps only the fields it holds; they are still converted by type', () => {
+    // A published page showed a boolean defaulting to true reading as false
+    // when a saved item lacked it, and the item's other values were used as saved.
+    const out = render('theme/templates/page.html', { ...PAGE, widgets: { hero: widget('hero', { items: [{ label: 'Only label' }, { check: 'false', extra: 1 }] }) } }).output;
+    assert.match(out, /\|Only label;false;\|/);
+    assert.doesNotMatch(out, /Only labeltrue|L(true|false);/);
   });
   test('built-in widget tags and @hubspot default modules take saved values too', () => {
     const r = render('theme/templates/page.html');
@@ -114,7 +121,7 @@ describe('a pulled page: module values saved in the editor', () => {
   });
   test('a module the page has no values for keeps the tag and defaults', () => {
     const r = render('theme/templates/page.html', { ...PAGE, widgets: {} });
-    assert.match(r.output, /From the tag\|Tag sub\|true\|2\|light\/10\/20\|d.png\/d\/100\|https:\/\/example.com\/d\/\|A;\|<p>d<\/p>\|false/);
+    assert.match(r.output, /From the tag\|Tag sub\|true\|2\|light\/10\/20\|d.png\/d\/100\|https:\/\/example.com\/d\/\|Atrue;\|<p>d<\/p>\|false/);
   });
   test('export_to_template_context and module_block', () => {
     assert.equal(render('theme/templates/export.html').output, 'Saved heading|Default sub');

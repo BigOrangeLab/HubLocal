@@ -83,9 +83,15 @@ renders, its saved values are used:
 
 - A saved value wins over the tag's argument (and `module_attribute`), which
   wins over `fields.json`.
-- A field the page didn't save keeps the tag's value or its default. A saved
-  group is merged field by field into the defaults, as a dict argument is, and
-  each item of a saved repeater gets the defaults for the fields it lacks.
+- A field the page didn't save keeps the tag's value or its default, and a
+  saved group is merged field by field into the defaults, as a dict argument
+  is.
+- An item of a saved repeater is different: it holds only the fields it was
+  saved with. A field missing from the item is missing (none), not its
+  default, so a boolean whose default is true reads as false. This is what a
+  published page showed, probably for a field added to the module after the
+  content was saved. The fields the item does hold are still converted by
+  type.
 - Values go through the same conversion as tag arguments, by field type:
   booleans, numbers, colors, links, images and rich text.
 - A value saved as null makes the field none.
@@ -160,12 +166,18 @@ records); that a published page shows the editor's saved values; that a saved
 area prints the same grid as a template's, with the saved module names as
 wrapper ids, the tag's `class` on the area, section numbering and
 `<area>-row-<i>-padding` for saved padding (and nothing for an empty
-breakpoint). Rendering 25 real pages this way, the drag-and-drop markup
+breakpoint); and that a field missing from a saved repeater item doesn't take
+its default. Rendering 25 real pages this way, the drag-and-drop markup
 matched the published pages except for HubSpot's forms.
 
 Not checked: that a saved value wins over a module tag's argument (it is how
 the editor behaves, but no case compares the two); whether a field missing
-from a saved group keeps its default; the saved-style classes other than
+from a saved non-repeater group, or from the saved values themselves, keeps
+its default (it does here; pulled records often lack fields that have
+defaults, and those pages still match their published versions closely,
+which suggests it but doesn't prove it); whether a field missing from a saved
+repeater item is none or undefined on HubSpot (here it's undefined, which
+reads as none); the saved-style classes other than
 padding; the column and row class prefixes from saved names; `hs-site-page`
 in `builtin_body_classes`; and the two default module ids. Saved content
 for flexible columns (`widgetContainers`) isn't used yet.
