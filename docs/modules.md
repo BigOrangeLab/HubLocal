@@ -158,3 +158,18 @@ from blocks of HubL, which is handy for long or multi-line values:
 
 A missing module, or a tag with no name, gets a `<span>` with the same
 attributes and an HTML comment instead.
+
+## Tags with no name
+
+Inside `module.html`, a built-in tag with no name (`{% menu %}`, `{% form %}`,
+`{% text %}` and the other widget tags) takes the module's name and `_` as
+its id. In a module named `footer`:
+
+```html
+<span id="hs_cos_wrapper_footer_" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_menu" ...>
+```
+
+Every nameless tag in the module gets the same id. A published page showed
+this for two `{% menu %}` tags and a `{% form %}`; the other widget tags are
+assumed to follow it. Outside a module, a nameless widget tag's id is
+`hs_cos_wrapper_`, and a nameless menu's is `menu_<id>`.

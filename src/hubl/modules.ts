@@ -449,11 +449,29 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
   // upload a module.html with module_attribute in it.
   const outer = ctx.extras.get(ATTRS);
   ctx.extras.delete(ATTRS);
+  const outerModule = ctx.extras.get(CURRENT_MODULE);
+  ctx.extras.set(CURRENT_MODULE, name);
   try {
     return wrap('div', ctx.renderAST(ast, ast.name, { module: values, name }).trim());
   } finally {
     if (outer !== undefined) ctx.extras.set(ATTRS, outer);
+    if (outerModule === undefined) ctx.extras.delete(CURRENT_MODULE);
+    else ctx.extras.set(CURRENT_MODULE, outerModule);
   }
+}
+
+const CURRENT_MODULE = 'current-module';
+
+/**
+ * The id a built-in tag with no name gets: inside a custom module's
+ * module.html, the module's name and "_" (both {% menu %} tags in a module
+ * named "footer" get hs_cos_wrapper_footer_, as a published page showed, and
+ * so does a nameless {% form %}). Elsewhere null, and the tag keeps its own
+ * default.
+ */
+export function namelessTagId(ctx: RenderContext): string | null {
+  const m = ctx.extras.get(CURRENT_MODULE);
+  return typeof m === 'string' ? `${m}_` : null;
 }
 
 /** Store a module_attribute or widget_attribute value; false outside a block. */

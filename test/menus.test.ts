@@ -100,11 +100,18 @@ describe('{% menu %}', () => {
       assert.match(r.warnings[0].message, /max_levels/);
     }
   });
-  test('id= picks by id only, and names the sitemap after the menu', () => {
+  test('id= picks by id only; the sitemap name stays "default", as on a published page', () => {
     const r = render("{% menu 'x' id=77 %}|{% menu 'y' id='main' %}");
-    assert.match(r.output, /data-sitemap-name="main" data-menu-id="77"/);
+    assert.match(r.output, /data-sitemap-name="default" data-menu-id="77"/);
     assert.match(r.output, /Menu Item 1/);
-    assert.match(r.warnings[0].message, /with id main/);
+    assert.match(r.warnings[0].message, /with id "main"/);
+    assert.match(render("{% menu 'x' id=77, site_map_name='other' %}").output, /data-sitemap-name="other" data-menu-id="77"/);
+  });
+  test('HubL inside a quoted argument is rendered', () => {
+    const r = render(`{% set m = 77 %}{% set n = "z" %}{% menu "{{ n }}" id="{{ m }}" flow="{{ 'vertical' }}" %}`);
+    assert.match(r.output, /id="hs_cos_wrapper_z"/);
+    assert.match(r.output, /hs-menu-flow-vertical" role="navigation" data-sitemap-name="default" data-menu-id="77"/);
+    assert.equal(r.warnings.length, 0);
   });
   test('the tag escapes its name, flow and site_map_name', () => {
     const r = render(`{% menu 'a"b<x>' site_map_name='main', flow='h"><s>' %}`);
@@ -126,4 +133,32 @@ test('checkSiteConfig checks menus', () => {
   assert.throws(() => checkSiteConfig({ menus: { main: { id: 'a', items: [] } } }), /"id"/);
   assert.throws(() => checkSiteConfig({ menus: { main: [{ label: 'a', children: [{ url: 2 }] }] } }), /children of "a"/);
   assert.doesNotThrow(() => checkSiteConfig({ menus: { main: nested, default: flat } }));
+});
+
+describe('tags with no name inside a module', () => {
+  // A published page: both nameless {% menu %} tags in a module named "footer"
+  // were hs_cos_wrapper_footer_, and so was a nameless {% form %}.
+  const files = {
+    'theme/modules/footer.module/fields.json': JSON.stringify([
+      { name: 'main_menu', label: 'Main', type: 'menu', default: 77 },
+      { name: 'legal_menu', label: 'Legal', type: 'menu' },
+    ]),
+    'theme/modules/footer.module/module.html':
+      '{% menu id="{{ module.main_menu }}" %}|{% menu id="{{ module.legal_menu }}" %}|{% form form_to_use="x" %}|{% text value="t" %}|{% menu "own" site_map_name="main" %}',
+    'theme/page.html': '{% module "footer" path="./modules/footer" %}|{% menu id=77 %}|{% form %}|{% text value="t" %}',
+  };
+  const r = createHublEnvironment({ loader: new MemoryLoader(files), site: { menus: { default: flat, main: nested } } })
+    .getTemplate('theme/page.html').renderWithDetails({});
+  const ids = [...r.output.matchAll(/<span id="hs_cos_wrapper_([^"]*)"[^>]*hs_cos_wrapper_type_(\w+)/g)].map((m) => `${m[1]}:${m[2]}`);
+  test('take the module name and "_"', () => {
+    assert.deepEqual(ids.slice(0, 5), ['footer_:menu', 'footer_:menu', 'footer_:form', 'footer_:text', 'own:menu']);
+    assert.match(r.output, /<div id="hs_menu_wrapper_footer_" [^>]*data-sitemap-name="default" data-menu-id="77"/);
+    // The second menu field is empty, so that menu is the placeholder.
+    assert.match(r.output, /data-sitemap-name="default_horizontal_menu_html"/);
+    // Only the page's own nameless text tag warns.
+    assert.equal(r.warnings.filter((w) => /needs a name/.test(w.message)).length, 1);
+  });
+  test('outside a module they keep their own defaults', () => {
+    assert.deepEqual(ids.slice(5), ['menu_77:menu', ':form', ':text']);
+  });
 });

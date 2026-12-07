@@ -16,11 +16,15 @@
 //   menu; with an unknown one, HubSpot's placeholder menu.
 // Nested items, active items and link targets in the tag's markup weren't
 // checked (the test portal's menu is flat and has no links); see docs/site.md.
+// - Seen on a published page: with id= the sitemap name is still "default";
+//   HubL in quoted arguments is rendered; inside a module a nameless menu is
+//   <module name>_ (see namelessTagId).
 
 import type { Environment, RenderContext } from '../core/environment.ts';
 import { escapeHtml, hashSetOrder, isTruthy, JAVA_TYPE, splitKwargs, TO_STRING, toStr } from '../core/runtime.ts';
 import { HUBL_OBJECT } from './functions.ts';
 import { isEmail, wrapperStyle } from './email.ts';
+import { namelessTagId } from './modules.ts';
 
 type Values = Record<string, unknown>;
 
@@ -224,22 +228,32 @@ export function registerMenus(env: Environment, menus: Record<string, MenuConfig
   env.addTag('menu', {
     hasBody: false,
     render(call) {
-      const { ctx, kwargs } = call;
+      const { ctx } = call;
+      // HubL inside a quoted argument is rendered, as for widget tags: a
+      // published page found its menus from id="{{ module.menu_field }}".
+      const hubl = (v: unknown) => (typeof v === 'string' && /\{[{%]/.test(v) ? ctx.renderString(v, ctx.template) : v);
+      const kwargs: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(call.kwargs)) kwargs[k] = hubl(v);
       const hasName = kwargs.site_map_name !== undefined && kwargs.site_map_name !== null;
       const byIdArg = kwargs.id !== undefined && kwargs.id !== null;
       const mapName = hasName ? toStr(kwargs.site_map_name) : 'default';
       const found = byIdArg ? byId(kwargs.id) : find(mapName);
-      const given = call.args.length ? toStr(call.args[0]) : '';
+      const given = call.args.length ? toStr(hubl(call.args[0])) : '';
+      // Without a name, a menu inside a module takes the module's name and "_"
+      // (namelessTagId); elsewhere it's menu_<id> (case menus).
+      const inModule = given ? null : namelessTagId(ctx);
       if (!found) {
-        ctx.warn(`{% menu %} found no menu ${byIdArg ? `with id ${toStr(kwargs.id)}` : `"${mapName}"`}, so it shows HubSpot's placeholder menu. Add the menu to "menus" in the site config (--site)`);
-        return wrapperStart(ctx, escapeHtml(given || 'menu')) + PLACEHOLDER + `</${wrapperTag(ctx)}>`;
+        ctx.warn(`{% menu %} found no menu ${byIdArg ? `with id "${toStr(kwargs.id)}"` : `"${mapName}"`}, so it shows HubSpot's placeholder menu. Add the menu to "menus" in the site config (--site)`);
+        return wrapperStart(ctx, escapeHtml(given || inModule || 'menu')) + PLACEHOLDER + `</${wrapperTag(ctx)}>`;
       }
-      const id = escapeHtml(given || `menu_${found.id}`);
+      const id = escapeHtml(given || inModule || `menu_${found.id}`);
       // false, "false", 0, "" and none turn flyouts off (only false and "false" were checked on a portal).
       const flyouts = kwargs.flyouts === undefined || isTruthy(kwargs.flyouts) && toStr(kwargs.flyouts).toLowerCase() !== 'false';
       const flow = kwargs.flow === undefined || kwargs.flow === null ? 'horizontal' : toStr(kwargs.flow);
       const maxLevels = levels(ctx, kwargs.max_levels);
-      const sitemap = hasName || !byIdArg ? mapName : found.name;
+      // data-sitemap-name is site_map_name, or "default" even when id= picked
+      // another menu (a published page showed "default" for two menus chosen by id).
+      const sitemap = mapName;
       const root = tree(ctx, found.config);
       return `${wrapperStart(ctx, id)}<div id="hs_menu_wrapper_${id}" class="hs-menu-wrapper active-branch ${flyouts ? 'flyouts' : 'no-flyouts'} hs-menu-flow-${escapeHtml(flow)}" role="navigation" data-sitemap-name="${escapeHtml(sitemap)}" data-menu-id="${found.id}" aria-label="Navigation Menu">\n <ul role="menu">\n${renderItems(root.children, 1, maxLevels)} </ul>\n</div></${wrapperTag(ctx)}>`;
     },

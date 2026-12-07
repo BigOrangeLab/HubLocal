@@ -17,7 +17,7 @@
 
 import type { Environment, RenderContext, TagCall } from '../core/environment.ts';
 import { escapeHtml, isTruthy, toStr, splitKwargs } from '../core/runtime.ts';
-import { argValue, literalOrText, splitModuleArgs, collectAttributes, setAttribute, type ArgValue } from './modules.ts';
+import { argValue, literalOrText, splitModuleArgs, collectAttributes, setAttribute, namelessTagId, type ArgValue } from './modules.ts';
 import { decodeEntities } from './sanitize.ts';
 import { isEmail, wrapperStyle, EMAIL_STYLE } from './email.ts';
 
@@ -322,10 +322,12 @@ export function registerWidgets(env: Environment): void {
       render(call) {
         const { name, map, get } = args(call);
         const flag = (k: string) => { const a = get(k); return a !== undefined && isTruthy(literalOrText(a)); };
-        if (!name) call.ctx.warn(`${type}: the tag needs a name first, as in {% ${type} "my_${type}" ... %}`, call.line);
+        const inModule = namelessTagId(call.ctx);
+        if (!name && inModule === null) call.ctx.warn(`${type}: the tag needs a name first, as in {% ${type} "my_${type}" ... %}`, call.line);
         if (flag('export_to_template_context')) { exportValues(call.ctx, type, name, map, get); return ''; }
-        const html = body(get, name);
-        return flag('no_wrapper') ? html : wrapper(name, type, html, call.ctx);
+        const id = name || (inModule ?? '');
+        const html = body(get, id);
+        return flag('no_wrapper') ? html : wrapper(id, type, html, call.ctx);
       },
     });
   }
@@ -353,15 +355,17 @@ export function registerWidgets(env: Environment): void {
       const all: Get = (k) => get(k) ?? (attrs.has(k) ? { text: attrs.get(k)!, value: attrs.get(k)! } : undefined);
       const keys = new Map([...[...attrs.keys()].map((k) => [k, attrs.get(k)!] as [string, string]), ...map]);
       const flag = (k: string) => { const v = all(k); return v !== undefined && isTruthy(literalOrText(v)); };
-      if (!name) call.ctx.warn(`widget_block ${type}: the tag needs a name, as in {% widget_block ${type} "my_${type}" %}`, call.line);
+      const inModule = namelessTagId(call.ctx);
+      if (!name && inModule === null) call.ctx.warn(`widget_block ${type}: the tag needs a name, as in {% widget_block ${type} "my_${type}" %}`, call.line);
+      const id = name || (inModule ?? '');
       // export_to_template_context and no_wrapper work as on the tag (widget_block_export, _no_wrapper).
       if (flag('export_to_template_context')) { exportValues(call.ctx, type, name, keys, all); return ''; }
       if (server) {
         call.ctx.warn(`widget_block ${type}${name ? ` "${name}"` : ''}: HubSpot renders this from portal data, so HubLocal shows a placeholder`, call.line);
-        return wrapper(name, type, `<div class="hublocal-placeholder" data-tag="${type}">${escapeHtml(`${type}${name ? ` "${name}"` : ''}`)}</div>`, call.ctx);
+        return wrapper(id, type, `<div class="hublocal-placeholder" data-tag="${type}">${escapeHtml(`${type}${name ? ` "${name}"` : ''}`)}</div>`, call.ctx);
       }
-      const html = body!(all, name);
-      return flag('no_wrapper') ? html : wrapper(name, type, html, call.ctx);
+      const html = body!(all, id);
+      return flag('no_wrapper') ? html : wrapper(id, type, html, call.ctx);
     },
   });
   env.addTag('widget_attribute', {
@@ -389,7 +393,9 @@ export function registerWidgets(env: Environment): void {
       render(call) {
         const { name } = args(call);
         call.ctx.warn(`${type}${name ? ` "${name}"` : ''}: HubSpot renders this tag from portal data, so HubLocal shows a placeholder`, call.line);
-        return wrapper(name, type, `<div class="hublocal-placeholder" data-tag="${type}">${escapeHtml(`${type}${name ? ` "${name}"` : ''}`)}</div>`, call.ctx);
+        // Without a name, inside a module the wrapper takes the module's name (namelessTagId).
+        const id = name || (namelessTagId(call.ctx) ?? '');
+        return wrapper(id, type, `<div class="hublocal-placeholder" data-tag="${type}">${escapeHtml(`${type}${name ? ` "${name}"` : ''}`)}</div>`, call.ctx);
       },
     });
   }

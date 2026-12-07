@@ -2469,5 +2469,15 @@
   "name": "hs_include_annotation",
   "template": "[{% include \"./_fx/annot.html\" %}][{% include \"./_fx/gp-note.html\" %}]",
   "context": {}
+ },
+ {
+  "name": "menu_nameless_in_module",
+  "template": "{% module \"nm\" path=\"./_fx/hl_navmod\" %}|{% text value=\"page\" %}",
+  "context": {}
+ },
+ {
+  "name": "menu_id_hubl_arg",
+  "template": "{% set a %}{% menu \"a\" %}{% endset %}{% set id = a|regex_replace('(?s).*data-menu-id=\"([0-9]+)\".*', '$1') %}{% set b %}{% menu \"b\" id=\"{{ id }}\" %}{% endset %}{{ b|regex_replace('data-menu-id=\"[0-9]+\"','data-menu-id=\"N\"') }}",
+  "context": {}
  }
 ]

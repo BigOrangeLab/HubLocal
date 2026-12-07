@@ -188,6 +188,12 @@ prints the menu:
 - Flat menus match HubSpot exactly, checked on a portal: the wrapper, one
   `<li>` per item, and `href="javascript:;"` for an item with no URL.
 - The tag's name becomes the wrapper's id; without a name it's `menu_<id>`.
+  Inside a custom module's `module.html`, a menu with no name takes the
+  module's name and `_` instead (`hs_cos_wrapper_footer_` in a module named
+  `footer`), so two nameless menus in one module share an id. This was seen
+  on a published page; see [Tags with no name](modules.md#tags-with-no-name).
+- HubL inside a quoted argument is rendered, as for other built-in tags:
+  `{% menu id="{{ module.menu_field }}" %}` uses the module's menu field.
 - `flyouts=false` (or `'false'`) gives `no-flyouts`. Locally, `0`, `''` and
   none do too; other text, such as `'no'`, leaves flyouts on. Only `false` and
   `'false'` were checked. `flow` is printed as given.
@@ -196,9 +202,10 @@ prints the menu:
 - Without `site_map_name`, it shows the `default` menu.
 - For a menu it can't find, HubSpot prints a fixed placeholder menu
   ("Menu Item 1", ...). HubLocal prints the same placeholder and warns.
-- `id=123` picks the menu by id only, instead of `site_map_name`. Then
-  `data-sitemap-name` is the menu's name, unless `site_map_name` is given too.
-  This wasn't checked on a portal.
+- `id=123` picks the menu by id only, instead of `site_map_name`.
+  `data-sitemap-name` is still `site_map_name`, or `default` without it,
+  whichever menu the id picks: a published page showed `default` for two
+  different menus chosen by id.
 
 Not checked on a portal yet, because the test portal's menu is flat and has
 no links: the default of 2 for `max_levels`, the markup for nested items (`hs-item-has-children`, a nested
