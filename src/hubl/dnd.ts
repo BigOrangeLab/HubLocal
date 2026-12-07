@@ -145,6 +145,8 @@ function checkGrid(st: State, items: Item[], where: string): boolean {
 interface Styles {
   padding: boolean; margin: boolean; backgroundColor: boolean; backgroundImage: boolean; backgroundLayers: boolean;
   maxWidth: boolean; fullWidth: boolean; verticalAlignment: boolean; flexbox: boolean;
+  /** A saved breakpoint has a hidden setting (true or false). */
+  hidden: boolean;
 }
 
 /** From a template tag's style arguments. */
@@ -154,14 +156,15 @@ function argStyles(st: State, item: Item): Styles {
   const backgroundImage = has('background_image');
   return {
     padding: has('padding'), margin: has('margin'), backgroundColor, backgroundImage, backgroundLayers: backgroundColor || backgroundImage,
-    maxWidth: has('max_width'), fullWidth: has('full_width'), verticalAlignment: has('vertical_alignment'), flexbox: false,
+    maxWidth: has('max_width'), fullWidth: has('full_width'), verticalAlignment: has('vertical_alignment'), flexbox: false, hidden: false,
   };
 }
 
 /**
  * From the styles a page saved (camelCase, as the pages API gives them).
  * Padding in breakpointStyles giving "-padding" (and an empty breakpoint
- * giving nothing) was seen on a published page. The rest follow the template
+ * giving nothing), and a hidden setting giving "-hidden", were seen on a
+ * published page. The rest follow the template
  * arguments they correspond to, and are unverified.
  */
 function savedStyles(styles: Obj): Styles {
@@ -174,6 +177,9 @@ function savedStyles(styles: Obj): Styles {
     backgroundLayers: backgroundColor || backgroundImage || isObj(styles.backgroundGradient),
     maxWidth: !!styles.maxWidthSectionCentering, fullWidth: styles.forceFullWidthSection === true,
     verticalAlignment: !!styles.verticalAlignment, flexbox: !!styles.flexboxPositioning,
+    // A published page gave "-hidden" to sections whose breakpoint had
+    // "hidden": false, with a rule showing them (display: block) in its head.
+    hidden: bps.some((b) => typeof b.hidden === 'boolean'),
   };
 }
 
@@ -199,6 +205,7 @@ function styleClasses(st: State, item: Item, s: Styles): string[] {
     if (s.fullWidth) style('force-full-width-section');
   }
   if (s.verticalAlignment || item.aligned) style('vertical-alignment');
+  if (s.hidden) style('hidden');
   return out;
 }
 
