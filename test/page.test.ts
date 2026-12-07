@@ -382,3 +382,20 @@ test('FileSystemLoader.list follows links inside the root, once', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// Published pages gave these id-only modules HubSpot's markup for the spacer,
+// divider, form and header.
+test('default modules saved by module_id alone: spacer, divider, form and header', () => {
+  const area = { ...MAIN, rows: [{ 0: cell('cell_9', 0, 12, [
+    { 0: mod('widget_s', 0, 12, { module_id: 1847337 }) },
+    { 0: mod('widget_d', 0, 12, { module_id: 8247500 }) },
+    { 0: mod('widget_f', 0, 12, { module_id: 1155238 }) },
+    { 0: mod('widget_h', 0, 12, { module_id: 1155826, value: 'Saved header' }) },
+  ]) }], rowMetaData: [{ cssClass: 'dnd-section' }] };
+  const r = render('theme/templates/page.html', { ...PAGE, layoutSections: { main: area } });
+  assert.match(r.output, /<div id="hs_cos_wrapper_widget_s" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-space"[^>]*><span class="hs-horizontal-spacer"><\/span><\/div>/);
+  assert.match(r.output, /<div id="hs_cos_wrapper_widget_d" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module"[^>]*>\n{8}<hr><\/div>/);
+  assert.match(r.output, /<div id="hs_cos_wrapper_widget_f" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-form"/);
+  assert.match(r.output, /<div id="hs_cos_wrapper_widget_h" class="[^"]*widget-type-header"[^>]*>[\s\S]*?<h1>Saved header<\/h1>/);
+  assert.equal(r.warnings.filter((w) => /module_id/.test(w.message)).length, 0);
+});

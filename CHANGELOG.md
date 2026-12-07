@@ -19,6 +19,9 @@ All notable changes to this project are documented here. The format follows
   module, or a `{% rich_text %}` or `widget_block rich_text` tag) is rendered,
   as Jinjava renders text that `{{ }}` prints, so it behaves as on a published
   page. Proposed portal case `include_custom_fonts_prints_nothing`.
+- A saved drag-and-drop module given only by `module_id` is found for four more
+  of HubSpot's default modules: the horizontal spacer, divider, form and header.
+  They used to render as missing modules.
 - Render a page pulled with `hublocal content pull` with the values saved in
   its page editor: `hublocal render --page /about` (or an id, or a dynamic
   page's row such as `/events/boston`), `hublocal serve --pages`, a route's
