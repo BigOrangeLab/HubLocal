@@ -206,6 +206,30 @@ export class RenderContext {
     }
   }
 
+  /**
+   * Render a parsed template the way `include` does, in a child of the current
+   * scope: it gets its own blocks, so the calling template's block overrides
+   * don't reach it, and its own `block`s and `extends` work.
+   */
+  renderIncludedAST(ast: TemplateAST, vars?: Record<string, unknown>): string {
+    const max = this.env.options.maxDepth ?? 50;
+    if (this.depth >= max) throw new ExpressionAbort(`Maximum render depth (${max}) exceeded; does a template render itself?`);
+    const prevScope = this.scope;
+    const prevBlocks = this.blocks;
+    this.scope = vars ? this.scope.child(vars) : this.scope;
+    this.blocks = new Map();
+    this.depth++;
+    try {
+      const out: string[] = [];
+      new Renderer(this).renderTemplate(ast, out);
+      return out.join('');
+    } finally {
+      this.depth--;
+      this.scope = prevScope;
+      this.blocks = prevBlocks;
+    }
+  }
+
   /** Render a named template from the loader in an isolated scope seeded with `vars`. */
   renderTemplate(name: string, vars: Record<string, unknown> = {}, from?: string): string {
     const tpl = this.env.loadAST(name, from ?? this.template);

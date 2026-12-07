@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // {% global_partial %}: the wrapper and whitespace follow a page rendered by
-// HubSpot (see the PR that added it); no hubspot-cases.json case covers it yet.
+// HubSpot (see the PR that added it). The hs_global_partial_* cases in
+// oracle/hubspot-cases.json have not been rendered on a portal yet.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,6 +15,9 @@ const files = {
   'theme/templates/partials/sets.html': '<!-- templateType: global_partial -->{% set inner = "I" %}[{{ outer }}]',
   'theme/templates/partials/self.html': '<!-- templateType: global_partial -->x{% global_partial path="./self.html" %}',
   'theme/templates/partials/a&b.html': '<!-- templateType: global_partial -->amp',
+  'theme/templates/partials/note-first.html': '<!-- Header start -->\n<header>H</header>',
+  'theme/templates/partials/blk.html': '<!-- templateType: global_partial -->{% block x %}partial-default{% endblock %}',
+  'theme/templates/layouts/blk-base.html': '{% global_partial path="../partials/blk.html" %}{% block x %}base{% endblock %}',
 };
 const env = createHublEnvironment({ loader: new MemoryLoader(files) });
 const r = (tpl: string, ctx: Record<string, unknown> = {}) => env.fromString(tpl, 'theme/templates/layouts/base.html').renderWithDetails(ctx);
@@ -48,6 +52,17 @@ describe('global_partial', () => {
     const res = r('{% global_partial path="../partials/unmarked.html" %}');
     assert.equal(res.output, '<div data-global-resource-path="theme/templates/partials/unmarked.html"><footer>F</footer></div>');
     assert.match(res.warnings[0].message, /templateType: global_partial/);
+  });
+
+  test('a leading comment that is not the annotation is kept', () => {
+    const res = r('{% global_partial path="../partials/note-first.html" %}');
+    assert.equal(res.output, '<div data-global-resource-path="theme/templates/partials/note-first.html"><!-- Header start -->\n<header>H</header></div>');
+    assert.match(res.warnings[0].message, /templateType: global_partial/);
+  });
+
+  test("a child template's block overrides don't reach the partial", () => {
+    const res = r('{% extends "./blk-base.html" %}{% block x %}CHILD{% endblock %}');
+    assert.equal(res.output, '<div data-global-resource-path="theme/templates/partials/blk.html">partial-default</div>CHILD');
   });
 
   test('a missing partial renders nothing, with a warning', () => {
