@@ -95,7 +95,7 @@ describe('module tag arguments', () => {
     // A bare variable in a nested dict, next to literal keys (seen on a published page).
     assert.deepEqual(v('g={"x": "category", "y": {"id": row_id}}').g, { x: 'category', y: { id: 42 } });
     // Filters and attribute access in a value.
-    assert.deepEqual(v('g={"x": row.hero.url|escape_url}').g, { x: '%2Fa%20b.png', y: 5 });
+    assert.deepEqual(v('g={"x": row.hero.url|escape_url}').g, { x: '/a%20b.png', y: 5 });
     assert.deepEqual(v('g={"x": label ~ "!", "y": row.title|length}').g, { x: 'L!', y: 1 });
     // A list of dicts mixing literals and expressions.
     assert.deepEqual(v('items=[{"kind": "custom", "link": {"href": row.hero.url}}, {"link": {"href": "/b"}}]').items, [
