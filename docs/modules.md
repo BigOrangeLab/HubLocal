@@ -111,7 +111,7 @@ repeater's items):
   options, foreign rows). If the table or row isn't loaded, `columns` is `{}`
   (as a portal printed it for a row that isn't there) and HubLocal warns once
   per module and row. A value with no `id` is `none`, as a portal printed a
-  field whose default is `{"id": null}`. These lookups don't count
+  field whose default is `{"id": null}`, unless it carries `columns` of its own. These lookups don't count
   against any HubDB call limit (HubLocal enforces none). **Not checked:**
   whether HubSpot gives `table_id` as a number or as text (HubLocal keeps
   `table_name_or_id` as written), and whether it adds other keys at the top

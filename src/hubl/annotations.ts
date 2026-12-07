@@ -37,7 +37,10 @@ export function stripTemplateAnnotation(ast: TemplateAST): TemplateAST {
  * saves files that way. Only text at the end of the file counts, not
  * whitespace inside a tag's body.
  */
-export function stripTrailingWhitespace(ast: TemplateAST): TemplateAST {
+export function stripTrailingWhitespace(ast: TemplateAST, from: 'file' | 'string' = 'file'): TemplateAST {
+  // Only files: a string rendered as HubL (|render, a module argument, a
+  // printed value rendered again) keeps its whitespace.
+  if (from !== 'file') return ast;
   const last = ast.body[ast.body.length - 1];
   if (!last || last.type !== 'Text') return ast;
   const value = last.value.replace(/\s+$/, '');

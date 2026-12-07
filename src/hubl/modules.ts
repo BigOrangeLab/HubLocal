@@ -306,8 +306,9 @@ function linkValue(v: Values): Values {
  * row's name or columns), isn't checked.
  */
 function hubDbRowValue(f: Field, v: Values): Values | null {
-  // No row picked: none, as a portal printed for a field whose default is {"id": null}.
-  if (v.id == null || v.id === '') return null;
+  // No row picked: none, as a portal printed for a field whose default is
+  // {"id": null}. A value that carries columns of its own is kept.
+  if ((v.id == null || v.id === '') && !isPlainObject(v.columns)) return null;
   const table = f.table_name_or_id;
   if ((v.table_id != null && v.table_id !== '') || (typeof table !== 'string' && typeof table !== 'number') || table === '') return v;
   return { ...v, table_id: table };

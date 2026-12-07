@@ -237,6 +237,13 @@ describe('font fields: style, variants and inherited values (#94)', () => {
     assert.equal(r.output, 'A');
     assert.match(r.warnings.map((w) => w.message).join('\n'), /won't upload a theme field named "body" \(type\.body\): the upload fails with "field name cannot be 'body'"/);
   });
+  test('in a child theme, the warning names the parent\'s fields.json it came from', () => {
+    const r = createHublEnvironment({ loader: new MemoryLoader({
+      'parent/theme.json': '{"label": "P"}', 'parent/fields.json': JSON.stringify([{ name: 'body', type: 'text', default: 'x' }]),
+      'child/theme.json': '{"label": "C", "extends": "parent"}', 'child/p.html': '{{ theme.body }}',
+    }) }).getTemplate('child/p.html').renderWithDetails({});
+    assert.match(r.warnings.map((w) => w.message).join('\n'), /^parent\/fields\.json: HubSpot won't upload a theme field named "body"/m);
+  });
   test('a color can inherit too', () => {
     const r = render('t/p.html', fontTheme([
       { name: 'main', type: 'color', default: { color: '#336699' } },

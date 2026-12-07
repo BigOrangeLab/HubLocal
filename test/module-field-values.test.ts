@@ -44,6 +44,9 @@ describe('hubdbrow values', () => {
     // An empty table_id counts as none.
     assert.deepEqual(rows('one=\'{"id": 45, "table_id": ""}\'').one, { id: 45, table_id: 'people', columns: {} });
   });
+  test('a value without an id but with columns of its own is kept', () => {
+    assert.deepEqual(rows('one=\'{"columns": {"name": "A"}}\'').one, { columns: { name: 'A' }, table_id: 'people' });
+  });
   test('module.html can read table_id beside id', () => {
     assert.equal(env.fromString('{% module "m" path="../modules/lookup" no_wrapper="true" %}', PAGE).render(), '[7654321:1234567][other:2345678]');
   });
@@ -126,7 +129,7 @@ describe('links to pages (url.type CONTENT)', () => {
     const { v, warnings } = render(createHublEnvironment({ loader: new MemoryLoader(files) }));
     assert.equal(v.cta.url.href_with_scheme, '');
     assert.equal(warnings.length, 1);
-    assert.match(warnings[0], /no pages are loaded, so the href is empty; import some with "hublocal content import"/);
+    assert.match(warnings[0], /no pages are loaded, so href is none \(and href_with_scheme keeps what it had\); import some with "hublocal content import"/);
     // Each module that links to the page gets its own warning.
     const two = createHublEnvironment({ loader: new MemoryLoader(files) })
       .fromString('{% module "a" path="../modules/links" %}{% module "b" path="../modules/links" %}', PAGE).renderWithDetails({});
