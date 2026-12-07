@@ -193,6 +193,8 @@ page.
 `{% global_partial path="../partials/header.html" %}` renders the partial in
 `<div data-global-resource-path="...">`, as on HubSpot; the path in the `div`
 starts at `--root`, so point `--root` at the folder that holds the theme.
+The partial must start with a `<!-- templateType: global_partial -->`
+annotation: without it, HubSpot renders nothing for the tag (HubLocal warns).
 
 ## Not supported yet
 

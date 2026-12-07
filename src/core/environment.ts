@@ -100,6 +100,12 @@ export class RenderContext {
   /** Free-form storage for extensions (e.g. collected require_css calls). */
   readonly extras = new Map<string, unknown>();
   blocks = new Map<string, Array<{ node: Extract<Node, { type: 'Block' }>; template: string }>>();
+  /**
+   * Block chains that have already rendered. Jinjava uses the first definition
+   * of a block reached in render order, so code that adds definitions while
+   * rendering (HubL's global_partial) needs to know which came too late.
+   */
+  readonly reachedBlocks = new WeakSet<object>();
   /** The template being rendered: the page, whatever it includes or extends. */
   readonly page: string;
   /** The template being run right now (an include, a parent template, ...). */
@@ -203,30 +209,6 @@ export class RenderContext {
       this.depth--;
       this.scope = prevScope;
       this.template = prevTemplate;
-    }
-  }
-
-  /**
-   * Render a parsed template the way `include` does, in a child of the current
-   * scope: it gets its own blocks, so the calling template's block overrides
-   * don't reach it, and its own `block`s and `extends` work.
-   */
-  renderIncludedAST(ast: TemplateAST, vars?: Record<string, unknown>): string {
-    const max = this.env.options.maxDepth ?? 50;
-    if (this.depth >= max) throw new ExpressionAbort(`Maximum render depth (${max}) exceeded; does a template render itself?`);
-    const prevScope = this.scope;
-    const prevBlocks = this.blocks;
-    this.scope = vars ? this.scope.child(vars) : this.scope;
-    this.blocks = new Map();
-    this.depth++;
-    try {
-      const out: string[] = [];
-      new Renderer(this).renderTemplate(ast, out);
-      return out.join('');
-    } finally {
-      this.depth--;
-      this.scope = prevScope;
-      this.blocks = prevBlocks;
     }
   }
 
@@ -342,6 +324,7 @@ export class Renderer {
   renderBlock(name: string, level: number, out: string[]): void {
     const chain = this.ctx.blocks.get(name);
     if (!chain || level >= chain.length) return;
+    this.ctx.reachedBlocks.add(chain);
     const { node, template } = chain[level];
     const prevTemplate = this.ctx.template;
     this.ctx.template = template;

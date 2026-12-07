@@ -2426,8 +2426,18 @@
   "context": {}
  },
  {
-  "name": "hs_global_partial_blocks",
-  "template": "{% extends \"./_fx/gp-base.html\" %}{% block x %}CHILD{% endblock %}",
+  "name": "hs_global_partial_block_default",
+  "template": "{% global_partial path=\"./_fx/gp-blk.html\" %}",
+  "context": {}
+ },
+ {
+  "name": "hs_global_partial_block_page",
+  "template": "{% global_partial path=\"./_fx/gp-blk.html\" %}|{% block x %}page{% endblock %}",
+  "context": {}
+ },
+ {
+  "name": "hs_global_partial_block_page_first",
+  "template": "{% block x %}page{% endblock %}|{% global_partial path=\"./_fx/gp-blk.html\" %}",
   "context": {}
  },
  {
