@@ -383,13 +383,17 @@ modules further down the page still reach the head.
 | a module's `module.js` | The footer, wrapped in its own function (`var module_N = (function() { ... })();`), once per module. |
 
 The functions print nothing where they're called. Each URL is added once; a
-second call with the same URL is ignored, options included. The head lists
+second call with the same URL is ignored, options included, except that a
+stylesheet a module required first and the template requires too moves into
+the template's CSS (keeping the first call's options). The head lists
 `require_head` blocks first, then the template's CSS, then the modules' CSS,
-then the head scripts. The template's CSS is what the template, its layouts
+then the styles saved in the page editor (with `--page`), then the head
+scripts. The template's CSS is what the template, its layouts
 and partials require, wherever they require it: a `require_css` at the end of
 the body still comes before every module's CSS, as on HubSpot. The modules'
-CSS is each module's `module.css` and what its `module.html` requires, module
-by module in page order. A module's own CSS and JS come before anything its
+CSS is each module's `module.css` and what its `module.html` requires, in the
+order the modules required them (so module by module, in page order, unless a
+later copy of a module requires something new). A module's own CSS and JS come before anything its
 `module.html` requires. See [fidelity.md](fidelity.md#page-assets) for what
 was checked on HubSpot.
 
