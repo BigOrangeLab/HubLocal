@@ -292,15 +292,15 @@ expressions inside it are evaluated (`settings={"id": row_id}`). See
 
 ### Module field names
 
-Some field names render fine locally but stop the module uploading to
-HubSpot. **HubL**ocal warns about each one it reads in a module's
-`fields.json`, at any depth (an error under `--strict`), and still renders
-the field.
+Some field names render fine locally but stop the module (or theme) uploading
+to HubSpot. **HubL**ocal warns about each one it reads in a module's or a
+theme's `fields.json`, at any depth (an error under `--strict`), and still
+renders the field. That `name` is refused in a theme too is assumed.
 
 | Field name | Status | What HubSpot does |
 |---|---|---|
 | `name` | **Confirmed** on a portal (#98) | The upload fails with `field name cannot be 'name'`. The module's HTML and CSS upload but its fields aren't saved, so the module on HubSpot doesn't match your files. In `module.html`, `name` is the module's own name. |
-| `body` | **Confirmed** on a portal, error text not recorded | An upload with a module field named `body` was rejected while HubLocal's portal test fixtures were being built. **HubL**ocal warns in the same way as for `name`. |
+| `body` | **Confirmed** on a portal | The upload fails with `field name cannot be 'body'`, in a module's `fields.json` and in a theme's: a theme with a field named `body` wasn't uploaded. **HubL**ocal warns about it in both. |
 
 **Suspected, unverified:** `label`, `type`, `id`, `module_id` and
 `css_class` are other names a module or field already uses, so HubSpot may
