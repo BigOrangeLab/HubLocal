@@ -194,6 +194,8 @@ function styleClasses(st: State, item: Item, s: Styles): string[] {
     // A module saved with padding gets "-padding", which its saved CSS targets
     // (seen on a published page); a template's padding argument doesn't.
     if (item.saved && s.padding) style('padding');
+    // Assumed to follow padding (the saved CSS targets "-margin" the same way); not seen.
+    if (item.saved && s.margin) style('margin');
     return out;
   }
   if (s.fullWidth && s.maxWidth) {

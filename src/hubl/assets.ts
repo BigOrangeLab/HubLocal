@@ -202,7 +202,7 @@ export function registerAssets(env: Environment): void {
     const pick = (...slots: Slot[]) => slots.flatMap((s) => list.filter((x) => x.slot === s).map((x) => x.html)).join('\n');
     // Styles saved in the page editor go after the stylesheets and before the
     // head scripts, as on a published page (see editor-styles.ts).
-    const saved = editorStyles(currentPage(ctx)?.layoutSections);
+    const saved = editorStyles(currentPage(ctx)?.layoutSections, (m) => ctx.warn(m));
     const editor = saved ? `<!-- Editor Styles -->\n<style id="hs_editor_style" type="text/css">${saved}</style>` : '';
     const head = [pick('meta', 'css'), editor, pick('head')].filter(Boolean).join('\n');
     const foot = pick('footer');
