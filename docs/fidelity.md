@@ -353,7 +353,7 @@ the other attributes (#110). **HubL**ocal does the same; see
 | The URLs move to the page's domain from another of the portal's domains. | **Confirmed**; locally that's the site's `domain`, or the file's own domain without one. |
 | A file on `*.hubspotusercontent*.net` is left alone. | Seen once, in a theme module from HubSpot; assumed for every such URL. |
 | A file on a domain that isn't the portal's is rewritten too. | Assumed: **HubL**ocal can't tell the portal's domains from others. |
-| A relative `/hubfs/` `src`, a `src` with a query, a `width` that isn't a whole number, and an `<img>` that already has a `srcset` are left alone. | Assumed. (An image imported with a `srcset` of its own had each of its URLs rewritten to `/hs-fs/`; **HubL**ocal leaves such an image as written.) |
+| A relative `/hubfs/` `src`, a `src` with a query, a `width` or `height` that isn't a whole number (`height=""` too), and an `<img>` that already has a `srcset` are left alone. | Assumed. (An image imported with a `srcset` of its own had each of its URLs rewritten to `/hs-fs/`; **HubL**ocal leaves such an image as written.) |
 | A template preview does this too, and emails don't. | Assumed: the portal cases have no `/hubfs/` images, and **HubL**ocal skips emails. |
 
 HubSpot rewrites the page's HTML as a whole (see `xmlattr` under

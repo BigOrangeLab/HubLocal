@@ -65,9 +65,37 @@ describe('File Manager images', () => {
       '<img src="https://www.example.com:8080/hubfs/a.png" width="10">',
       '<script>var t = \'<img src="https://www.example.com/hubfs/a.png" width="10">\';</script>',
       '<!-- <img src="https://www.example.com/hubfs/a.png" width="10"> -->',
-      '<img src="https://www.example.com/hubfs/a.png" alt="say "hi" < there" width="10">',
+      '<img src="https://www.example.com/hubfs/a.png" width="10" height="">',
+      '<script>x<img src="https://www.example.com/hubfs/a.png" width="10">',
+      '<img src="https://www.example.com/hubfs/a.png" width="10"',
     ];
     for (const t of same) assert.equal(render(t), t, t);
+  });
+  test('attributes are read as a browser reads them', () => {
+    // No space between attributes, an apostrophe in an unquoted value, stray quotes.
+    assert.equal(render('<img src="https://www.example.com/hubfs/a.png"width="10">'),
+      expected('www.example.com', 'a.png', 10, null, 'width="10"'));
+    assert.equal(render('<img alt=Bob\'s src="https://www.example.com/hubfs/a.png" width="10">'),
+      expected('www.example.com', 'a.png', 10, null, ' width="10"').replace('<img src=', '<img alt=Bob\'s src='));
+    assert.equal(render('<img src="https://www.example.com/hubfs/a.png" alt="say "hi" there" width="10">'),
+      expected('www.example.com', 'a.png', 10, null, ' alt="say "hi" there" width="10"'));
+    // A ">" inside a quoted value doesn't end the tag.
+    assert.equal(render('<img alt="a > b" src="https://www.example.com/hubfs/a.png" width="10"><img src="https://www.example.com/hubfs/b.png">'),
+      expected('www.example.com', 'a.png', 10, null, ' width="10"').replace('<img src=', '<img alt="a > b" src=') + '<img src="https://www.example.com/hubfs/b.png">');
+  });
+  test('after a closed script, images are rewritten again', () => {
+    assert.equal(render('<script>var a = "<img src=\'https://www.example.com/hubfs/a.png\' width=\'10\'>";</script><img src="https://www.example.com/hubfs/a.png" width="10">'),
+      '<script>var a = "<img src=\'https://www.example.com/hubfs/a.png\' width=\'10\'>";</script>' + expected('www.example.com', 'a.png', 10, null, ' width="10"'));
+  });
+  test('a site domain only this machine serves keeps the file\'s domain', () => {
+    for (const domain of ['localhost', 'localhost:3000', '127.0.0.1', 'dev.example.com:8080']) {
+      assert.equal(render('<img src="https://www.example.com/hubfs/a.png" width="10">', { domain, scheme: 'http' }),
+        expected('www.example.com', 'a.png', 10, null, ' width="10"'), domain);
+    }
+  });
+  test('stylesheets and scripts rendered through HubL are left alone', () => {
+    const e = createHublEnvironment({ loader: new MemoryLoader({ 'theme/js/main.js': 'var s = \'<img src="https://www.example.com/hubfs/a.png" width="10">\';' }) });
+    assert.equal(e.getTemplate('theme/js/main.js').render({}), 'var s = \'<img src="https://www.example.com/hubfs/a.png" width="10">\';');
   });
   test('not in emails', () => {
     const t = '<img src="https://www.example.com/hubfs/a.png" width="10">';

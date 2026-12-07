@@ -437,12 +437,15 @@ becomes
 The `srcset` has the image at half, one, one and a half, two, two and a half
 and three times the width (and the height, when there is one), rounded half
 up. The URLs are on the site's `domain` (see [site.md](site.md)), as HubSpot
-puts them on the page's own domain; without one they stay on the file's
-domain. Left as they are: images without a `width` (a CSS width doesn't
-count), a `width` such as `100%`, SVG files, an `<img>` that already has a
-`srcset` or `sizes`, a `src` with a query, a relative `/hubfs/` path, files on
-HubSpot's file hosts (`*.hubspotusercontent*.net`), anything else, and
-emails. See [fidelity.md](fidelity.md#file-manager-images) for what was
+puts them on the page's own domain. Without a domain, or with one HubSpot
+can't be serving (`localhost`, an IP address, a domain with a port), they
+stay on the file's domain, so the images still load. Left as they are:
+images without a `width` (a CSS width doesn't count), a `width` or `height`
+that isn't a whole number of pixels (`100%`, `""`), SVG files, an `<img>`
+that already has a `srcset` or `sizes`, a `src` with a query, a relative
+`/hubfs/` path, files on HubSpot's file hosts (`*.hubspotusercontent*.net`),
+other URLs, images inside comments, scripts, styles and textareas, emails,
+and the `.css` and `.js` files `hublocal serve` renders. See [fidelity.md](fidelity.md#file-manager-images) for what was
 checked.
 
 ### Theme settings (`theme`)
