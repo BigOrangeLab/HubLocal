@@ -17,6 +17,8 @@ import { toStr, TO_STRING } from '../core/runtime.ts';
 //   BOOLEAN      1 / 0 (numbers, not booleans)
 //   SELECT       an option that prints as {id=1, name='alpha', order=0, label='Alpha'}
 //   MULTISELECT  a list of those, or none when empty
+//   IMAGE        {url, width, height, altText, fileId, type}, printed as
+//                Image{width=710,height=442,url='...',altText='...',fileId=123}
 //   LOCATION     {lat, lon, type}, printed as {lat=42.36, lon=-71.06}
 //   FOREIGN_ID   a list of the referenced rows (presented the same way)
 //   hs_child_table_id  0 when there is no child table
@@ -41,6 +43,26 @@ function locationView(v: { lat: number; long?: number; lon?: number }) {
   return view;
 }
 
+type ImageValue = { url?: unknown; width?: unknown; height?: unknown; altText?: unknown; fileId?: unknown };
+
+/**
+ * An IMAGE cell. HubSpot prints it as a Java object:
+ * Image{width=710,height=442,url='https://...',altText='...',fileId=123}, with
+ * no spaces and the text unescaped (seen on a live page). How an image without
+ * alt text or a file id prints hasn't been checked; this follows Java's string
+ * concatenation (null for a missing number, 'null' for missing text).
+ */
+function imageView(v: ImageValue) {
+  const num = (x: unknown) => (x === null || x === undefined ? 'null' : toStr(x));
+  const text = (x: unknown) => `'${x === null || x === undefined ? 'null' : toStr(x)}'`;
+  return {
+    ...v,
+    fileId: v.fileId ?? null,
+    type: 'image',
+    [TO_STRING]: () => `Image{width=${num(v.width)},height=${num(v.height)},url=${text(v.url)},altText=${text(v.altText)},fileId=${num(v.fileId)}}`,
+  };
+}
+
 type TableLookup = (id: number) => HubDbTable | null;
 
 function valueView(c: HubDbColumn, v: unknown, tables: TableLookup): unknown {
@@ -49,6 +71,7 @@ function valueView(c: HubDbColumn, v: unknown, tables: TableLookup): unknown {
     case 'BOOLEAN': return v === true || v === 1 || v === '1' ? 1 : 0;
     case 'SELECT': return typeof v === 'object' ? optionView(v as HubDbOption) : v;
     case 'MULTISELECT': return Array.isArray(v) && v.length ? v.map((o) => optionView(o as HubDbOption)) : null;
+    case 'IMAGE': return typeof v === 'object' ? imageView(v as ImageValue) : v;
     case 'LOCATION': return typeof v === 'object' ? locationView(v as { lat: number; long?: number }) : v;
     case 'FOREIGN_ID': {
       if (!Array.isArray(v)) return v;

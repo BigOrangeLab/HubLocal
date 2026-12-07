@@ -88,11 +88,17 @@ The values look like this, as checked against a live portal:
 | `DATE`, `DATETIME` | epoch milliseconds, so use the date filters: `row.starts\|format_datetime` | `1796256000000` |
 | `SELECT` | an option with `id` (a number), `name`, `label`, `order` and `type` (`"option"`) | `{id=1, name='alpha', order=0, label='Alpha'}`; usually you print `row.col.name` |
 | `MULTISELECT` | a list of options; `row.col\|map(attribute="name")\|join(", ")` | `[{id=1, ...}, ...]` |
-| `IMAGE` | `{url, width, height, altText, type: "image"}` | |
+| `IMAGE` | `{url, width, height, altText, fileId, type: "image"}`; print `row.col.url` | `Image{width=710,height=442,url='https://...',altText='...',fileId=123}` (no spaces, text unescaped) |
 | `LOCATION` | `{lat, lon, type: "location"}` (there is no `long`) | `{lat=42.36, lon=-71.06}` |
 | `FOREIGN_ID` | a list of the **referenced rows** from the foreign table, each a full row | |
 | `VIDEO`, `FILE`, `HUBSPOT_USER` | object, stored as given | |
 | empty cell, including an empty `MULTISELECT` | `none`, which also means `is defined` is false | nothing |
+
+The IMAGE print form was copied from a live HubSpot page. How an image with no
+alt text or file id prints wasn't checked; **HubL**ocal prints `null` for a
+missing width, height or file id and `'null'` for missing text, as Java's
+string concatenation would. An image imported as a bare URL has no size or file
+id, so it prints `width=null,height=null` and `fileId=null`.
 
 Because BOOLEAN values are numbers, `{% if row.active %}` works, but
 `row.active == true` doesn't (comparing a number with a boolean is an error in
@@ -225,7 +231,7 @@ When importing JSON or calling `insertRows`, these value forms are accepted:
 |---|---|
 | `SELECT` | option name, label or id, or `{id}` / `{name}` |
 | `MULTISELECT` | array of those, or a comma-separated string |
-| `IMAGE` | URL string, or `{url, width, height, altText}` |
+| `IMAGE` | URL string, or `{url, width, height, altText, fileId}` |
 | `LOCATION` | `"lat,long"`, or `{lat, long}` (also `lon` or `lng`). Both numbers are required. |
 | `FOREIGN_ID` | array of row ids or `{id, name}`, or a comma-separated string |
 | `DATE`, `DATETIME` | epoch milliseconds, `YYYY-MM-DD`, an ISO 8601 date-time or a `Date`. A string with no zone is UTC. A space can replace the `T`, and the zone can be `Z`, `UTC` or an offset (`2026-01-02 10:30:00+00:00`, as SQL exports write it). Any other format (`12/3/26`, `Dec 3`) stops the import with an error naming the row. |

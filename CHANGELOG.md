@@ -51,6 +51,9 @@ All notable changes to this project are documented here. The format follows
   - BOOLEAN is `1`/`0`.
   - Options print as `{id=1, name='alpha', order=0, label='Alpha'}`.
   - LOCATION is `{lat, lon, type}`.
+  - IMAGE keeps the `fileId` the HubDB API returns, and prints as HubSpot's
+    `Image{width=710,height=442,url='...',altText='...',fileId=123}` instead
+    of a dict (seen on a live page).
   - Empty cells (including an empty MULTISELECT) are `none`.
   - `hs_child_table_id` is `0` when there's no child table.
   - An unknown table returns nothing; a missing row id returns an empty, truthy row.
