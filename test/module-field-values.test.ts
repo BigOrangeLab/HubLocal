@@ -39,6 +39,8 @@ describe('hubdbrow values', () => {
     assert.deepEqual(v.one, { id: 42, table_id: 'people' });
     assert.deepEqual(v.team, [{ member: { id: 43, table_id: '7654321' } }]);
     assert.deepEqual(v.nodefault, { row: { id: 44, table_id: 'people' } });
+    // An empty table_id counts as none.
+    assert.deepEqual(rows('one=\'{"id": 45, "table_id": ""}\'').one, { id: 45, table_id: 'people' });
   });
   test('module.html can read table_id beside id', () => {
     assert.equal(env.fromString('{% module "m" path="../modules/lookup" no_wrapper="true" %}', PAGE).render(), '[7654321:1234567][other:2345678]');
@@ -101,6 +103,15 @@ describe('links to pages (url.type CONTENT)', () => {
     assert.equal(genv.fromString('{% module "m" path="/g" no_wrapper="true" %}').render(), `${URL}|true`);
     // A dict that only changes a flag keeps the href.
     assert.equal(render(env, 'ext=\'{"open_in_new_tab": true}\'').v.ext.url.href, 'https://example.com/x');
+    // So does one that doesn't point it at a page (no CONTENT type, or no content_id).
+    const keep = render(env, 'ext=\'{"url": {"content_id": 5}}\' kept=\'{"url": {"content_id": null}}\'');
+    assert.equal(keep.v.ext.url.href, 'https://example.com/x');
+    assert.equal(keep.v.kept.url.href, '/already');
+  });
+  test('a CONTENT link with an empty content_id is left alone, without a warning', () => {
+    const { v, warnings } = render(env, 'cta=\'{"url": {"type": "CONTENT", "content_id": ""}}\'');
+    assert.equal(v.cta.url.href_with_scheme, '');
+    assert.deepEqual(warnings, []);
   });
   test('a page that isn\'t loaded leaves the href empty, with one warning per module and page', () => {
     const { v, warnings } = render(env, 'cta=\'{"url": {"type": "CONTENT", "content_id": 999}}\' u=\'{"type": "CONTENT", "content_id": 999}\'');

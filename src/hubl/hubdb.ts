@@ -157,6 +157,7 @@ const WARNED_ROWS = 'hubdbrow-warned';
 export function hubDbRowColumns(ctx: RenderContext, table: unknown, rowId: unknown, where: string, line?: number): Record<string, unknown> | null {
   const p = providers.get(ctx.env);
   let problem: string;
+  let advice = '; load the table with "hublocal hubdb import" or "hublocal hubdb pull"';
   try {
     const t = p?.getTable(toStr(table)) ?? null;
     const r = t ? p!.getRow(t.id, toStr(rowId)) : null;
@@ -171,14 +172,15 @@ export function hubDbRowColumns(ctx: RenderContext, table: unknown, rowId: unkno
       : !t ? `HubDB table "${toStr(table)}" does not exist`
       : `there's no row ${toStr(rowId)} in table "${t.name}"`;
   } catch (e) {
-    problem = (e as Error).message;
+    problem = `reading it failed (${(e as Error).message})`;
+    advice = '';
   }
   let warned = ctx.extras.get(WARNED_ROWS) as Set<string> | undefined;
   if (!warned) ctx.extras.set(WARNED_ROWS, warned = new Set());
   const key = `${where}\n${toStr(table)}\n${toStr(rowId)}`;
   if (!warned.has(key)) {
     warned.add(key);
-    ctx.warn(`${where}: a hubdbrow value gets the row's values as columns, and ${problem}, so it has no columns; load the table with "hublocal hubdb import" or "hublocal hubdb pull"`, line);
+    ctx.warn(`${where}: a hubdbrow value gets the row's values as columns, and ${problem}, so it has no columns${advice}`, line);
   }
   return null;
 }
