@@ -15,6 +15,7 @@
 // - Color, font and spacing values gain css (and more), below.
 
 import { posix } from 'node:path';
+import { reservedFields } from './modules.ts';
 import type { Environment, RenderContext } from '../core/environment.ts';
 import { hashSetOrder, TO_STRING } from '../core/runtime.ts';
 
@@ -376,6 +377,8 @@ export function registerTheme(env: Environment, opts: ThemeOptions = {}): void {
     }
     const fields = themeFields(ctx, root);
     if (!fields) return {};
+    // A portal refused a theme whose fields.json had a field named "body" (the upload fails).
+    for (const r of reservedFields(fields)) ctx.warn(`${root ? `${root}/` : ''}fields.json: HubSpot won't upload a theme field named "${r.name}" (${r.path}): the upload fails with "${r.error}". Rename the field, and its uses (theme.${r.path})`);
     return themeValues(fields, themeSettings, (m) => ctx.warn(m));
   });
 }

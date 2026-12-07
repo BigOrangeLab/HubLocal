@@ -122,6 +122,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A theme field named `body` (or `name`) warns too, as a module's does: a
+  portal refused a theme with one ("field name cannot be 'body'"), and the
+  module warning now quotes that error.
 - A module's `hubdbrow` value with no `id` is `none`, a row that isn't loaded
   has empty `columns`, and a link to a page that isn't loaded keeps its
   `href_with_scheme` with `href` none, as a portal printed them.

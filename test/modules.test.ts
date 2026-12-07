@@ -309,7 +309,7 @@ describe('field names HubSpot refuses on upload (#98)', () => {
     assert.deepEqual(res.warnings, []);
     assert.equal(res.extras.size, 0);
   });
-  test('"body" warns too, without quoting an error HubSpot\'s text for wasn\'t recorded', () => {
+  test('"body" warns too, with the error a portal gave for it', () => {
     const e = createHublEnvironment({ loader: new MemoryLoader({
       'theme/modules/b.module/module.html': '{{ module.body }}',
       'theme/modules/b.module/fields.json': JSON.stringify([{ name: 'body', label: 'Body', type: 'text', default: 'B' }]),
@@ -317,7 +317,7 @@ describe('field names HubSpot refuses on upload (#98)', () => {
     const res = e.fromString('{% module "b" path="../modules/b" no_wrapper=true %}', 'theme/templates/page.html').renderWithDetails({});
     assert.equal(res.output, 'B');
     assert.equal(res.warnings.length, 1);
-    assert.match(res.warnings[0].message, /field named "body" \(body\): the upload is rejected, and/);
+    assert.match(res.warnings[0].message, /field named "body" \(body\): the upload fails with "field name cannot be 'body'", and/);
   });
   test('is an error under --strict', () => {
     assert.throws(() => render('{% module "t" path="../modules/team" %}', true), (e: unknown) => e instanceof TemplateError && /field named "name" \(people\.name\)/.test(e.message));

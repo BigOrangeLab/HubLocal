@@ -514,12 +514,28 @@ function readJson(ctx: RenderContext, name: string): { name: string; value: unkn
  * here; see docs/fidelity.md#module-field-names for the ones that are only
  * suspected.
  */
-const RESERVED_FIELD_NAMES: ReadonlyMap<string, string | null> = new Map<string, string | null>([
+const RESERVED_FIELD_NAMES: ReadonlyMap<string, string> = new Map([
   // #98. In module.html, `name` is the module's own name.
   ['name', "field name cannot be 'name'"],
-  // Rejected on upload while building the portal fixtures; the error text wasn't recorded.
-  ['body', null],
+  // Seen in a theme's fields.json too.
+  ['body', "field name cannot be 'body'"],
 ]);
+
+/** Each field, at any depth, whose name HubSpot refuses on upload, with its dotted path and the upload error. */
+export function reservedFields(fields: unknown[]): Array<{ name: string; path: string; error: string }> {
+  const out: Array<{ name: string; path: string; error: string }> = [];
+  const walk = (list: unknown[], prefix: string): void => {
+    for (const f of list) {
+      if (!isPlainObject(f) || typeof f.name !== 'string') continue;
+      const path = prefix + f.name;
+      const error = RESERVED_FIELD_NAMES.get(f.name);
+      if (error !== undefined) out.push({ name: f.name, path, error });
+      if (Array.isArray(f.children)) walk(f.children, `${path}.`);
+    }
+  };
+  walk(fields, '');
+  return out;
+}
 /**
  * The fields.json files already checked, per render. Keyed by the render's
  * extras map (one per render, shared by its modules) so the bookkeeping
@@ -536,16 +552,9 @@ function checkFieldNames(ctx: RenderContext, fields: unknown[], file: string, li
   if (!checked) checkedFields.set(ctx.extras, checked = new Set());
   if (checked.has(file)) return;
   checked.add(file);
-  const walk = (list: unknown[], prefix: string): void => {
-    for (const f of list) {
-      if (!isPlainObject(f) || typeof f.name !== 'string') continue;
-      const path = prefix + f.name;
-      const error = RESERVED_FIELD_NAMES.get(f.name);
-      if (error !== undefined) ctx.warn(`${file}: HubSpot won't upload a field named "${f.name}" (${path}): ${error === null ? 'the upload is rejected' : `the upload fails with "${error}"`}, and the module's fields aren't saved although its HTML and CSS are. Rename the field, and its uses in module.html`, line);
-      if (Array.isArray(f.children)) walk(f.children, `${path}.`);
-    }
-  };
-  walk(fields, '');
+  for (const r of reservedFields(fields)) {
+    ctx.warn(`${file}: HubSpot won't upload a field named "${r.name}" (${r.path}): the upload fails with "${r.error}", and the module's fields aren't saved although its HTML and CSS are. Rename the field, and its uses in module.html`, line);
+  }
 }
 
 /**

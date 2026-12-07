@@ -139,10 +139,10 @@ describe('font fields: style, variants and inherited values (#94)', () => {
     't/fields.json': JSON.stringify([{ name: 'type', type: 'group', children: fontFields }]),
     't/p.html': page,
   });
-  const body = { name: 'body', type: 'font', default: { font: 'Example Sans', font_set: 'GOOGLE', size: { units: 'px', value: 16 }, variant: 'regular' } };
+  const body = { name: 'base', type: 'font', default: { font: 'Example Sans', font_set: 'GOOGLE', size: { units: 'px', value: 16 }, variant: 'regular' } };
   const heading = {
     name: 'heading', type: 'font', default: { color: '#333', size: { units: 'px', value: 42 }, variant: '300' },
-    inherited_value: { property_value_paths: { font: 'theme.type.body.font', font_set: 'theme.type.body.font_set' } },
+    inherited_value: { property_value_paths: { font: 'theme.type.base.font', font_set: 'theme.type.base.font_set' } },
   };
 
   test('a font inherited through property_value_paths gives the style a published page shows', () => {
@@ -153,7 +153,7 @@ describe('font fields: style, variants and inherited values (#94)', () => {
   test('variants: regular and italic are the normal weight; 700italic is both', () => {
     const f = (name: string, variant: string) => ({ name, type: 'font', default: { font: 'Example Serif', variant } });
     const r = render('t/p.html', fontTheme([body, f('i', 'italic'), f('bi', '700italic'), f('w', '500')],
-      '{{ theme.type.body.style }}\n{{ theme.type.i.style }}\n{{ theme.type.bi.style }}\n{{ theme.type.w.style }}'));
+      '{{ theme.type.base.style }}\n{{ theme.type.i.style }}\n{{ theme.type.bi.style }}\n{{ theme.type.w.style }}'));
     assert.equal(r.output, [
       "font-family: 'Example Sans'; font-style: normal; font-weight: normal; text-decoration: none",
       "font-family: 'Example Serif'; font-style: italic; font-weight: normal; text-decoration: none",
@@ -174,18 +174,18 @@ describe('font fields: style, variants and inherited values (#94)', () => {
     assert.deepEqual(r.warnings, []);
   });
   test('a size given as {value, units} goes into css', () => {
-    const r = render('t/p.html', fontTheme([body], '{{ theme.type.body.css }}'));
+    const r = render('t/p.html', fontTheme([body], '{{ theme.type.base.css }}'));
     assert.equal(r.output, "font-size: 16px;font-family: 'Example Sans';");
   });
   test('inherited values follow theme settings, and a setting on the field itself wins', () => {
     const files = fontTheme([body, heading], '{{ theme.type.heading.font }}');
-    assert.equal(render('t/p.html', files, { themeSettings: { type: { body: { font: 'Other Sans' } } } }).output, 'Other Sans');
+    assert.equal(render('t/p.html', files, { themeSettings: { type: { base: { font: 'Other Sans' } } } }).output, 'Other Sans');
     assert.equal(render('t/p.html', files, { themeSettings: { type: { heading: { font: 'Mine' } } } }).output, 'Mine');
   });
   test('default_value_path inherits the whole value; chains are followed', () => {
     const r = render('t/p.html', fontTheme([
       body,
-      { name: 'mid', type: 'font', default: { variant: '500' }, inherited_value: { default_value_path: 'theme.type.body' } },
+      { name: 'mid', type: 'font', default: { variant: '500' }, inherited_value: { default_value_path: 'theme.type.base' } },
       { name: 'end', type: 'font', inherited_value: { property_value_paths: { font: 'theme.type.mid.font', variant: 'theme.type.mid.variant' } } },
     ], '{{ theme.type.mid.style }}\n{{ theme.type.end.style }}'));
     assert.equal(r.output, [
@@ -221,15 +221,21 @@ describe('font fields: style, variants and inherited values (#94)', () => {
   test('a missing property, a group, or a value of the wrong shape is warned about', () => {
     const r = render('t/p.html', fontTheme([
       body,
-      { name: 'a', type: 'font', default: { font: 'A' }, inherited_value: { property_value_paths: { variant: 'theme.type.body.nope' } } },
+      { name: 'a', type: 'font', default: { font: 'A' }, inherited_value: { property_value_paths: { variant: 'theme.type.base.nope' } } },
       { name: 'b', type: 'font', default: { font: 'B' }, inherited_value: { default_value_path: 'theme.type' } },
-      { name: 'c', type: 'font', default: { font: 'C' }, inherited_value: { default_value_path: 'theme.type.body.font' } },
+      { name: 'c', type: 'font', default: { font: 'C' }, inherited_value: { default_value_path: 'theme.type.base.font' } },
     ], '{{ theme.type.a.font }}{{ theme.type.b.font }}{{ theme.type.c.font }}'));
     assert.equal(r.output, 'ABC');
     const msgs = r.warnings.map((w) => w.message).join('\n');
-    assert.match(msgs, /type\.body has no nope/);
+    assert.match(msgs, /type\.base has no nope/);
     assert.match(msgs, /which is a group, not a field/);
-    assert.match(msgs, /type\.c inherits its whole value from theme\.type\.body\.font, which isn't an object/);
+    assert.match(msgs, /type\.c inherits its whole value from theme\.type\.base\.font, which isn't an object/);
+  });
+  // A portal refused a theme whose fields.json had a field named "body".
+  test('a theme field HubSpot refuses on upload warns', () => {
+    const r = render('t/p.html', fontTheme([{ name: 'body', type: 'font', default: { font: 'A' } }], '{{ theme.type.body.font }}'));
+    assert.equal(r.output, 'A');
+    assert.match(r.warnings.map((w) => w.message).join('\n'), /won't upload a theme field named "body" \(type\.body\): the upload fails with "field name cannot be 'body'"/);
   });
   test('a color can inherit too', () => {
     const r = render('t/p.html', fontTheme([
