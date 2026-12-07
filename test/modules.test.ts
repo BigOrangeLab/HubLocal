@@ -32,6 +32,8 @@ const files = {
   'theme/modules/card.module/fields.json': JSON.stringify(fields),
   'theme/modules/name.module/module.html': '{{ name }}|{{ outer }}|{{ module.empty is none }}',
   'theme/modules/name.module/fields.json': JSON.stringify(fields),
+  'theme/modules/show.module/module.html': '{{ module.g.d|datetimeformat("%Y") }}|{{ module.g.f is none }}',
+  'theme/modules/show.module/fields.json': JSON.stringify(fields),
   'theme/modules/broken.module/module.html': '{{ module|tojson }}',
   'theme/modules/broken.module/fields.json': JSON.stringify([{ name: 'g', type: 'group', children: { a: 1 } }, { name: '__proto__', type: 'text', default: 'x' }, null, 7]),
   'theme/modules/bad.module/module.html': '{% if %}x',
@@ -110,6 +112,24 @@ describe('module tag arguments', () => {
     // HubL inside a quoted string is still rendered (mq_16), with or without variables beside it.
     assert.deepEqual(v('g={"x": "{{ label }}", "y": row_id}').g, { x: 'L', y: 42 });
     assert.deepEqual(v('g={"x": "{{ label }}"}').g, { x: 'L', y: 5 });
+  });
+  test('evaluated dict values: types kept, variables not rendered again, each argument evaluated once', () => {
+    const tpl = (args: string) => `{% set code = "{{ broken" %}{% set n = 3 %}{% set seen = [] %}{% module "m" path="../modules/card" no_wrapper="true" ${args} %}`;
+    // Text from a variable is used as it is, even if it looks like HubL.
+    assert.deepEqual(JSON.parse(out(tpl('g={"x": code}'))).g, { x: '{{ broken', y: 5 });
+    // A float is a number; a function is null; a date keeps its type.
+    const v = JSON.parse(out(tpl('g={"x": n / 2, "y": n * 1.0}'))).g;
+    assert.deepEqual(v, { x: 1.5, y: 3 });
+    const res = r('{% macro mk() %}{% endmacro %}{% set d = "2026-01-02"|strtodate("yyyy-MM-dd") %}{% module "m" path="../modules/show" no_wrapper="true" g={"d": d, "f": mk} %}');
+    assert.equal(res.output, '2026|true');
+    assert.deepEqual(res.warnings.map((w) => w.message), []);
+    // The argument runs once, though the tag reads it more than once.
+    assert.match(out(`${tpl('g={"x": seen.append(1)}')}{{ seen|length }}`), /1$/);
+  });
+  test('a dict whose expression fails warns and stays text', () => {
+    const res = r('{% module "m" path="../modules/card" no_wrapper="true" t={"a": 1 is nosuchtest} %}');
+    assert.equal(JSON.parse(res.output).t, '{a: 1 is nosuchtest}');
+    assert.match(res.warnings[0].message, /Unknown test "nosuchtest", in the module argument \{"a": 1 is nosuchtest\}; it is used as text/);
   });
   test('a dict that is not a valid expression stays text', () => {
     assert.equal(values('t={"a": b').t, '{a: b');

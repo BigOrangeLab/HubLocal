@@ -196,15 +196,16 @@ export class RenderContext {
     }
   }
 
-  /**
-   * Evaluate one expression from source text (`{"a": b|upper}`) in the current
-   * scope, as `{{ src }}` would, but keeping the value instead of printing it.
-   * Throws TemplateSyntaxError if `src` isn't a single expression.
-   */
-  evalExpression(src: string): unknown {
+  /** Parse one expression from source text (`{"a": b|upper}`). Throws TemplateSyntaxError if it isn't one. */
+  parseExpression(src: string): Expr {
     const p = new ExprParser(tokenize(src, this.line, this.template), this.line, this.template);
     const e = p.parseExpr();
     p.expectEnd();
+    return e;
+  }
+
+  /** Evaluate an expression in the current scope, as `{{ }}` would, but keep the value instead of printing it. */
+  evalExpression(e: Expr): unknown {
     return new Renderer(this).eval(e);
   }
 

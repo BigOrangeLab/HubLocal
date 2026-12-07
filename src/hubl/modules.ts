@@ -7,7 +7,8 @@
 // portal (the md_*, mp_*, mq_* and mr_* cases in oracle/hubspot-cases.json).
 
 import type { Environment, RenderContext, TagCall } from '../core/environment.ts';
-import { isTruthy, toStr, isUndefined, SafeString } from '../core/runtime.ts';
+import type { Expr } from '../core/ast.ts';
+import { isTruthy, toStr, isUndefined, SafeString, JDouble } from '../core/runtime.ts';
 import { joinTemplatePath } from '../core/loader.ts';
 import { renderHubSpotModule, hubSpotModuleValues } from './widgets.ts';
 import { wrapperStyle, isEmail } from './email.ts';
@@ -183,11 +184,8 @@ export function argValue(raw: string, ctx: RenderContext): ArgValue {
     // ({"id": row_id}, [{"src": img.url|escape_url}]). HubSpot evaluates it in
     // the template's scope (seen on a published page), so the module gets the
     // values rather than the text.
-    const evaluated = evalArg(raw, ctx);
-    if (evaluated !== undefined) {
-      const value = deep(evaluated);
-      return { text: JSON.stringify(value), value };
-    }
+    const value = evalArg(raw, ctx, render);
+    if (value !== undefined) return { text: JSON.stringify(value), value };
   }
   // Quotes are dropped wherever they appear: heading ~ "!" is the text `heading ~ !`.
   let text = '';
@@ -204,22 +202,41 @@ export function argValue(raw: string, ctx: RenderContext): ArgValue {
 
 /**
  * Evaluate a dict or list argument as a HubL expression and return it as plain
- * data: an undefined variable becomes null (as in Jinjava, where it resolves
- * to null) and a safe string becomes a string. Returns undefined if `raw`
- * isn't an expression that gives a dict or list, so the caller keeps the text.
+ * data. HubL in a quoted string written in the dict is rendered first (`render`),
+ * as for a literal dict (mq_16); values that come from variables are not
+ * rendered again. An undefined variable becomes null (as in Jinjava, where it
+ * resolves to null), a safe string a string, a float a number, and a function
+ * or macro null. Returns undefined if `raw` isn't an expression that gives a
+ * dict or list, so the caller keeps the text.
  */
-function evalArg(raw: string, ctx: RenderContext): unknown {
+function evalArg(raw: string, ctx: RenderContext, render: (s: string) => string): unknown {
+  let e: Expr;
+  try {
+    e = ctx.parseExpression(raw);
+  } catch (err) {
+    if (err instanceof TemplateSyntaxError) return undefined;
+    throw err;
+  }
+  // Only the data's own string leaves: a string passed to a filter or a test stays as written.
+  const leaves = (x: Expr): Expr => {
+    if (x.type === 'Literal' && typeof x.value === 'string') return { type: 'Literal', value: render(x.value) };
+    if (x.type === 'List') return { type: 'List', items: x.items.map(leaves) };
+    if (x.type === 'Dict') return { type: 'Dict', entries: x.entries.map(([k, v]) => [k, leaves(v)]) };
+    return x;
+  };
   let v: unknown;
   try {
-    v = ctx.evalExpression(raw);
-  } catch (e) {
-    if (e instanceof TemplateSyntaxError || e instanceof ExpressionAbort) return undefined;
-    throw e;
+    v = ctx.evalExpression(leaves(e));
+  } catch (err) {
+    if (!(err instanceof ExpressionAbort)) throw err;
+    ctx.warn(`${err.message}, in the module argument ${raw}; it is used as text`);
+    return undefined;
   }
   if (!Array.isArray(v) && !isPlainObject(v)) return undefined;
   const plain = (x: unknown): unknown => {
-    if (isUndefined(x)) return null;
+    if (isUndefined(x) || typeof x === 'function') return null;
     if (x instanceof SafeString) return x.value;
+    if (x instanceof JDouble) return x.valueOf();
     if (Array.isArray(x)) return x.map(plain);
     if (isPlainObject(x)) return Object.fromEntries(Object.entries(x).map(([k, y]) => [k, plain(y)]));
     return x;
@@ -227,7 +244,7 @@ function evalArg(raw: string, ctx: RenderContext): unknown {
   return plain(v);
 }
 
-export const literalOrText =(a: ArgValue) => (a.value === undefined ? a.text : a.value);
+export const literalOrText = (a: ArgValue) => (a.value === undefined ? a.text : a.value);
 
 // ---------------------------------------------------------------------------
 // Field values
@@ -281,8 +298,15 @@ function normalize(f: Field, v: unknown): unknown {
   }
 }
 
+/** A copy of plain data. Other objects (a date from an evaluated argument) are kept as they are, not stripped of their class. */
+function clone(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(clone);
+  if (isPlainObject(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clone(x)]));
+  return v;
+}
+
 function merge(base: unknown, over: unknown): unknown {
-  if (!isPlainObject(base) || !isPlainObject(over)) return structuredClone(over);
+  if (!isPlainObject(base) || !isPlainObject(over)) return clone(over);
   const out: Values = { ...base };
   for (const [k, v] of Object.entries(over)) out[k] = merge(base[k], v);
   return out;
@@ -295,7 +319,7 @@ function itemDefault(f: Field, dflt: unknown): unknown {
     const base = defaults(Array.isArray(f.children) ? f.children : []);
     return isPlainObject(dflt) ? merge(base, dflt) : base;
   }
-  return normalize(f, dflt === undefined ? undefined : structuredClone(dflt));
+  return normalize(f, dflt === undefined ? undefined : clone(dflt));
 }
 
 function fieldDefault(f: Field): unknown {
@@ -407,10 +431,14 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
   const { attrs, tag = 'module', line } = opts;
   const warn = (msg: string) => ctx.warn(msg, line);
   const shadowed = new Set<string>();
-  const get = (k: string): ArgValue | undefined => {
+  const cache = new Map<string, ArgValue>();
+  const get =(k: string): ArgValue | undefined => {
     if (args.has(k)) {
       if (attrs?.has(k) && !shadowed.has(k) && shadowed.add(k)) warn(`${tag} "${name ?? ''}": the tag sets ${k}, so HubSpot ignores {% module_attribute "${k}" %}`);
-      return argValue(args.get(k)!, ctx);
+      // Once per tag: a dict argument can hold expressions, which shouldn't run (or warn) twice.
+      let a = cache.get(k);
+      if (!a) cache.set(k, (a = argValue(args.get(k)!, ctx)));
+      return a;
     }
     const text = attrs?.get(k);
     return text === undefined ? undefined : { text, value: parseLiteral(text) };
