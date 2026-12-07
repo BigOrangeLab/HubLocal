@@ -1,4 +1,5 @@
 {
+ "video_player_ca_encode": "A conversion_asset id holding a space and &, #, ? and / together makes HubSpot render no embed at all; each of those alone doesn't (video_player_ca_space, _amp, _hash, _slash), and the rule behind the combination isn't known. hublocal renders the embed with ca= empty, as for a space alone, and warns that HubSpot may drop the player. Real ids are plain.",
  "string_methods": "HubSpot prints a Java array's memory address for 'a,b'.split(','); hublocal prints the list. Iterating it works the same.",
  "f_currency": "Locale data: Java writes USD as \"$\" in Serbian, Node's ICU writes \"US$\". Other locales tested agree.",
  "hs_currency_pos": "Locale data: Java writes USD as \"$\" in Serbian, Node's ICU writes \"US$\". The positional arguments are ignored on both.",

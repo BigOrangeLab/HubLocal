@@ -184,7 +184,8 @@ follows it:
   `heading=Hello, World` sets `Hello`, and `World` is ignored (**HubL**ocal
   warns).
 - Quotes inside a value are dropped: `heading=heading ~ "!"` is the text
-  `heading ~ !`.
+  `heading ~ !`. HubL in the value keeps them: `heading={{ "a" ~ 'b' }}` is
+  `ab`.
 - Commas between arguments are allowed: `{% module "hero", path="...", heading="Hi" %}`.
 
 ## module_block and module_attribute

@@ -2750,5 +2750,140 @@
   "name": "mb_json_trailing_comma_hubl",
   "template": "{% set k = \"KK\" %}{% module_block module \"j12\" path=\"./_fx/hl_card\" %}{% module_attribute \"meta\" is_json=true %}{\"kicker\": \"{{ k }}\",}{% end_module_attribute %}{% end_module_block %}",
   "context": {}
+ },
+ {
+  "name": "video_player_basic",
+  "template": "{% set v %}{% video_player \"embed_player\" player_id=\"123456789\" %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_flags",
+  "template": "{% set v %}{% video_player \"embed_player\" player_id=\"123456789\" type=\"scriptV4\" autoplay=\"true\" loop=\"true\" muted=\"true\" hidden_controls=\"true\" %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_order",
+  "template": "{% set v %}{% video_player \"embed_player\" player_id=\"123456789\" height=\"360\" width=\"640\" full_width=\"true\" hidden_controls=\"true\" loop=\"false\" autoplay=\"true\" %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_full_width_false",
+  "template": "{% set v %}{% video_player \"embed_player\" player_id=\"123456789\" full_width=\"false\" %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_size",
+  "template": "{% set v %}{% video_player \"embed_player\" player_id=\"123456789\" width=\"640\" height=\"360\" %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_width_pct",
+  "template": "{% set v %}{% video_player \"embed_player\" player_id=\"123456789\" width=\"50%\" %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_ca",
+  "template": "{% set v %}{% video_player \"embed_player\" player_id=\"123456789\" conversion_asset='{\"type\":\"CTA\",\"id\":\"x\",\"position\":\"PRE\"}' muted=\"true\" autoplay=\"true\" %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_ca_partial",
+  "template": "{% set v %}{% video_player \"embed_player\" player_id=\"123456789\" conversion_asset='{\"type\":\"FORM\",\"id\":\"f1\"}' %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_ca_null",
+  "template": "{% set v %}{% video_player \"embed_player\" player_id=\"123456789\" conversion_asset=\"null\" %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_string_flag",
+  "template": "{% set v %}{% video_player \"embed_player\" player_id=\"123456789\" autoplay=\"yes\" muted=\"false\" %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_runon",
+  "template": "{% set v %}{% video_player \"embed_player\" autoplay=true player_id=123456789 %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_unquoted_last",
+  "template": "{% set v %}{% video_player \"embed_player\" player_id=\"123456789\" autoplay=true %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_comma",
+  "template": "{% set v %}{% video_player \"embed_player\" player_id=123456789, autoplay=true %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_braces",
+  "template": "{% set vid = {\"player_id\": 123456789, \"size_type\": \"auto_full_width\"} %}{% set v %}{% video_player \"embed_player\"\n  player_id={{ vid.player_id }}\n  type={{ vid.player_type || 'scriptV4' }}\n  full_width={{ vid.size_type == 'auto_full_width' }}\n  conversion_asset={{ vid.conversion_asset|tojson|safe }}\n  autoplay={{ true }}\n  hidden_controls={{ false }}\n  loop={{ true }}\n  muted={{ true }}\n%}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_text_id",
+  "template": "{% set v %}{% video_player \"embed_player\" player_id=\"abc\" %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_empty_id",
+  "template": "{% set v %}{% video_player \"embed_player\" player_id=\"\" %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_none",
+  "template": "{% set v %}{% video_player \"embed_player\" type=\"scriptV4\" %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_unnamed",
+  "template": "{% set v %}{% video_player player_id=\"123456789\" %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "mq_braces_quotes",
+  "template": "{% set s = \"on\" %}{% module \"qb1\" path=\"./_fx/hl_mini\" t={{ s == 'on' }} r4={{ \"a\" ~ 'b' }} %}",
+  "context": {}
+ },
+ {
+  "name": "mq_braces_quotes_mixed",
+  "template": "{% module \"qb2\" path=\"./_fx/hl_mini\" t=x{{ 'y' }}\"z\" %}",
+  "context": {}
+ },
+ {
+  "name": "video_player_ca_encode",
+  "template": "{% set v %}{% video_player \"e\" player_id=\"123456789\" conversion_asset='{\"type\":\"CTA\",\"id\":\"a&b c#d?e/f\",\"position\":\"POST\"}' %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_widget_block",
+  "template": "{% set v %}{% widget_block video_player \"wb\" player_id=\"123456789\" %}{% widget_attribute \"autoplay\" %}true{% end_widget_attribute %}{% widget_attribute \"loop\" %}false{% end_widget_attribute %}{% widget_attribute \"width\" %}640{% end_widget_attribute %}{% end_widget_block %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_ca_space",
+  "template": "{% set v %}{% video_player \"e\" player_id=\"123456789\" conversion_asset='{\"type\":\"CTA\",\"id\":\"a b\",\"position\":\"POST\"}' %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_ca_amp",
+  "template": "{% set v %}{% video_player \"e\" player_id=\"123456789\" conversion_asset='{\"type\":\"CTA\",\"id\":\"a&b\",\"position\":\"POST\"}' %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_ca_hash",
+  "template": "{% set v %}{% video_player \"e\" player_id=\"123456789\" conversion_asset='{\"type\":\"CTA\",\"id\":\"a#b\",\"position\":\"POST\"}' %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_ca_slash",
+  "template": "{% set v %}{% video_player \"e\" player_id=\"123456789\" conversion_asset='{\"type\":\"CTA\",\"id\":\"a/b?c\",\"position\":\"POST\"}' %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
+ },
+ {
+  "name": "video_player_ca_unicode",
+  "template": "{% set v %}{% video_player \"e\" player_id=\"123456789\" conversion_asset='{\"type\":\"CTA\",\"id\":\"é\",\"position\":\"POST\"}' %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
+  "context": {}
  }
 ]

@@ -47,7 +47,8 @@ the rest as `site` to `createHublEnvironment()`.
 
 | Field | Used for |
 |---|---|
-| `portalId` | `hub_id` and `portal_id` (default `0`). |
+| `portalId` | `hub_id` and `portal_id` (default `0`), and the player URL of `{% video_player %}`. |
+| `hublet` | The data center the portal is on (`na1`, the default, `na2`, `eu1`, ...). It picks the `{% video_player %}` host: `play.hubspotvideo.com` on `na1`, `play-na2.hubspotvideo.com` on `na2` (both checked on portals); other hublets are assumed to follow the `play-<hublet>` pattern. |
 | `domain`, `scheme` | `content.absolute_url`, `request.domain`, `request.full_url` (default `https://localhost`), and the host of the resized URLs File Manager images get (see [File Manager images](templates.md#file-manager-images)). |
 | `language` | `html_lang`, lowercased (`fr-CA` gives `fr-ca`). HubSpot uses the domain's language; without this setting, HubLocal guesses from the locale. |
 | `languageDirection` | `html_lang_dir` (`rtl`). None by default, as on HubSpot. |

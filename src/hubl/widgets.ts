@@ -17,8 +17,9 @@
 
 import { Renderer, type Environment, type RenderContext, type TagCall } from '../core/environment.ts';
 import { escapeHtml, isTruthy, toStr, splitKwargs } from '../core/runtime.ts';
-import { argValue, literalOrText, splitModuleArgs, collectAttributes, setAttribute, namelessTagId, tagId, type ArgValue } from './modules.ts';
+import { argValue, parseLiteral, literalOrText, splitModuleArgs, collectAttributes, setAttribute, namelessTagId, tagId, type ArgValue } from './modules.ts';
 import { decodeEntities } from './sanitize.ts';
+import { videoPlayer } from './video.ts';
 import { storedArg, storedWidget } from './page.ts';
 import { isEmail, wrapperStyle, EMAIL_STYLE } from './email.ts';
 
@@ -281,7 +282,7 @@ export function renderHubSpotModule(ctx: RenderContext, path: string, name: stri
 
 /** Tags HubSpot renders from portal data or its own assets. */
 const SERVER_TAGS = [
-  'form', 'cta', 'icon', 'logo', 'video_player', 'google_search', 'social', 'follow_me',
+  'form', 'cta', 'icon', 'logo', 'google_search', 'social', 'follow_me',
   'email_simple_subscription', 'gallery', 'page_footer', 'post_filter', 'post_listing',
   'blog_subscribe', 'blog_comments', 'blog_social_sharing', 'language_switcher', 'password_prompt',
 ];
@@ -391,6 +392,16 @@ export function registerWidgets(env: Environment): void {
       const m = /^\s*([A-Za-z_]\w*)([\s\S]*)$/.exec(call.raw ?? '');
       const type = m?.[1] ?? '';
       const body = Object.hasOwn(WIDGETS, type) ? WIDGETS[type] : undefined;
+      if (type === 'video_player') {
+        // Its values can come from widget_attribute blocks too; the tag's own win.
+        const { name, map, get } = args({ ...call, name: 'widget_block video_player', raw: m![2] });
+        const attrs = collectAttributes(call.ctx, () => { call.body(); });
+        for (const k of attrs.keys()) {
+          if (map.has(k)) call.ctx.warn(`widget_block video_player "${name}": the tag sets ${k}, so HubSpot ignores {% widget_attribute "${k}" %}`, call.line);
+        }
+        const all: Get = (k) => get(k) ?? (attrs.has(k) ? { text: attrs.get(k)!, value: parseLiteral(attrs.get(k)!) } : undefined);
+        return videoPlayer(call.ctx, `widget_block video_player${name ? ` "${name}"` : ''}`, all, call.line);
+      }
       // A server-rendered type (form, cta, ...) gets the same placeholder as its tag (widget_block_form).
       const server = !body && SERVER_TAGS.includes(type);
       if (!body && !server) {

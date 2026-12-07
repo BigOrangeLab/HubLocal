@@ -208,9 +208,17 @@ export function argValue(raw: string, ctx: RenderContext): ArgValue {
     if (value !== undefined) return { text: JSON.stringify(value), value };
   }
   // Quotes are dropped wherever they appear: heading ~ "!" is the text `heading ~ !`.
+  // HubL in the value keeps its quotes: t={{ s == 'on' }} compares with the
+  // string, and x{{ 'y' }} is "xy" (mq_braces_quotes, video_player_braces).
   let text = '';
   for (let k = 0; k < raw.length; k++) {
-    if (raw[k] === '"' || raw[k] === "'") {
+    const open = raw.startsWith('{{', k) ? '}}' : raw.startsWith('{%', k) ? '%}' : null;
+    if (open) {
+      let e = k + 2;
+      while (e < raw.length && !raw.startsWith(open, e)) e = raw[e] === '"' || raw[e] === "'" ? closeQuote(raw, e) + 1 : e + 1;
+      text += raw.slice(k, e + 2);
+      k = e + 1;
+    } else if (raw[k] === '"' || raw[k] === "'") {
       const end = closeQuote(raw, k);
       text += unescape(raw.slice(k + 1, end));
       k = end;
