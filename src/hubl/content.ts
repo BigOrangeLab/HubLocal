@@ -94,7 +94,7 @@ const WARNED_LINKS = 'content-link-warned';
 /**
  * The URL of the page with this id, for a link or url field whose url.type is
  * CONTENT: on a published page HubSpot fills in its href from the linked
- * page. Null, with one warning per id and render, when the page isn't loaded.
+ * page. Null, with one warning per module, id and render, when the page isn't loaded.
  * `where` names the module, for the warning.
  */
 export function linkedPageUrl(ctx: RenderContext, id: unknown, where: string, line?: number): string | null {
@@ -105,8 +105,8 @@ export function linkedPageUrl(ctx: RenderContext, id: unknown, where: string, li
   let warned = ctx.extras.get(WARNED_LINKS) as Set<string> | undefined;
   if (!warned) ctx.extras.set(WARNED_LINKS, warned = new Set());
   const shown = key ?? toStr(id);
-  if (!warned.has(shown)) {
-    warned.add(shown);
+  if (!warned.has(`${where}\n${shown}`)) {
+    warned.add(`${where}\n${shown}`);
     ctx.warn(key === null
       ? `${where}: a link to content "${shown}" isn't an id, so its href is empty`
       : store?.provider

@@ -88,7 +88,21 @@ describe('links to pages (url.type CONTENT)', () => {
     assert.equal(v.cta.url.href, 'https://www.example.com/other');
     assert.equal(v.cta.url.href_with_scheme, 'https://www.example.com/other');
   });
-  test('a page that isn\'t loaded leaves the href empty, with one warning per page', () => {
+  test('pointing a link with an href at a page drops the old href, in a tag argument or a group\'s default', () => {
+    const { v } = render(env, 'ext=\'{"url": {"type": "CONTENT", "content_id": 1234567}}\' u=\'{"content_id": 2345678}\'');
+    assert.deepEqual(v.ext.url, { content_id: 1234567, type: 'CONTENT', href: URL, href_with_scheme: URL });
+    assert.equal(v.u.href, 'https://www.example.com/other');
+    const genv = createHublEnvironment({ loader: new MemoryLoader({
+      'g.module/module.html': '{{ module.g.link.url.href }}|{{ module.g.link.open_in_new_tab }}',
+      'g.module/fields.json': JSON.stringify([{ name: 'g', type: 'group', default: { link: content }, children: [
+        { name: 'link', type: 'link', default: { url: { type: 'EXTERNAL', href: '/old' }, open_in_new_tab: true } },
+      ] }]),
+    }), providers: { content: store } });
+    assert.equal(genv.fromString('{% module "m" path="/g" no_wrapper="true" %}').render(), `${URL}|true`);
+    // A dict that only changes a flag keeps the href.
+    assert.equal(render(env, 'ext=\'{"open_in_new_tab": true}\'').v.ext.url.href, 'https://example.com/x');
+  });
+  test('a page that isn\'t loaded leaves the href empty, with one warning per module and page', () => {
     const { v, warnings } = render(env, 'cta=\'{"url": {"type": "CONTENT", "content_id": 999}}\' u=\'{"type": "CONTENT", "content_id": 999}\'');
     assert.equal(v.cta.url.href_with_scheme, '');
     assert.equal(v.u.href_with_scheme, '');
@@ -100,5 +114,9 @@ describe('links to pages (url.type CONTENT)', () => {
     assert.equal(v.cta.url.href_with_scheme, '');
     assert.equal(warnings.length, 1);
     assert.match(warnings[0], /no pages are loaded, so the href is empty; import some with "hublocal content import"/);
+    // Each module that links to the page gets its own warning.
+    const two = createHublEnvironment({ loader: new MemoryLoader(files) })
+      .fromString('{% module "a" path="../modules/links" %}{% module "b" path="../modules/links" %}', PAGE).renderWithDetails({});
+    assert.deepEqual(two.warnings.map((w) => w.message.slice(0, 12)), ['module "a": ', 'module "b": ']);
   });
 });

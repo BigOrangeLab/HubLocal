@@ -104,9 +104,11 @@ repeater's items):
   `href_with_scheme` are the linked page's full URL (its `url`, as
   `content_by_id(id).absolute_url` gives it). HubLocal reads the page from the
   content store (see [Content lookups](content.md)); if it isn't loaded, the
-  `href` stays empty and HubLocal warns once per page. **Not checked:** an
-  `href` that's already there is kept, and other types (`BLOG`, `FILE`,
-  ...) are left as they are.
+  `href` stays empty and HubLocal warns once per module and page. A tag
+  argument that points a link somewhere new (a `type` or `content_id` and no
+  `href`) drops the default's `href`. **Not checked:** an `href` saved with
+  the link is kept, and other types (`BLOG`, `FILE`, ...) are left as they
+  are. HubSpot's default modules (`@hubspot/...`) don't get this.
 
 A dict merged into a group (from its `default` or a tag argument) gets these
 extra keys for its children too.
