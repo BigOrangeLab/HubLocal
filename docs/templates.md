@@ -352,12 +352,14 @@ modules further down the page still reach the head.
 | `require_js(url, "head")`, `require_js(url, {"position": "head", "defer": true, "async": true})` | The head, or the footer, with `defer`/`async` attributes. |
 | `{% require_css %}<style>...</style>{% end_require_css %}` | The head, as written. |
 | `{% require_js position="head" %}<script>...</script>{% end_require_js %}` | The footer (or the head), as written. |
+| `{% require_head %}<meta ...>{% end_require_head %}` | The head, as written, before all the CSS. |
 | a module's `module.css` | The head, in a `<style>` block, once per module. |
 | a module's `module.js` | The footer, wrapped in its own function (`var module_N = (function() { ... })();`), once per module. |
 
 The functions print nothing where they're called. Each URL is added once; a
-second call with the same URL is ignored, options included. The head lists all
-the CSS first, in the order it was added, then the head scripts. A module's
+second call with the same URL is ignored, options included. The head lists
+`require_head` blocks first, then all the CSS, in the order it was added, then
+the head scripts. A module's
 own CSS and JS come before anything its `module.html` requires.
 
 Filters that leave the include's text whole, such as
@@ -376,6 +378,12 @@ can't be told from real text; those pieces are left in the page. The
 functions also take keyword arguments: `require_js(url, position="head")`.
 `position` is read in any case (`"HEAD"` works), and a `{% require_css %}` or
 `{% require_js %}` block with the same body as an earlier one is added once.
+
+On a published HubSpot page, a `{% require_head %}` block in the page's body
+showed up in the head, after HubSpot's own meta tags and before its styles
+and every stylesheet, and left nothing where the tag was. That a repeated
+`require_head` body is added once is assumed from `{% require_css %}`; it
+hasn't been checked on a portal.
 
 On HubSpot the includes also hold meta tags, HubSpot's own CSS and tracking
 scripts, which belong to the portal. **HubL**ocal prints only the page's

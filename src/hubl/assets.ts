@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Page assets: require_css / require_js (functions and block tags), module.css
+// Page assets: require_css / require_js (functions and block tags), require_head, module.css
 // and module.js, and the standard_header_includes / standard_footer_includes
 // variables that print them. The markup follows what a HubSpot template
 // preview produced. HubSpot's own meta tags, tracking and helper scripts in
@@ -9,8 +9,8 @@
 import type { Environment, RenderContext } from '../core/environment.ts';
 import { isDict, isTruthy, splitKwargs, toStr, SafeString } from '../core/runtime.ts';
 
-/** Where an asset goes: the header's CSS, the header's scripts, or the footer. */
-type Slot = 'css' | 'head' | 'footer';
+/** Where an asset goes: require_head blocks, the header's CSS, the header's scripts, or the footer. */
+type Slot = 'meta' | 'css' | 'head' | 'footer';
 interface Asset { slot: Slot; html: string }
 interface Assets { list: Asset[]; seen: Set<string> }
 
@@ -169,6 +169,18 @@ export function registerAssets(env: Environment): void {
       return '';
     },
   });
+  // {% require_head %}<meta ...>{% end_require_head %}: the body goes in the head
+  // as is, before the CSS. A published page showed it ahead of HubSpot's own
+  // styles and every stylesheet; nothing was left where the tag was.
+  env.addTag('require_head', {
+    hasBody: true,
+    render(call) {
+      // Treated like a {% require_css %} block: the same body twice is added once (not checked on a portal).
+      const body = call.body();
+      addAsset(call.ctx, 'meta', body, `head-block:${body}`);
+      return '';
+    },
+  });
   // {% require_js position="head" %}<script>...</script>{% end_require_js %}: the footer by default.
   env.addTag('require_js', {
     hasBody: true,
@@ -186,7 +198,7 @@ export function registerAssets(env: Environment): void {
     if (!new RegExp(LEFTOVER.source, 'i').test(output)) return output;
     const list = (ctx.extras.get('assets') as Assets | undefined)?.list ?? [];
     const pick = (...slots: Slot[]) => slots.flatMap((s) => list.filter((x) => x.slot === s).map((x) => x.html)).join('\n');
-    const head = pick('css', 'head');
+    const head = pick('meta', 'css', 'head');
     const foot = pick('footer');
     const done = output.replace(MARKER, (_m, header: string | undefined) => (header ? head : foot));
     if (!new RegExp(LEFTOVER.source, 'i').test(done)) return done;
