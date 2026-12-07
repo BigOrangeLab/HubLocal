@@ -16,6 +16,7 @@ import { TemplateNotFoundError, TemplateSyntaxError, ExpressionAbort } from '../
 import { addAsset, moduleCss, moduleJs } from './assets.ts';
 import { storedArg, storedWidget } from './page.ts';
 import { linkedPageUrl } from './content.ts';
+import { hubDbRowColumns } from './hubdb.ts';
 
 type Field = {
   name: string;
@@ -442,12 +443,15 @@ function storedItem(f: Field, item: unknown): unknown {
 }
 
 /**
- * Fill in the href of each link or url value that points to a page
- * (url.type CONTENT, with a content_id and no href), from the page store, as
- * a published page does. An href that's already there is kept (not checked
- * on HubSpot). Other types (BLOG, FILE, ...) are left as they are.
+ * Fill in what a published page adds from portal data:
+ * - the href of each link or url value that points to a page (url.type
+ *   CONTENT, with a content_id and no href), from the page store. An href
+ *   that's already there is kept (not checked on HubSpot). Other types (BLOG,
+ *   FILE, ...) are left as they are.
+ * - the columns of each hubdbrow value with an id and a table_id, from HubDB,
+ *   as hubdb_table_row gives the row. Columns already there are kept.
  */
-function linkHrefs(ctx: RenderContext, fields: Field[], values: Values, where: string, line?: number): void {
+function fromPortalData(ctx: RenderContext, fields: Field[], values: Values, where: string, line?: number): void {
   const fill = (u: unknown) => {
     if (!isPlainObject(u) || u.type !== 'CONTENT' || u.content_id == null || (typeof u.href === 'string' && u.href !== '')) return;
     const url = linkedPageUrl(ctx, u.content_id, where, line);
@@ -458,9 +462,13 @@ function linkHrefs(ctx: RenderContext, fields: Field[], values: Values, where: s
     const v = values[f.name];
     for (const item of f.occurrence && Array.isArray(v) ? v : [v]) {
       if (!isPlainObject(item)) continue;
-      if (f.type === 'group') linkHrefs(ctx, Array.isArray(f.children) ? f.children : [], item, where, line);
+      if (f.type === 'group') fromPortalData(ctx, Array.isArray(f.children) ? f.children : [], item, where, line);
       else if (f.type === 'link') fill(item.url);
       else if (f.type === 'url') fill(item);
+      else if (f.type === 'hubdbrow' && item.id != null && item.id !== '' && item.table_id != null && item.table_id !== '' && item.columns === undefined) {
+        const columns = hubDbRowColumns(ctx, item.table_id, item.id, where, line);
+        if (columns) item.columns = columns;
+      }
     }
   }
 }
@@ -619,7 +627,7 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
   for (const k of attrs?.keys() ?? []) {
     if (!OPTIONS.has(k) && !fields.some((f) => f && f.name === k)) warn(`${tag} "${name}": {% module_attribute "${k}" %} sets nothing; the module has no field named "${k}"`);
   }
-  linkHrefs(ctx, fields, values, `${tag} "${name}"`, line);
+  fromPortalData(ctx, fields, values, `${tag} "${name}"`, line);
   values.type = 'module';
 
   if (flag('export_to_template_context')) {

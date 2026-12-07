@@ -7,7 +7,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHublEnvironment, MemoryLoader, SqliteContent, importContentJson } from '../src/index.ts';
+import { createHublEnvironment, MemoryLoader, SqliteContent, SqliteHubDb, importContentJson } from '../src/index.ts';
 
 const PAGE = 'theme/templates/page.html';
 
@@ -118,5 +118,56 @@ describe('links to pages (url.type CONTENT)', () => {
     const two = createHublEnvironment({ loader: new MemoryLoader(files) })
       .fromString('{% module "a" path="../modules/links" %}{% module "b" path="../modules/links" %}', PAGE).renderWithDetails({});
     assert.deepEqual(two.warnings.map((w) => w.message.slice(0, 12)), ['module "a": ', 'module "b": ']);
+  });
+});
+
+describe('hubdbrow columns', () => {
+  const db = new SqliteHubDb(':memory:');
+  db.createTable({
+    id: 7654321, name: 'resources', label: 'Resources',
+    columns: [
+      { name: 'excerpt', type: 'TEXT' },
+      { name: 'featured_image', type: 'IMAGE' },
+      { name: 'categories', type: 'MULTISELECT', options: ['guide', 'video'] },
+    ],
+  });
+  db.insertRows('resources', [
+    { hs_id: 1234567, path: 'first-guide', name: 'First guide', values: { excerpt: 'Short text', featured_image: { url: 'https://cdn.example.com/a.png', width: 10, height: 20, altText: 'A' }, categories: ['guide'] } },
+  ]);
+  const fields = [
+    { name: 'items', type: 'group', occurrence: { min: 0, max: 10, default: 1 }, default: [{ res: { id: 1234567 } }], children: [
+      { name: 'res', type: 'hubdbrow', table_name_or_id: '7654321', default: { id: null } },
+    ] },
+    { name: 'byname', type: 'hubdbrow', table_name_or_id: 'resources', default: { id: '1234567' } },
+    { name: 'unset', type: 'hubdbrow', table_name_or_id: 'resources', default: { id: null } },
+  ];
+  const files = {
+    'theme/modules/res.module/module.html': '{% for item in module.items %}{% set row = item.res %}{% if row and row.id %}[{{ row.columns.hs_name }}|{{ row.columns.hs_path }}|{{ row.columns.excerpt }}|{{ row.columns.featured_image.url }}|{{ row.columns.categories[0].name }}]{% endif %}{% endfor %}|{{ module.byname.columns.hs_name }}|{{ module.unset.columns is defined }}',
+    'theme/modules/res.module/fields.json': JSON.stringify(fields),
+  };
+  const render = (e: ReturnType<typeof createHublEnvironment>, args = '') => e.fromString(`{% module "m" path="../modules/res" no_wrapper="true" ${args} %}`, PAGE).renderWithDetails({});
+  const env = createHublEnvironment({ loader: new MemoryLoader(files), providers: { hubdb: db } });
+
+  test('a value with an id gets the row as columns, as hubdb_table_row gives it', () => {
+    const r = render(env);
+    assert.equal(r.output, '[First guide|first-guide|Short text|https://cdn.example.com/a.png|guide]|First guide|false');
+    assert.deepEqual(r.warnings, []);
+    // Image and multiselect columns print as hubdb_table_row's do.
+    const same = env.fromString('{% set a = hubdb_table_row(7654321, 1234567) %}{{ a.featured_image }}|{{ a.categories }}').render();
+    const cols = env.fromString('{% module "m" path="../modules/res" no_wrapper="true" export_to_template_context=True %}{% set c = widget_data.m.items[0].res.columns %}{{ c.featured_image }}|{{ c.categories }}', PAGE).render();
+    assert.equal(cols, same);
+  });
+  test('tag arguments and repeater items get columns too; an item without an id gets none', () => {
+    assert.match(render(env, 'items=\'[{"res": {"id": 1234567}}, {"res": {"id": null}}]\'').output, /^\[First guide\|[^\]]*\]\|First guide\|false$/);
+  });
+  test('a row or table that isn\'t loaded leaves columns out, with one warning per module and row', () => {
+    const r = render(env, 'items=\'[{"res": {"id": 999}}, {"res": {"id": 999}}]\' byname=\'{"id": 5, "table_id": "nosuch"}\'');
+    assert.equal(r.output, '[||||][||||]||false');
+    assert.deepEqual(r.warnings.map((w) => w.message.replace(/, so.*/, '')), [
+      'module "m": a hubdbrow value gets the row\'s values as columns, and there\'s no row 999 in table "resources"',
+      'module "m": a hubdbrow value gets the row\'s values as columns, and HubDB table "nosuch" does not exist',
+    ]);
+    const none = render(createHublEnvironment({ loader: new MemoryLoader(files) }));
+    assert.match(none.warnings[0].message, /no HubDB data source is configured, so it has no columns/);
   });
 });
