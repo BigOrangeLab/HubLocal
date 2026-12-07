@@ -2409,5 +2409,30 @@
   "name": "hs_oembed_preview",
   "template": "[{% set x = oembed({\"url\": \"https://www.youtube.com/watch?v=dQw4w9WgXcQ\"}) %}{{ type(x) }}|{{ x }}]",
   "context": {}
+ },
+ {
+  "name": "hs_global_partial_scope",
+  "template": "{% set outer = \"O\" %}{% global_partial path=\"./_fx/gp.html\" %}|{{ inner }}",
+  "context": {}
+ },
+ {
+  "name": "hs_global_partial_root_paths",
+  "template": "{% global_partial path=\"/{{FOLDER}}/_fx/gp.html\" %}|{% global_partial path=\"{{FOLDER}}/_fx/gp.html\" %}",
+  "context": {}
+ },
+ {
+  "name": "hs_global_partial_unmarked",
+  "template": "{% global_partial path=\"./_fx/gp-note.html\" %}",
+  "context": {}
+ },
+ {
+  "name": "hs_global_partial_blocks",
+  "template": "{% extends \"./_fx/gp-base.html\" %}{% block x %}CHILD{% endblock %}",
+  "context": {}
+ },
+ {
+  "name": "hs_global_partial_missing",
+  "template": "a{% global_partial path=\"./_fx/nope.html\" %}b",
+  "context": {}
  }
 ]

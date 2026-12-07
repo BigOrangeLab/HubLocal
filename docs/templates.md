@@ -212,17 +212,22 @@ page does, inside a `div` that names the partial's path from `--root`:
   folder that holds the theme folder so the path in the `div` matches the one
   on HubSpot.
 - The annotation comment and the whitespace right after it are left out, and
-  so is the whitespace at the end of the partial, as on HubSpot.
+  so is the whitespace at the end of the partial, as on HubSpot. Any other
+  comment at the top of the partial is kept. The annotation must be plain
+  text: one with HubL in it (`{{ ... }}`) is kept in the output and reported
+  as missing.
 - The partial sees the template's variables. A `{% set %}` inside it doesn't
   carry over to the template, unlike an `include`.
+- Like an `include`, the partial has its own blocks: a child template's
+  `{% block %}` overrides apply to the layout, not to the partial.
 - A partial without the `templateType: global_partial` annotation still
   renders, with a warning: HubSpot needs the annotation.
 - A missing partial, or a tag with no `path`, renders nothing, with a warning.
 
-The wrapper and whitespace were copied from a page rendered by HubSpot; no
-`oracle/hubspot-cases.json` case covers the tag yet, and neither the scope
-rule nor what HubSpot shows for a missing partial has been checked on a
-portal. Editing the partial's content in HubSpot's global content editor is
+The wrapper and whitespace were copied from a page rendered by HubSpot. The
+`hs_global_partial_*` cases in `oracle/hubspot-cases.json` cover the scope
+rule, root paths, an unannotated partial, blocks and a missing partial, but
+haven't been rendered on a portal yet, so those rules are still unchecked. Editing the partial's content in HubSpot's global content editor is
 not supported: the template is rendered as written.
 
 ### `extends`, `block`, `super()`
