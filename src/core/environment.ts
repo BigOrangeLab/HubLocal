@@ -118,6 +118,13 @@ export class RenderContext {
   depth = 0;
   line = 0;
   ifChanged = new WeakMap<object, string>();
+  /**
+   * The top-level scope of the imported file whose code is running (an
+   * `import`/`from` file, or a macro from one), or null for the page's own
+   * files. Jinjava tracks this as the import resource path: a macro from
+   * another file brings that file's top-level variables with it when called.
+   */
+  importScope: Scope | null = null;
   /** The for loops being rendered, innermost last, for break and continue (shared by macros and |render). */
   readonly loops: Array<{ skipRest: boolean; stop: boolean }> = [];
 
@@ -618,25 +625,45 @@ export class Renderer {
     this.scope.set(target, value);
   }
 
+  /**
+   * A macro, run as Jinjava's MacroFunction runs it. The body runs in a child
+   * of the scope the macro is *called* from, so it sees the caller's variables
+   * (a loop variable, `module` inside a module, ...). A macro from another file
+   * (`import`/`from`) also brings that file's top-level variables, which win
+   * over the caller's. Then come the parameters; one with no value and no
+   * default isn't set, so a caller's variable of that name shows through.
+   */
   makeMacro(name: string, params: MacroParam[], body: Node[], defScope: Scope): Callable {
+    const defImport = this.ctx.importScope;
     const fn: Callable = (...raw: unknown[]) => {
       const { args, kwargs } = splitKwargs(raw);
-      const scope = defScope.child();
-      const extraKw: Record<string, unknown> = { ...kwargs };
-      params.forEach((p, i) => {
-        if (i < args.length) scope.set(p.name, args[i]);
-        else if (Object.prototype.hasOwnProperty.call(kwargs, p.name)) scope.set(p.name, kwargs[p.name]);
-        else if (p.default) scope.set(p.name, this.withScope(scope, () => this.eval(p.default!)));
-        else scope.set(p.name, undef(p.name));
-        delete extraKw[p.name];
-      });
-      if ('caller' in extraKw) { scope.set('caller', extraKw.caller); delete extraKw.caller; }
-      scope.set('varargs', args.slice(params.length));
-      scope.set('kwargs', extraKw);
-      const prevBlocks = this.ctx.blocks;
-      return this.guardDepth(() => this.withScope(scope, () => {
-        try { return new SafeString(this.renderToString(body)); } finally { this.ctx.blocks = prevBlocks; }
-      }));
+      const scope = this.scope.child();
+      const prevImport = this.ctx.importScope;
+      if (defImport !== prevImport) {
+        for (const [k, v] of defScope.vars) {
+          const seen = this.scope.lookup(k);
+          if (!(seen.found && seen.value === v)) scope.set(k, v);
+        }
+        if (defImport) this.ctx.importScope = defImport;
+      }
+      try {
+        const extraKw: Record<string, unknown> = { ...kwargs };
+        params.forEach((p, i) => {
+          if (i < args.length) scope.set(p.name, args[i]);
+          else if (Object.prototype.hasOwnProperty.call(kwargs, p.name)) scope.set(p.name, kwargs[p.name]);
+          else if (p.default) scope.set(p.name, this.withScope(scope, () => this.eval(p.default!)));
+          delete extraKw[p.name];
+        });
+        if ('caller' in extraKw) { scope.set('caller', extraKw.caller); delete extraKw.caller; }
+        scope.set('varargs', args.slice(params.length));
+        scope.set('kwargs', extraKw);
+        const prevBlocks = this.ctx.blocks;
+        return this.guardDepth(() => this.withScope(scope, () => {
+          try { return new SafeString(this.renderToString(body)); } finally { this.ctx.blocks = prevBlocks; }
+        }));
+      } finally {
+        this.ctx.importScope = prevImport;
+      }
     };
     fn[MACRO] = true;
     Object.defineProperty(fn, 'name', { value: name });
@@ -649,13 +676,18 @@ export class Renderer {
       if (e instanceof TemplateNotFoundError) { this.ctx.warn(`Template not found: "${name}"`); return null; }
       throw e;
     }
-    const scope = new Scope();
+    // The imported file's code can read the importer's variables; what it sets
+    // stays in its own scope, which is what the import hands back.
+    const scope = this.scope.child();
     const prevBlocks = this.ctx.blocks;
+    const prevImport = this.ctx.importScope;
     this.ctx.blocks = new Map();
+    this.ctx.importScope = scope;
     try {
       this.guardDepth(() => this.withScope(scope, () => this.renderTemplate(ast, [])));
     } finally {
       this.ctx.blocks = prevBlocks;
+      this.ctx.importScope = prevImport;
     }
     return Object.fromEntries(scope.vars);
   }

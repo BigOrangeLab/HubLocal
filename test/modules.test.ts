@@ -201,3 +201,17 @@ describe('module_block edge cases', () => {
     assert.equal(res.warnings[0].line, 2);
   });
 });
+
+describe('macros imported into module.html', () => {
+  // A helper macro reads module from the scope it's called in, as on a HubSpot page.
+  const menv = createHublEnvironment({ loader: new MemoryLoader({
+    'theme/helpers/macros.html': '{% macro intro() %}<h2>{{ module.heading }}</h2>{% endmacro %}',
+    'theme/modules/promo.module/module.html': '{% from "../../helpers/macros.html" import intro %}{{ intro() }}',
+    'theme/modules/promo.module/fields.json': JSON.stringify([{ name: 'heading', label: 'Heading', type: 'text', default: 'Default' }]),
+    'theme/templates/page.html': '{% module "p1" path="../modules/promo" heading="Hello" %}|{% module "p2" path="../modules/promo" %}',
+  }) });
+  test('the macro sees the module\'s fields', () => {
+    const out = menv.getTemplate('theme/templates/page.html').render();
+    assert.match(out, /<h2>Hello<\/h2>.*\|.*<h2>Default<\/h2>/s);
+  });
+});

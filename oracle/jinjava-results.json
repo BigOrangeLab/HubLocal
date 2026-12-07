@@ -2349,5 +2349,35 @@
   "name": "f_dict_method_vs_key",
   "output": "[[items=1, keys=2, get=3, update=4]|[items, keys, get, update]|1|5|1]",
   "errors": []
+ },
+ {
+  "name": "macro_scope_loop_var",
+  "output": "[7][5]",
+  "errors": []
+ },
+ {
+  "name": "macro_scope_callers_param",
+  "output": "[3][]",
+  "errors": []
+ },
+ {
+  "name": "macro_scope_caller_body",
+  "output": "<bQ>",
+  "errors": []
+ },
+ {
+  "name": "macro_scope_missing_param",
+  "output": "[in][out]",
+  "errors": []
+ },
+ {
+  "name": "macro_scope_set_local",
+  "output": "1[]",
+  "errors": []
+ },
+ {
+  "name": "macro_scope_set_after",
+  "output": "L",
+  "errors": []
  }
 ]
