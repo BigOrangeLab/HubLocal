@@ -335,6 +335,27 @@ The proposed portal case `theme_font_style_inherited` (fixture theme
 `oracle/hubspot/fixtures/hl_theme_font/`) covers most of these; it has no
 recorded result yet, so `npm run oracle:hubspot` skips it.
 
+### Page assets
+
+`standard_header_includes` lists the template's stylesheets before the
+modules' CSS (#109). Within each group, CSS keeps the order it was required
+in.
+
+| What | Status |
+|---|---|
+| A stylesheet the layout requires at the end of the body, after every module, is linked in the head before every module's CSS. | **Confirmed** on a published page. |
+| A module's `{% require_css %}` block comes right after that module's CSS, module by module in page order. | **Confirmed** on a published page. |
+| A stylesheet required in the head, before or after `{{ standard_header_includes }}`, also comes first. | Assumed: the published page showed the order doesn't follow where `require_css` is called, and in the head it is called before any module anyway. |
+| `require_css` in a partial (`{% include %}`, `{% global_partial %}`) counts as the template's. | Assumed. |
+| A `require_css` (function) call in `module.html` goes with that module's CSS. | Assumed, from the `{% require_css %}` block. |
+| A URL required by a module first and by the template later stays with the module. | Assumed: each URL is added once, and the first call wins. |
+
+On a published page HubSpot links the template's CSS (`template_main.min.css`
+for `css/main.css`) and each module's CSS (`module_<name>.min.css`) from its
+CDN; a template preview, and **HubL**ocal, inline `module.css` in a `<style>`.
+There's no portal case for this: `npm run oracle:hubspot` compares only a
+case's own output, and the includes also hold the portal's own tags.
+
 ### HubDB values
 
 See [hubdb.md](hubdb.md#rows). In short: BOOLEAN columns are `1`/`0`, options

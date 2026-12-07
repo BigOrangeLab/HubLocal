@@ -384,9 +384,14 @@ modules further down the page still reach the head.
 
 The functions print nothing where they're called. Each URL is added once; a
 second call with the same URL is ignored, options included. The head lists
-`require_head` blocks first, then all the CSS, in the order it was added, then
-the head scripts. A module's
-own CSS and JS come before anything its `module.html` requires.
+`require_head` blocks first, then the template's CSS, then the modules' CSS,
+then the head scripts. The template's CSS is what the template, its layouts
+and partials require, wherever they require it: a `require_css` at the end of
+the body still comes before every module's CSS, as on HubSpot. The modules'
+CSS is each module's `module.css` and what its `module.html` requires, module
+by module in page order. A module's own CSS and JS come before anything its
+`module.html` requires. See [fidelity.md](fidelity.md#page-assets) for what
+was checked on HubSpot.
 
 Filters that leave the include's text whole, such as
 `standard_footer_includes|replace("jquery", "")`, are fine (HubLocal doesn't

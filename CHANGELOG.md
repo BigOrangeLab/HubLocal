@@ -122,6 +122,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A module's CSS (`module.css`, and anything its `module.html` requires
+  with `require_css`) now comes after the stylesheets the template requires,
+  wherever the template requires them (#109). A layout that called
+  `require_css` at the end of the body, after the modules, put the module CSS
+  first, so a module rule lost a tie with a theme rule of the same
+  specificity that it wins on HubSpot.
 - `render --page` and `serve` for a page built on one of HubSpot's own themes
   (`@hubspot/growth/...`) or a marketplace theme say so and how to render it
   anyway, instead of only that the template isn't under `--root`.
