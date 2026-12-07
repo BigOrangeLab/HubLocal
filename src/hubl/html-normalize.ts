@@ -122,59 +122,125 @@ function writeTag(t: Tag): string {
   return t.selfClosing && !HTML_ELEMENTS.has(t.name) ? `${out} />` : `${out}>`;
 }
 
-/** The page written out as a published HubSpot page has it. */
-export function normalizeHtml(html: string): string {
+const isBlank = (s: string) => /^[ \t\n\r\f]*$/.test(s); // ASCII whitespace only, as an HTML parser counts it
+
+/** Regexes for a raw-text element's end tag, one per name. */
+const endTags = new Map<string, RegExp>();
+const endTag = (name: string) => {
+  let re = endTags.get(name);
+  if (!re) endTags.set(name, re = new RegExp(`</${name}(?=[\\s/>])`, 'gi'));
+  return re;
+};
+/** Where `name`'s end tag starts, from `from`, or the end of the page. */
+function findEnd(html: string, name: string, from: number): number {
+  const re = endTag(name);
+  re.lastIndex = from;
+  const m = re.exec(html);
+  return m ? m.index : html.length;
+}
+
+/** Elements whose content is text (entities decoded and escaped again), not markup. */
+const RCDATA = new Set(['textarea', 'title']);
+
+/**
+ * The page written out as a published HubSpot page has it. `warn` hears
+ * about markup it leaves as written (a tag that never ends).
+ */
+export function normalizeHtml(html: string, warn: (message: string) => void = () => {}): string {
   let out = '';
   let text = '';
   let i = 0;
-  // Where we are in the document's skeleton, for the whitespace HTML parsing drops or moves.
+  // Where we are in the document's skeleton, for the whitespace HTML parsing
+  // drops or moves: 'start' until the first token tells a document (a
+  // doctype or <html>) from a fragment.
   let phase: 'start' | 'in-html' | 'body' | 'after-body' = 'start';
+  let document = false; // a doctype, <html> or <body> was seen: close it at the end
+  let element = false; // an element was written (a later doctype is ignored)
   let moved = ''; // whitespace after </body>, which goes back inside the body
-  const flushText = () => {
+  /** Write buffered text. `next` is what comes after it: 'skeleton' for a doctype or <html>, before which whitespace goes. */
+  const flushText = (next: 'skeleton' | 'other' = 'other') => {
     if (!text) return;
-    if ((phase === 'start' || phase === 'in-html') && !text.trim()) { text = ''; return; }
-    if (phase === 'after-body' && !text.trim()) { moved += text; text = ''; return; }
+    if (isBlank(text)) {
+      if (phase === 'in-html' || (phase === 'start' && next === 'skeleton')) { text = ''; return; }
+      if (phase === 'after-body') { moved += text; text = ''; return; }
+    }
+    if (phase === 'after-body') { out += moved; moved = ''; } // content after </body> goes into the body, in order
     out += escapeKeeping(text, false);
     text = '';
   };
+  const beforeToken = () => { if (phase === 'after-body') { out += moved; moved = ''; } };
   while (i < html.length) {
-    const c = html[i];
-    if (c !== '<') { const n = html.indexOf('<', i); const end = n < 0 ? html.length : n; text += html.slice(i, end); i = end; continue; }
+    if (html[i] !== '<') { const n = html.indexOf('<', i); const end = n < 0 ? html.length : n; text += html.slice(i, end); i = end; continue; }
     if (html.startsWith('<!--', i)) {
       flushText();
       // "<!-->" and "<!--->" end where they start.
-      const end = html.startsWith('>', i + 4) ? i + 5 : html.startsWith('->', i + 4) ? i + 6 : (() => { const e = html.indexOf('-->', i + 4); return e < 0 ? html.length : e + 3; })();
-      out += html.slice(i, end);
+      const close = html.startsWith('>', i + 4) ? i + 5 : html.startsWith('->', i + 4) ? i + 6 : (() => { const e = html.indexOf('-->', i + 4); return e < 0 ? html.length : e + 3; })();
+      beforeToken();
+      out += html.slice(i, close);
+      i = close;
+      continue;
+    }
+    if (html[i + 1] === '!' || html[i + 1] === '?') {
+      const close = html.indexOf('>', i);
+      const end = close < 0 ? html.length : close + 1;
+      const body = html.slice(i + 2, close < 0 ? html.length : close);
+      const doctype = /^doctype(?:\s+([^\s>]*)(.*))?$/is.exec(html[i + 1] === '!' ? body : '');
+      if (doctype) {
+        flushText('skeleton');
+        // Written in lower case when it's only a name; one with a public or
+        // system id is kept as written. One after an element is dropped.
+        if (!element) {
+          document = true;
+          out += doctype[2] && doctype[2].trim() ? html.slice(i, end) : `<!doctype ${(doctype[1] ?? 'html').toLowerCase()}>`;
+        }
+      } else {
+        // <?xml ...?> and other <!...> markup is a comment, as an HTML parser reads it.
+        flushText();
+        beforeToken();
+        out += `<!--${html[i + 1] === '?' ? '?' : ''}${body}-->`;
+      }
       i = end;
       continue;
     }
-    const doctype = /^<!doctype\s+html\s*>/i.exec(html.slice(i, i + 40));
-    if (doctype) { text = ''; out += '<!doctype html>'; i += doctype[0].length; continue; }
     if (html[i + 1] === '/' && /[A-Za-z]/.test(html[i + 2] ?? '')) {
       const close = html.indexOf('>', i);
-      if (close < 0) { text += html.slice(i); break; }
+      if (close < 0) { flushText(); warn('The page ends inside an end tag; it is left as written'); out += html.slice(i); i = html.length; break; }
       const name = /^<\/([^\s/>]+)/.exec(html.slice(i, close + 1))![1].toLowerCase();
       flushText();
-      if (name === 'body') { phase = 'after-body'; i = close + 1; continue; }
-      if (name === 'html') { phase = 'after-body'; i = close + 1; continue; }
-      out += `</${name}>`;
       i = close + 1;
+      if (name === 'body' || name === 'html') { phase = 'after-body'; continue; }
+      beforeToken();
+      out += `</${name}>`;
       continue;
     }
     if (/[A-Za-z]/.test(html[i + 1] ?? '')) {
       const t = readStartTag(html, i + 1);
-      if (!t) { text += html.slice(i); break; }
+      if (!t) {
+        // An HTML parser drops a tag that never ends (an unclosed quote), and
+        // everything after it. That would empty the rest of the page, so it's
+        // left as written instead.
+        flushText();
+        warn('A tag never ends (an unclosed quote, or no ">"), so the rest of the page is left as written; HubSpot drops it');
+        out += html.slice(i);
+        i = html.length;
+        break;
+      }
+      flushText(t.name === 'html' ? 'skeleton' : 'other');
       if (phase === 'start') phase = t.name === 'html' ? 'in-html' : 'body'; // a fragment has no skeleton
       else if (phase === 'in-html' && t.name !== 'head') phase = 'body';
-      else if (t.name === 'body' && phase !== 'after-body') phase = 'body';
-      flushText();
+      if (t.name === 'html' || t.name === 'body') document = true;
+      beforeToken();
       out += writeTag(t);
+      element = true;
       i = t.end;
       if (phase === 'in-html' && t.name === 'head') phase = 'body';
-      if (RAW_TEXT.has(t.name) && !VOID.has(t.name)) {
-        const end = new RegExp(`</${t.name}(?=[\\s/>])`, 'i').exec(html.slice(i));
-        const stop = end ? i + end.index : html.length;
+      if (RAW_TEXT.has(t.name)) {
+        const stop = findEnd(html, t.name, i);
         out += html.slice(i, stop);
+        i = stop;
+      } else if (RCDATA.has(t.name)) {
+        const stop = findEnd(html, t.name, i);
+        out += escapeKeeping(html.slice(i, stop), false);
         i = stop;
       }
       continue;
@@ -183,7 +249,7 @@ export function normalizeHtml(html: string): string {
     i++;
   }
   flushText();
-  if (phase === 'after-body') out += `${moved}</body></html>`;
+  if (phase === 'after-body' || document) out += `${moved}</body></html>`;
   return out;
 }
 
@@ -192,6 +258,6 @@ export function registerHtmlNormalize(env: Environment): void {
     // Only HTML pages, as for File Manager images: not stylesheets, scripts or JSON rendered through HubL.
     const ext = /\.([A-Za-z0-9]+)$/.exec(ctx.page)?.[1].toLowerCase();
     if (ext && ext !== 'html' && ext !== 'htm') return output;
-    return normalizeHtml(output);
+    return normalizeHtml(output, (m) => ctx.warn(m));
   });
 }

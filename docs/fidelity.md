@@ -389,7 +389,12 @@ turns it off; in the library it's the `normalizeHtml` option):
 | `<!DOCTYPE html>\n<html>\n<head>` | `<!doctype html><html><head>` |
 | `</body>\n</html>\n` | the whitespace moved before `</body>`: `\n\n</body></html>` |
 
-Scripts, styles and comments are written as they are. Measured on 61
+Scripts, styles and comments are written as they are; the text in a
+`<textarea>` or `<title>` is text, not markup (`<b>` in it becomes `&lt;b&gt;`).
+`<?xml ...?>` and other `<!...>` markup become comments (`<!--?xml ...?-->`), as an
+HTML parser reads them; a doctype after the first element is dropped. A tag
+that never ends (an unclosed quote) makes HubSpot drop the rest of the page;
+**HubL**ocal leaves the rest as written instead, with a warning. Measured on 61
 published pages against **HubL**ocal's renders of them: after this, the
 self-closing tags, spacing, entities and doctype match in every page.
 

@@ -44,6 +44,34 @@ describe('normalizeHtml', () => {
   });
 });
 
+describe('normalizeHtml: review follow-ups', () => {
+  test('<?xml ?> and other <! > markup become comments; a doctype with ids is kept; one after an element is dropped', () => {
+    assert.equal(n('<div><?xml version="1.0"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "x.dtd"><svg></svg></div>'),
+      '<div><!--?xml version="1.0"?--><svg></svg></div>');
+    assert.equal(n('<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0//EN" "x.dtd">\n<html><body>x</body></html>'),
+      '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0//EN" "x.dtd"><html><body>x</body></html>');
+    assert.equal(n('<p>Before</p>Hello <!DOCTYPE html><p>x</p>'), '<p>Before</p>Hello <p>x</p>');
+  });
+  test('a tag that never ends leaves the rest of the page as written, with a warning', () => {
+    const warnings: string[] = [];
+    assert.equal(n('<p>ok &amp; fine</p><a title="it\'s>broken</a><p>rest & more</p>', (m) => warnings.push(m)),
+      '<p>ok &amp; fine</p><a title="it\'s>broken</a><p>rest & more</p>');
+    assert.match(warnings[0], /never ends/);
+  });
+  test('textarea and title hold text, not markup', () => {
+    assert.equal(n('<textarea><div class=x>hi</div> &amp;</textarea><title>A <B>c & d</title>'),
+      '<textarea>&lt;div class=x&gt;hi&lt;/div&gt; &amp;</textarea><title>A &lt;B&gt;c &amp; d</title>');
+  });
+  test('after </body>: content goes into the body in order; a document without </body> is closed', () => {
+    assert.equal(n('<html><body><p>x</p></body>\n<script>1</script>\n</html>\n'), '<html><body><p>x</p>\n<script>1</script>\n\n</body></html>');
+    assert.equal(n('<html><body><p>x</p>'), '<html><body><p>x</p></body></html>');
+  });
+  test('a fragment keeps leading whitespace before a comment; a no-break space isn\'t whitespace', () => {
+    assert.equal(n('\n<!-- c -->\n<p>a</p>'), '\n<!-- c -->\n<p>a</p>');
+    assert.equal(n('<html>\u00a0<head></head><body></body></html>'), '<html>&nbsp;<head></head><body></body></html>');
+  });
+});
+
 describe('normalizeHtml option', () => {
   test('off by default in the library (as a template preview); on with normalizeHtml', () => {
     const src = '<p class=a>x &amp; y<br/></p>';
