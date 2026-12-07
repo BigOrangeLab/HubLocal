@@ -82,10 +82,19 @@ export function storedArg(v: unknown): ArgValue {
   return { text: JSON.stringify(v) ?? '', value: v, saved: true };
 }
 
-/** Built-in modules saved by module_id alone, as page records pair them with their paths. */
+/**
+ * Built-in modules saved by module_id alone. The first two are paired with
+ * their paths in page records; the others were identified from the markup
+ * published pages gave them (widget-type-space and the spacer span, the
+ * divider's <hr>, widget-type-form, widget-type-header).
+ */
 const HUBSPOT_MODULE_IDS: Record<string, string> = {
   1155639: '@hubspot/rich_text',
   1155231: '@hubspot/linked_image',
+  1847337: '@hubspot/horizontal_spacer',
+  8247500: '@hubspot/divider',
+  1155238: '@hubspot/form',
+  1155826: '@hubspot/header',
 };
 
 const moduleIndexes = new WeakMap<Environment, Map<string, string>>();

@@ -129,7 +129,10 @@ An area the page has no content for renders the template's layout.
   `meta.json` of a module under `--root` (`hs fetch` writes `module_id`
   there), or among HubSpot's default modules (`1155639` is
   `@hubspot/rich_text` and `1155231` is `@hubspot/linked_image`, as page
-  records pair them with those paths). A module that can't be found renders
+  records pair them with those paths; `1847337` is
+  `@hubspot/horizontal_spacer`, `8247500` `@hubspot/divider`, `1155238`
+  `@hubspot/form` and `1155826` `@hubspot/header`, identified from the markup
+  published pages gave them). A module that can't be found renders
   as a missing module, with a warning. Its saved `params` are its values.
 - Saved styles give the classes the matching template arguments give:
   padding and margin (from any breakpoint), background color and image,
