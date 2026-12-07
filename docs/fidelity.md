@@ -281,6 +281,24 @@ into the next argument. A dict or list value is the exception: variables and
 expressions inside it are evaluated (`settings={"id": row_id}`). See
 [modules.md](modules.md#tag-arguments).
 
+### Theme fields
+
+A published stylesheet showed what a theme font field's `.style` prints:
+`font-family: 'Example Sans'; font-style: normal; font-weight: 300; text-decoration: none`,
+for a heading font whose family came from another field through
+`inherited_value.property_value_paths`, and `font-weight: normal` for the
+variant `regular`. The portal cases (`theme_values`, `theme_values_more`)
+show one-word names (`Lato`, `Merriweather, serif`) unquoted. Assumed, not
+checked on a portal:
+
+- A name is quoted because it has a space, and the fallback follows the quoted
+  name (`'Example Sans', sans-serif`). `.css` quotes it the same way.
+- `italic` gives `font-weight: normal`, like `regular`.
+- Inherited values replace the field's own default, and a theme setting on
+  the field replaces both. `default_value_path` works the same way for the
+  whole value, and for every field type, not just fonts.
+- A size given as `{"value": 16, "units": "px"}` prints as `16px` in `.css`.
+
 ### HubDB values
 
 See [hubdb.md](hubdb.md#rows). In short: BOOLEAN columns are `1`/`0`, options

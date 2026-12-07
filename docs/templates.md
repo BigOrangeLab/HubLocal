@@ -434,7 +434,22 @@ What it holds, as on HubSpot:
 - A font has `styles` (adding `font-family` with the fallback, `font-style`,
   `text-decoration` and the weight from the variant), `style` (those styles as
   CSS) and `css` (color, size, then family and weight). `line_height`,
-  `letter_spacing` and `casing` are passed through but not checked.
+  `letter_spacing` and `casing` are passed through but not checked. A family
+  name with a space is quoted. The variant `300` gives `font-weight: 300`,
+  `regular` and `italic` give `normal`, and `700italic` gives 700 and
+  `font-style: italic`. A font with no family has an empty `style` and `css`:
+
+  ```hubl
+  h2 { {{ theme.typography.heading.style }}; }
+  {# h2 { font-family: 'Example Sans'; font-style: normal; font-weight: 300; text-decoration: none; } #}
+  ```
+- A field with `inherited_value` takes values from other theme fields:
+  `property_value_paths` (`{"font": "theme.typography.body.font"}`) copies
+  single properties, and `default_value_path` (`"theme.typography.body"`) the
+  whole value. They're laid over the field's default, and its own theme
+  setting is laid over them. Paths that aren't `theme.…`, that name no field,
+  or that loop back are warned about and ignored. See
+  [fidelity.md](fidelity.md#theme-fields) for what was checked.
 - A spacing field adds `css`: padding, then margin, each top, right, bottom,
   left, one declaration per line.
 - HubSpot's upload validation rejects `text` fields, and a field named `body`,
