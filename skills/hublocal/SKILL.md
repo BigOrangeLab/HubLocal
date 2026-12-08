@@ -12,13 +12,15 @@ https://github.com/BigOrangeLab/HubLocal (docs in `docs/`).
 
 ## Install
 
-Node 24 or later. There's no npm release yet, and Node won't run TypeScript from
-inside `node_modules`, so use a linked clone:
+Node 24 or later. `npm install -g hublocal` (once it's published), or from a
+clone, where `npm install` also builds `dist/`:
 
 ```console
 git clone https://github.com/BigOrangeLab/HubLocal.git && cd HubLocal && npm install && npm link
 hublocal --help
 ```
+
+A linked clone runs `dist/`: run `npm run build` after pulling changes.
 
 Without linking: `node /path/to/HubLocal/src/cli/index.ts <command>`.
 

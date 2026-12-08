@@ -27,14 +27,20 @@
     "node": ">=24"
   },
   "bin": {
-    "hublocal": "./src/cli/index.ts"
+    "hublocal": "./dist/cli/index.js"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
   },
   "scripts": {
+    "build": "node scripts/build.ts",
+    "prepare": "node scripts/build.ts",
     "test": "node --test 'test/**/*.test.ts'",
     "typecheck": "tsc --noEmit",
+    "pack:check": "node scripts/pack-check.ts",
     "oracle": "node oracle/compare.ts",
     "oracle:hubspot": "node oracle/compare.ts --against hubspot",
     "oracle:hubspot:run": "node oracle/hubspot/run.ts"
@@ -42,5 +48,12 @@
   "devDependencies": {
     "@types/node": "^26.6.11",
     "typescript": "^7.0.2"
-  }
+  },
+  "files": [
+    "dist",
+    "docs",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ]
 }

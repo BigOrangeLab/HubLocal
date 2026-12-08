@@ -15,8 +15,11 @@ npm run oracle:hubspot:run -- -a <account>   # re-render on a HubSpot test porta
 node src/cli/index.ts render <file> --root <dir>   # run the CLI without npm link
 ```
 
-Node 24 runs `.ts` files directly. There is no build step. Don't add one, or a
-bundler or transpiler, without discussing it first (see PLAN.md, milestone 6).
+Node 24 runs `.ts` files directly, so development, tests and the oracle use
+`src/` as it is. The only build is `npm run build` (scripts/build.ts): `tsc`
+compiles `src/` to `dist/` for the npm package, because Node won't strip types
+inside `node_modules`. `npm run pack:check` installs the packed tarball and
+tries it. Don't add a bundler or another transpiler without discussing it first.
 
 ## Layout
 

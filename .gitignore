@@ -4,3 +4,4 @@ node_modules
 oracle/target/
 .DS_Store
 examples/**/hublocal.sqlite*
+dist/

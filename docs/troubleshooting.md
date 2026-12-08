@@ -83,8 +83,8 @@ That's what HubSpot prints for floats (see [Numbers](fidelity.md#numbers)). Use
 That's correct for HubL. Use `{% for k, v in my_dict.items() %}`.
 
 **Does `npm install github:BigOrangeLab/HubLocal` work?**
-Not yet. Node won't run TypeScript from inside `node_modules`. Use a clone with
-`npm link`, as described in [Getting started](getting-started.md#install).
+Yes. npm runs the package's `prepare` script, which builds `dist/` (Node won't
+run TypeScript from inside `node_modules`, so the package ships JavaScript).
 
 **Can it render my HubSpot modules and drag-and-drop areas?**
 Custom modules, yes: `{% module %}` renders `module.html` with the defaults

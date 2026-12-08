@@ -16,6 +16,8 @@ jobs:
       - run: npm test
       # Compares against recorded output from a real HubSpot portal (oracle/hubspot-results.json).
       - run: npm run oracle:hubspot
+      # Installs the packed tarball in a temporary project and tries the CLI, the library and its types.
+      - run: npm run pack:check
 
   jinjava-oracle:
     runs-on: ubuntu-latest

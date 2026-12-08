@@ -18,18 +18,25 @@ v24.x.x
 ## Install
 
 ```console
+npm install -g hublocal     # the `hublocal` command
+npm install hublocal        # or as a library in a project
+```
+
+The package is compiled to JavaScript, with type declarations, because Node
+won't run TypeScript from inside `node_modules`.
+
+To work on HubLocal itself, use a clone:
+
+```console
 git clone https://github.com/BigOrangeLab/HubLocal.git
 cd HubLocal
-npm install
+npm install     # also builds dist/
 npm link
 ```
 
-`npm link` puts the `hublocal` command on your PATH and lets other projects run
-`npm link hublocal` to use it as a library.
-
-> **Why not `npm install hublocal`?** Node refuses to run TypeScript from inside
-> `node_modules`. A linked clone works because Node follows the symlink back to
-> your checkout. A compiled npm release is on the [roadmap](../PLAN.md).
+`npm link` puts the `hublocal` command on your PATH, running the compiled
+`dist/`. After changing `src/`, run `npm run build`, or run the source directly
+with `node src/cli/index.ts`.
 
 To check that it works:
 

@@ -38,13 +38,19 @@ renders the same templates locally:
 
 ## Install
 
-**HubL**ocal needs **Node.js 24 or later**. Until a build step is added (see the
-[roadmap](PLAN.md)), install from a clone:
+**HubL**ocal needs **Node.js 24 or later**.
+
+```console
+npm install -g hublocal     # the `hublocal` command
+npm install hublocal        # or as a library in a project
+```
+
+To work on HubLocal itself, install from a clone:
 
 ```console
 git clone https://github.com/BigOrangeLab/HubLocal.git
 cd HubLocal
-npm install
+npm install         # also builds dist/
 npm link            # puts `hublocal` on your PATH
 ```
 
