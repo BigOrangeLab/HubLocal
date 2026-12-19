@@ -970,17 +970,23 @@ export const defaultFilters: Record<string, Filter> = {
     const attr = arg(a, kw, 2, 'attribute', null);
     const key = sortKey(cs);
     const items = [...toList(v)];
-    items.sort((x, y) => compare(key(attr !== null ? getPath(x, attr) : x), key(attr !== null ? getPath(y, attr) : y)));
-    return reverse ? items.reverse() : items;
+    // Negate the comparison rather than reversing the result: Jinjava's sort
+    // stays stable with reverse=true, so tied items keep their input order.
+    const dir = reverse ? -1 : 1;
+    items.sort((x, y) => dir * compare(key(attr !== null ? getPath(x, attr) : x), key(attr !== null ? getPath(y, attr) : y)));
+    return items;
   },
-  dictsort: (v, a, kw) => {
+  dictsort: (v, a, kw, ctx) => {
     const cs = isTruthy(arg(a, kw, 0, 'case_sensitive', false));
-    const by = toStr(arg(a, kw, 1, 'by', 'key'));
-    const reverse = isTruthy(arg(a, kw, 2, 'reverse', false));
+    const byValue = toStr(arg(a, kw, 1, 'by', 'key')).toLowerCase() === 'value';
+    // Jinjava's dictsort has no reverse argument: a third argument is ignored.
+    if (isTruthy(arg(a, kw, 2, 'reverse', false))) {
+      ctx.warn('dictsort: HubL\'s dictsort has no reverse argument, so the pairs stay in ascending order. Add |reverse after it to reverse them');
+    }
     const key = sortKey(cs);
     const items = dictKeys(v).map((k) => [k, dictGet(v, k)] as [string, unknown]);
-    items.sort((x, y) => compare(key(by === 'value' ? x[1] : x[0]), key(by === 'value' ? y[1] : y[0])));
-    return reverse ? items.reverse() : items;
+    items.sort((x, y) => compare(key(byValue ? x[1] : x[0]), key(byValue ? y[1] : y[0])));
+    return items;
   },
   unique: (v, a, kw) => {
     const attr = arg(a, kw, 0, 'attr', arg(a, kw, 0, 'attribute', null));

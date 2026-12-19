@@ -193,12 +193,17 @@ export class ExprParser {
   }
 
   parseFilters(expr: Expr): Expr {
+    let filtered = false;
     for (;;) {
       if (this.skipOp('|')) {
         const name = this.expectName();
         const { args, kwargs } = this.isOp('(') ? this.parseCallArgs() : { args: [], kwargs: [] };
         expr = { type: 'Filter', value: expr, name, args, kwargs };
+        filtered = true;
       } else if (this.isName('is')) {
+        // Jinjava can't parse a test straight after a filter (x|lower is string
+        // is a syntax error, so an if takes its else branch); (x|lower) is fine.
+        if (filtered) this.err('A test can\'t follow a filter: HubSpot fails to parse "x|filter is test" (an if takes its else branch). Put the filtered value in parentheses, (x|filter) is test, or set it into a variable first');
         this.i++;
         const negated = this.skipName('not');
         let name = this.expectName();
@@ -355,12 +360,33 @@ export class ExprParser {
     if (!this.skipOp('(')) return params;
     while (!this.isOp(')')) {
       const name = this.expectName();
-      const def = this.skipOp('=') ? this.parseExpr() : null;
+      const def = this.skipOp('=') ? this.parseDefault() : null;
       params.push({ name, default: def });
       if (!this.skipOp(',')) break;
     }
     this.expectOp(')');
     return params;
+  }
+
+  /**
+   * A macro parameter's default. Jinjava parses each default on its own, so a
+   * syntax error in one leaves that default empty (an Error node, which warns)
+   * and the other parameters still work: skip to the next top-level , or ).
+   */
+  parseDefault(): Expr {
+    const start = this.i;
+    try { return this.parseExpr(); } catch (e) {
+      if (!(e instanceof TemplateSyntaxError)) throw e;
+      this.i = start;
+      let depth = 0;
+      for (let t = this.peek(); t; t = this.peek()) {
+        if (t.type === 'op' && '([{'.includes(t.value)) depth++;
+        else if (t.type === 'op' && ')]}'.includes(t.value)) { if (depth === 0) break; depth--; }
+        else if (depth === 0 && this.isOp(',')) break;
+        this.i++;
+      }
+      return { type: 'Error', message: e.message };
+    }
   }
 
   /** `tag "a" b=1 c` style arguments, used for extension tags like HubL's module tag. */
@@ -655,10 +681,19 @@ export class Parser {
         if (helpers !== 1 && helpers !== 3) {
           this.fatal.push({ message: `"cycle" values must be separated by commas without spaces, as in {% cycle 'odd','even' %}`, line });
         }
-        const values: Expr[] = [p.parseExpr()];
-        while (p.skipOp(',')) values.push(p.parseExpr());
-        const alias = p.skipName('as') ? p.expectName() : null;
-        p.expectEnd();
+        // A bad expression becomes an Error node: the tag already blanks the
+        // page above, or Jinjava reports the expression and keeps rendering.
+        const values: Expr[] = [];
+        let alias: string | null = null;
+        try {
+          values.push(p.parseExpr());
+          while (p.skipOp(',')) values.push(p.parseExpr());
+          alias = p.skipName('as') ? p.expectName() : null;
+          p.expectEnd();
+        } catch (e) {
+          if (!(e instanceof TemplateSyntaxError)) throw e;
+          values.push({ type: 'Error', message: e.message });
+        }
         return { type: 'Cycle', values, alias, line };
       }
 

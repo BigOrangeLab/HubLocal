@@ -65,6 +65,14 @@ These match what HubSpot returns, plus a warning so a typo doesn't go unnoticed:
 
 If no HubDB database is configured, every call warns `no HubDB data source configured`.
 
+HubSpot documents a limit of 10 calls per page for each of `hubdb_table_rows`,
+`hubdb_table_row` and `hubdb_table`. **HubL**ocal counts each function's calls
+across the whole page (layouts, includes and modules) and warns at the 11th, with
+its `template:line`, so `--strict` fails on it. It still returns every result,
+because it isn't confirmed that published pages drop the extra calls (see
+[fidelity](fidelity.md)). The usual cause is a `hubdb_table_row()` inside a loop;
+one `hubdb_table_rows(table, "hs_id__in=1,2,3")` call replaces it.
+
 ## Rows
 
 Every row has these system fields:

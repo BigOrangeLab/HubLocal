@@ -93,8 +93,8 @@ as on HubSpot.
 | `first`, `last` | | First or last item. A string counts as a single item, so it is returned whole. |
 | `list` | | Convert to a list. A string becomes a list of its characters. A dict or a number becomes a one-item list: `{'a': 1}\|list` is `[{a=1}]`. |
 | `join` | `separator="", attribute` | Join items, optionally taking an attribute of each. |
-| `sort` | `reverse=false, case_sensitive=false, attribute` | Sort; `attribute` can be a dotted path. |
-| `dictsort` | `case_sensitive=false, by="key", reverse=false` | Sorted `(key, value)` pairs. |
+| `sort` | `reverse=false, case_sensitive=false, attribute` | Sort; `attribute` can be a dotted path. The sort is stable, `reverse=true` included: tied items keep their input order, so two sorts in a row give a secondary order. |
+| `dictsort` | `case_sensitive=false, by="key"` | Sorted `(key, value)` pairs, ascending. There's no `reverse` argument (a third argument is ignored, with a warning); add `\|reverse`. |
 | `unique` | `attr` | Remove duplicates. |
 | `sum` | `attribute, start=0` | Add items up; gives a float if any item is a float. |
 | `batch` | `linecount, fill_with=none` | Chunks of `linecount` items. **The last chunk is padded with `fill_with`** (none by default, which prints as `null`). A `linecount` that isn't a whole number, such as `2.5`, gives `[]`; a negative one gives one unpadded chunk. |

@@ -91,6 +91,16 @@ describe('sequences', () => {
   test('unique / sum', () => assert.equal(r('{{ [1,2,2,3]|unique }} {{ [1,2,3]|sum }} {{ [1.5, 2.5]|sum }}'), '[1, 2, 3] 6 4.0'));
   test('set operations', () => assert.equal(r('{{ [1,2]|union([2,3]) }} {{ [1,2]|intersect([2,3]) }} {{ [1,2]|difference([2,3]) }} {{ [1,2]|symmetric_difference([2,3]) }}'), '[1, 2, 3] [2] [1] [1, 3]'));
   test('dictsort', () => assert.equal(r('{% for k, v in {"b": 1, "a": 2}|dictsort %}{{ k }}{% endfor %}'), 'ab'));
+  test('sort(reverse=true) keeps tied items in input order (#118)', () => {
+    const rows = [{ id: 1, d: 'b' }, { id: 2, d: 'b' }, { id: 3, d: 'a' }, { id: 4, d: 'b' }];
+    assert.equal(r('{% for x in rows|sort(true, false, "d") %}{{ x.id }}{% endfor %}', { rows }), '1243');
+    assert.equal(r('{% for x in rows|sort(false, false, "d") %}{{ x.id }}{% endfor %}', { rows }), '3124');
+  });
+  test('dictsort has no reverse argument, as in Jinjava; by is case-insensitive', () => {
+    const res = env.fromString('{% for k, v in {"b": 1, "a": 1, "c": 0}|dictsort(false, "VALUE", true) %}{{ k }}{% endfor %}').renderWithDetails({});
+    assert.equal(res.output, 'cba');
+    assert.match(res.warnings[0].message, /dictsort has no reverse argument/);
+  });
   test('reverse', () => assert.equal(r('{{ "abc"|reverse }} {{ [1,2]|reverse }}'), 'cba [2, 1]'));
 });
 

@@ -185,9 +185,32 @@ export function hubDbRowColumns(ctx: RenderContext, table: unknown, rowId: unkno
   return null;
 }
 
+/** HubSpot's documented per-page limit on each of these functions. */
+export const HUBDB_CALL_LIMIT = 10;
+const LIMITED = new Set(['hubdb_table_rows', 'hubdb_table_row', 'hubdb_table']);
+const CALL_COUNTS = 'hubdb-call-counts';
+
+/**
+ * Count a call to a limited HubDB function across the whole render (layouts,
+ * includes and modules share ctx.extras) and warn once per function when it
+ * passes HubSpot's limit. Rendering doesn't change: whether published pages
+ * drop the extra calls is unverified (docs/fidelity.md).
+ */
+function countCall(ctx: RenderContext, fn: string): void {
+  if (!LIMITED.has(fn)) return;
+  let counts = ctx.extras.get(CALL_COUNTS) as Map<string, number> | undefined;
+  if (!counts) ctx.extras.set(CALL_COUNTS, counts = new Map());
+  const n = (counts.get(fn) ?? 0) + 1;
+  counts.set(fn, n);
+  if (n === HUBDB_CALL_LIMIT + 1) {
+    ctx.warn(`${fn}: call ${n} on this page; HubSpot limits ${fn} to ${HUBDB_CALL_LIMIT} calls per page, and calls past the limit may return nothing on a published page. Fetch the rows in one call instead (for example hubdb_table_rows(table, "hs_id__in=1,2,3")) and pick from the list`);
+  }
+}
+
 export function registerHubDb(env: Environment, provider: HubDbProvider | undefined): void {
   providers.set(env, provider);
   const guard = <T>(ctx: RenderContext, fn: string, fallback: T, run: (p: HubDbProvider) => T): T => {
+    countCall(ctx, fn);
     if (!provider) { ctx.warn(`${fn}: no HubDB data source configured`); return fallback; }
     try { return run(provider); } catch (e) {
       ctx.warn(`${fn}: ${(e as Error).message}`);
