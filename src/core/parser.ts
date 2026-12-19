@@ -193,12 +193,17 @@ export class ExprParser {
   }
 
   parseFilters(expr: Expr): Expr {
+    let filtered = false;
     for (;;) {
       if (this.skipOp('|')) {
         const name = this.expectName();
         const { args, kwargs } = this.isOp('(') ? this.parseCallArgs() : { args: [], kwargs: [] };
         expr = { type: 'Filter', value: expr, name, args, kwargs };
+        filtered = true;
       } else if (this.isName('is')) {
+        // Jinjava can't parse a test straight after a filter (x|lower is string
+        // is a syntax error, so an if takes its else branch); (x|lower) is fine.
+        if (filtered) this.err('A test can\'t follow a filter: HubSpot fails to parse "x|filter is test" (an if takes its else branch). Put the filtered value in parentheses, (x|filter) is test, or set it into a variable first');
         this.i++;
         const negated = this.skipName('not');
         let name = this.expectName();

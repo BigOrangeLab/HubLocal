@@ -212,6 +212,16 @@ describe('HubL functions', () => {
     assert.equal(row.output, '{id=0}|0|truthy');
     assert.match(row.warnings[0].message, /test row.hs_id/);
   });
+  test('warns once per function past HubSpot\'s 10-calls-per-page HubDB limit (#119)', () => {
+    const calls = (fn: string, n: number) => `{% for i in range(${n}) %}{% set x = ${fn} %}{% endfor %}`;
+    const ok = env.fromString(calls('hubdb_table_row("team", 1)', 10) + calls('hubdb_table("team")', 10)).renderWithDetails();
+    assert.deepEqual(ok.warnings.filter((w) => /calls per page/.test(w.message)), []);
+    const over = env.fromString(calls('hubdb_table_rows("team")', 5) + '\n' + calls('hubdb_table_rows("team")', 20) + calls('hubdb_table("team")', 3)).renderWithDetails();
+    const limit = over.warnings.filter((w) => /calls per page/.test(w.message));
+    assert.equal(limit.length, 1);
+    assert.match(limit[0].message, /^hubdb_table_rows: call 11 on this page/);
+    assert.equal(limit[0].line, 2);
+  });
   test('no provider configured', () => {
     const res = createHublEnvironment().fromString('{{ hubdb_table_rows("team")|length }}').renderWithDetails();
     assert.equal(res.output, '0');

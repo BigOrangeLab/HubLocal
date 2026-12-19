@@ -73,6 +73,7 @@ behave differently there.
 | `{{ 2 ** 70 }}` | `1180591620717411303424` | `9223372036854775807` (a Java long saturates) |
 | `{{ 1 is le 2 }}`, `{{ 1 is lte 2 }}` | `True`, error | `true`, nothing: the tests are `le` and `ge`. An unknown test makes the expression render nothing |
 | `{{ true is true }}`, `{{ 1 is true }}` | `True`, `False` | `true`, `false`: `true` and `false` are tests, and only booleans pass |
+| `{% if u\|lower is string_startingwith 'https' %}` | tests the lowered value | syntax error, so the `if` takes its `else` branch: a test can't follow a filter. Write `(u\|lower) is ...` |
 
 ### Numbers
 
@@ -194,6 +195,7 @@ The proposed portal case `hs_bare_import` checks it once rendered.
 | `"abc"\|first` | `a` | `abc` |
 | `[3,1]\|max`, `\|min` | `3`, `1` | not filters (render nothing) |
 | `"hello world"\|truncate(5, "~")` | `he~` | `h...`: the second argument is `killwords`, read as a Java boolean (`true`, `yes`, `1`, ...), so `"~"` means false |
+| `{'b': 1, 'a': 1}\|dictsort(false, 'value', true)` | descending | ascending (`b`, `a`): there's no `reverse` argument. Add `\|reverse` |
 | `items\|sort(attribute="n")` | sorted by `n` | **unsorted**: older filters ignore keyword names and take the values in order, so `"n"` becomes `reverse`. Write `sort(false, false, "n")` |
 | `""\|default("x", boolean=true)` | `x` | nothing: the only names are `default_value` and `truthy` |
 | `items\|map("name")` | error (no filter `name`) | each item's `name`: a name that isn't a filter reads that attribute |
@@ -444,7 +446,7 @@ documentation and the portal disagree, **HubL**ocal does what the portal does.
 | The comparison names `lte` and `gte` can be used with `is` and `selectattr` | They aren't tests (the expression renders nothing). The tests are `le` and `ge`; `lt`, `gt`, `eq` and `ne` work |
 | `{% set b = True %}{{ b }}` prints `True` | `true` |
 | `loop.depth` counts the depth of a recursive loop | HubL has no recursive loops, and `loop.depth` is always 1, even in a nested loop |
-| `hubdb_table_rows`, `hubdb_table_row` and `hubdb_table` are limited to 10 calls per page | A template preview rendered 12 calls of each without complaint. The limit may still apply to published pages; **HubL**ocal doesn't enforce it |
+| `hubdb_table_rows`, `hubdb_table_row` and `hubdb_table` are limited to 10 calls per page | A template preview rendered 12 calls of each without complaint. The limit may still apply to published pages, so **HubL**ocal counts each function's calls across the page (layouts, includes and modules included) and warns at the 11th. It still renders every call |
 | Filter arguments have names such as `number_of_characters`, `breakword` and `rounding_method` | For most filters the names do nothing: keyword arguments are taken by position. `truncate(number_of_characters=12)` works only because it's the first argument, and `sort(attribute="n")` doesn't sort by `n` |
 
 Some things work although the reference doesn't mention them:

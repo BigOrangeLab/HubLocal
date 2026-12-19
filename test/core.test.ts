@@ -48,6 +48,12 @@ describe('expressions', () => {
     assert.equal(res.output, '[]');
     assert.match(res.warnings[0].message, /Chained comparisons/);
   });
+  test('a test straight after a filter is a syntax error, as on HubSpot (#120)', () => {
+    const res = env.fromString('{% set u = "https://x" %}[{% if u|lower is string_startingwith "https" %}y{% else %}n{% endif %}][{{ u|lower is string }}][{{ (u|lower) is string }}][{{ u is string }}]').renderWithDetails();
+    assert.equal(res.output, '[n][][true][true]');
+    assert.equal(res.warnings.length, 2);
+    assert.match(res.warnings[0].message, /A test can't follow a filter/);
+  });
   test('not binds tighter than == (JUEL)', () => assert.equal(r('{{ not "a" == "b" }} {{ not 1 in [2] }} {{ not [1]|length }}'), 'false false false'));
   test('in / not in', () => assert.equal(r('{{ 2 in [1,2] }} {{ "z" not in "abc" }} {{ "k" in {"k": 1} }}'), 'true true true'));
   test('or returns an operand, and returns a boolean', () => assert.equal(r('{{ none or "fallback" }} {{ "x" and "y" }}'), 'fallback true'));

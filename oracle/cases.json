@@ -2516,5 +2516,25 @@
   "name": "string_filters_none",
   "template": "[{{ none|lower }}][{{ none|upper }}][{{ none|replace(\"a\",\"b\") }}][{{ none|truncate(3) }}][{{ none|length }}]",
   "context": {}
+ },
+ {
+  "name": "f_sort_reverse_stable",
+  "template": "{% set rows = [{\"id\": 1, \"date\": \"2026-01-02\"},{\"id\": 2, \"date\": \"2026-01-02\"},{\"id\": 3, \"date\": \"2026-01-01\"},{\"id\": 4, \"date\": \"2026-01-02\"}] %}{% for r in rows|sort(true, false, \"date\") %}{{ r.id }} {% endfor %}|{% for r in rows|sort(false, false, \"date\") %}{{ r.id }} {% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "f_dictsort_reverse_stable",
+  "template": "{% for k, v in {\"b\": 1, \"a\": 1, \"c\": 0}|dictsort(false, \"value\", true) %}{{ k }}{{ v }} {% endfor %}|{% for k, v in {\"b\": 1, \"a\": 2}|dictsort|reverse %}{{ k }}{{ v }} {% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "is_test_after_filter",
+  "template": "{% set u = \"https://example.com/a\" %}[{% if u|lower is string_startingwith \"https://\" %}match{% else %}no match{% endif %}][{{ u|lower is string_startingwith \"https://\" }}][{{ u|upper is string_startingwith \"https://\" }}][{{ \"ABC\"|lower is string_startingwith \"a\" }}][{{ u|length is number }}][{{ (u|lower) is string_startingwith \"https://\" }}]",
+  "context": {}
+ },
+ {
+  "name": "is_test_after_filter_more",
+  "template": "[{{ \"x\"|lower is string }}][{{ 5|string is string }}][{{ 5|string is number }}][{{ none|default(\"a\") is none }}][{{ [3,1]|sort is sequence }}][{{ \"Ab\"|lower is lower }}][{{ \"Ab\" is lower }}][{{ \"Ab\"|upper is upper }}]",
+  "context": {}
  }
 ]

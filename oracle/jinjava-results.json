@@ -2466,5 +2466,39 @@
   "name": "string_filters_none",
   "output": "[][][][][0]",
   "errors": []
+ },
+ {
+  "name": "f_sort_reverse_stable",
+  "output": "1 2 4 3 |3 1 2 4 ",
+  "errors": []
+ },
+ {
+  "name": "f_dictsort_reverse_stable",
+  "output": "c0 b1 a1 |b1 a2 ",
+  "errors": []
+ },
+ {
+  "name": "is_test_after_filter",
+  "output": "[no match][][][][][true]",
+  "errors": [
+   "FATAL: Error parsing 'u|lower is string_startingwith \"https://\"': syntax error at position 49, encountered 'is', expected '}'",
+   "FATAL: Error parsing 'u|lower is string_startingwith \"https://\"': syntax error at position 135, encountered 'is', expected '}'",
+   "FATAL: Error parsing 'u|upper is string_startingwith \"https://\"': syntax error at position 184, encountered 'is', expected '}'",
+   "FATAL: Error parsing '\"ABC\"|lower is string_startingwith \"a\"': syntax error at position 237, encountered 'is', expected '}'",
+   "FATAL: Error parsing 'u|length is number': syntax error at position 280, encountered 'is', expected '}'"
+  ]
+ },
+ {
+  "name": "is_test_after_filter_more",
+  "output": "[][][][][][][false][]",
+  "errors": [
+   "FATAL: Error parsing '\"x\"|lower is string': syntax error at position 14, encountered 'is', expected '}'",
+   "FATAL: Error parsing '5|string is string': syntax error at position 40, encountered 'is', expected '}'",
+   "FATAL: Error parsing '5|string is number': syntax error at position 66, encountered 'is', expected '}'",
+   "FATAL: Error parsing 'none|default(\"a\") is none': syntax error at position 101, encountered 'is', expected '}'",
+   "FATAL: Error parsing '[3,1]|sort is sequence': syntax error at position 127, encountered 'is', expected '}'",
+   "FATAL: Error parsing '\"Ab\"|lower is lower': syntax error at position 157, encountered 'is', expected '}'",
+   "FATAL: Error parsing '\"Ab\"|upper is upper': syntax error at position 205, encountered 'is', expected '}'"
+  ]
  }
 ]

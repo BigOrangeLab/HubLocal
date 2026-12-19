@@ -112,7 +112,7 @@ repeater's items):
   (as a portal printed it for a row that isn't there) and HubLocal warns once
   per module and row. A value with no `id` is `none`, as a portal printed a
   field whose default is `{"id": null}`, unless it carries `columns` of its own. These lookups don't count
-  against any HubDB call limit (HubLocal enforces none). **Not checked:**
+  against HubLocal's count of HubDB calls per page. **Not checked:**
   whether HubSpot gives `table_id` as a number or as text (HubLocal keeps
   `table_name_or_id` as written), and whether it adds other keys at the top
   level. A template preview gives `table_id` and `table_name` as `none` (the
