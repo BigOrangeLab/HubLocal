@@ -54,6 +54,20 @@ describe('expressions', () => {
     assert.equal(res.warnings.length, 2);
     assert.match(res.warnings[0].message, /A test can't follow a filter/);
   });
+  test('a bad macro default is empty and the other defaults still work, as in Jinjava', () => {
+    const res = env.fromString('A{% macro m(a="x"|lower is string, b=[1, 2]|length) %}[{{ a }}][{{ b }}]{% endmacro %}{{ m() }}B{% macro n(a=1 < 2 < 3) %}[{{ a }}]{% endmacro %}{{ n() }}C').renderWithDetails();
+    assert.equal(res.output, 'A[][2]B[]C');
+    assert.equal(res.warnings.length, 2);
+  });
+  test('a bad cycle value warns instead of stopping the render', () => {
+    // Jinjava reads cycle values as text or variable names (1<2<3 prints as
+    // written); HubLocal parses expressions, so it only warns here.
+    const res = env.fromString('A{% for i in [1,2] %}[{% cycle 1<2<3,"b" %}]{% endfor %}B').renderWithDetails();
+    assert.equal(res.output, 'A[][]B');
+    assert.match(res.warnings[0].message, /Chained comparisons/);
+    const fatal = env.fromString('A{% for i in [1,2] %}{% cycle "a"|lower is string, "b" %}{% endfor %}B').renderWithDetails();
+    assert.equal(fatal.output, '');
+  });
   test('not binds tighter than == (JUEL)', () => assert.equal(r('{{ not "a" == "b" }} {{ not 1 in [2] }} {{ not [1]|length }}'), 'false false false'));
   test('in / not in', () => assert.equal(r('{{ 2 in [1,2] }} {{ "z" not in "abc" }} {{ "k" in {"k": 1} }}'), 'true true true'));
   test('or returns an operand, and returns a boolean', () => assert.equal(r('{{ none or "fallback" }} {{ "x" and "y" }}'), 'fallback true'));

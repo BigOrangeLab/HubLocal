@@ -2500,5 +2500,20 @@
    "FATAL: Error parsing '\"Ab\"|lower is lower': syntax error at position 157, encountered 'is', expected '}'",
    "FATAL: Error parsing '\"Ab\"|upper is upper': syntax error at position 205, encountered 'is', expected '}'"
   ]
+ },
+ {
+  "name": "macro_default_parse_error",
+  "output": "A[][y]B[]C",
+  "errors": [
+   "FATAL: Error parsing '\"x\"|lower is string': syntax error at position 14, encountered 'is', expected '}'",
+   "FATAL: Error parsing '1 < 2 < 3': syntax error at position 95, encountered '<', expected '}'"
+  ]
+ },
+ {
+  "name": "cycle_parse_error",
+  "output": "",
+  "errors": [
+   "FATAL: Syntax error in '{% cycle \"a\"|lower is string, \"b\" %}': Tag 'cycle' expects 1 or 3 helper(s), was: 4"
+  ]
  }
 ]

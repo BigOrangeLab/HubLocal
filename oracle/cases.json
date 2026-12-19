@@ -2536,5 +2536,15 @@
   "name": "is_test_after_filter_more",
   "template": "[{{ \"x\"|lower is string }}][{{ 5|string is string }}][{{ 5|string is number }}][{{ none|default(\"a\") is none }}][{{ [3,1]|sort is sequence }}][{{ \"Ab\"|lower is lower }}][{{ \"Ab\" is lower }}][{{ \"Ab\"|upper is upper }}]",
   "context": {}
+ },
+{
+  "name": "macro_default_parse_error",
+  "template": "A{% macro m(a=\"x\"|lower is string, b=\"y\") %}[{{ a }}][{{ b }}]{% endmacro %}{{ m() }}B{% macro n(a=1 < 2 < 3) %}[{{ a }}]{% endmacro %}{{ n() }}C",
+  "context": {}
+ },
+{
+  "name": "cycle_parse_error",
+  "template": "A{% for i in [1,2,3] %}{% cycle \"a\"|lower is string, \"b\" %}{% endfor %}B{% for i in [1,2] %}{% cycle 1 < 2 < 3, \"b\" %}{% endfor %}C",
+  "context": {}
  }
 ]
