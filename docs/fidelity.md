@@ -270,6 +270,9 @@ too, with a warning:
   one under `{% if false %}` never runs. Inside a macro call or `|render` with
   no loop around it, only that call renders nothing.
 - `{% cycle 'a', 'b' %}` with a space after the comma. Write `{% cycle 'a','b' %}`.
+- A `cycle` value that opens a quote it doesn't close (`{% cycle "x"|lower,"b" %}`),
+  or `{% cycle s %}` where `s` isn't a list. Like `break`, the check happens
+  when the tag runs (cycle values are text or variable names, not expressions).
 
 This applies to any template involved, including one pulled in with
 `include` or `extends`.

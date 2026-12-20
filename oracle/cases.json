@@ -2553,6 +2553,116 @@
   "context": {}
  },
 {
+ "name": "cycle_values_text",
+ "template": "{% for i in [1,2,3] %}[{% cycle 1<2<3,\"b\" %}]{% endfor %}|{% for i in [1,2,3] %}[{% cycle (1<2<3),\"b\" %}]{% endfor %}|{% for i in [1,2] %}[{% cycle 1+1,a-b %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_values_vars",
+ "template": "{% set x = 'X' %}{% set d = {'k': 'K'} %}{% set z = none %}{% for i in [1,2,3,4,5,6] %}[{% cycle x,d.k,d.nope,nope,'q\\'s',z %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_values_list",
+ "template": "{% set l = ['a','b'] %}{% for i in [1,2,3] %}[{% cycle l %}]{% endfor %}[{% cycle 'solo' %}][{% cycle l %}][{% cycle nope %}]",
+ "context": {}
+},
+{
+ "name": "cycle_values_as",
+ "template": "{% set x = 'X' %}{% cycle x,'b',3,nope as c %}{{ c }}|{{ c|length }}|{{ c[2] is string }}",
+ "context": {}
+},
+{
+ "name": "cycle_values_empty",
+ "template": "{% for i in [1,2,3] %}[{% cycle 'a',,'b' %}]{% endfor %}|{% for i in [1,2,3] %}[{% cycle ,'a', %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_values_number",
+ "template": "{% set n = 2.0 %}{% set m = [1, 2] %}{% for i in [1,2,3] %}[{% cycle n,m,'b' %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_single_string",
+ "template": "A{% set s = 'abc' %}{% for i in [1,2] %}[{% cycle s %}]{% endfor %}B",
+ "context": {}
+},
+{
+ "name": "cycle_unbalanced",
+ "template": "A{% for i in [1,2] %}{% cycle \"x\"|lower,\"b\" %}{% endfor %}B",
+ "context": {}
+},
+{
+ "name": "cycle_unbalanced_not_run",
+ "template": "A{% if false %}{% cycle \"x\"|lower,\"b\" %}{% endif %}B",
+ "context": {}
+},
+{
+ "name": "cycle_unbalanced_macro",
+ "template": "A{% macro m() %}{% cycle \"x\"|y,\"b\" %}{% endmacro %}[{{ m() }}]B",
+ "context": {}
+},
+{
+ "name": "cycle_values_list_items",
+ "template": "A{% set m = [1, 2] %}{% for i in [1,2] %}[{% cycle m %}]{% endfor %}B",
+ "context": {}
+},
+{
+ "name": "cycle_values_list_none",
+ "template": "{% set m = ['a', none] %}{% for i in [1,2,3] %}[{% cycle m %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_values_quotes",
+ "template": "{% for i in [1,2,3] %}[{% cycle 'a'b'c',\"q\\\"r\",'d\\'' %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_values_index",
+ "template": "{% set l = ['a','b'] %}{% set d = {'k': ['x']} %}{% for i in [1,2,3] %}[{% cycle l.0,d.k.0,l.5 %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_values_autoescape",
+ "template": "{% set s = '<i>' %}{% set l = ['<u>'] %}{% autoescape %}{% for i in [1,2] %}[{% cycle s,'<b>' %}]{% endfor %}[{% cycle l %}][{% cycle '<a>' %}]{% endautoescape %}",
+ "context": {}
+},
+{
+ "name": "f_striptags_entities",
+ "template": "[{{ '<p>Quote &quot;q&quot; amp &amp; nbsp&nbsp;x rsquo&rsquo;s café <a href=\"/x?a=1&amp;b=2\">link</a></p>\\n<!-- a comment -->\\n<p>Line<br>break &lt;tag&gt;</p>\\n<ul>\\n<li>one</li>\\n<li>two</li>\\n</ul>\\n<p>   spaced   out   </p>'|striptags }}][{{ '<p>Quote &quot;q&quot; amp &amp; nbsp&nbsp;x</p><p>break &lt;tag&gt; end</p>'|striptags|length }}]",
+ "context": {}
+},
+{
+ "name": "f_striptags_text",
+ "template": "[{{ 'a < b & c > d'|striptags }}][{{ '&amp;lt;b&amp;gt;'|striptags }}][{{ 'x &lt;b&gt;y&lt;/b&gt; z'|striptags }}][{{ '<script>var a = 1;</script>t<style>p{}</style>u'|striptags }}][{{ 'a&nbsp;&nbsp;b'|striptags }}][{{ 'end &lt;i&gt;'|striptags }}][{{ '&#169; &copy &#x263A;'|striptags }}]",
+ "context": {}
+},
+{
+ "name": "f_striptags_unclosed",
+ "template": "[{{ 'a <b>bold</b> <!-- c --> d < e'|striptags }}][{{ 'x <!-- open <i>y</i>'|striptags }}][{{ 'a<b<c>d<!--e-->f<!--g'|striptags }}][{{ '<<<'|striptags }}][{{ 'a <script>b'|striptags }}]",
+ "context": {}
+},
+{
+ "name": "f_striptags_html5_entities",
+ "template": "{% for s in ['&rarr; next','&hearts;','&ensp;x','&Scaron;&oelig;&dagger;','&amp;rarr;','&#150;&#128;&#x9f;','&copy 2026 &copy2026 &notit; &sup2 x &fjlig; &NotEqualTilde;','a&nbsp;&nbsp;&emsp;b'] %}[{{ s|striptags }}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "f_striptags_markup",
+ "template": "{% for s in ['<!DOCTYPE html><p>x</p>','<?xml version=\"1.0\"?>x','</3>x','</>x','<![CDATA[y]]>x','<![CDATA[y','x<a','x<a href=\"q','<a title=\"x>y\">t</a>','a</','a<!-->b','a<!--->b','<a b=\\'>\\'>c</a>','<p>a<!x>b</p>c'] %}[{{ s|striptags }}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "f_striptags_nbsp_controls",
+ "template": "{% for s in ['a&amp;nbsp;&amp;nbsp;b','x &amp;nbsp; y','a&nbsp;&nbsp;b','p  q','n&#0;o','c&#1;d','e\u0001f\u000bg','h&amp;#1;i'] %}[{{ s|striptags }}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "f_striptags_rawtext",
+ "template": "{% for s in ['<script>a</script>b</script>c','<script>a<script>b</script>c</script>d','<iframe>&amp;lt;b&amp;gt;</iframe>z','<xmp><i>x</i></xmp>y','<noembed><i>x</i></noembed>y','<!--a--!>b-->c','<a href=x=\"y>z\">w','<a =\"x>y\">z','<a b = \"c>d\">e'] %}[{{ s|striptags }}]{% endfor %}",
+ "context": {}
+},
+{
  "name": "ae_escape_filters",
  "template": "{% set s = '<b>&' %}{% autoescape %}[{{ s|escape }}][{{ s|e }}][{{ s|forceescape }}][{{ s|escape|escape }}][{{ s|safe|escape }}][{{ s|escape|safe }}][{{ s }}][{{ s|safe }}]{% endautoescape %}|[{{ s|escape }}][{{ s|escape|escape }}]",
  "context": {}

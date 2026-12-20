@@ -20,10 +20,19 @@ function fast(ms: number, fn: () => void) {
 describe('linear time on hostile input', () => {
   const N = 200_000;
   test('striptags with unclosed "<" and "<!--"', () => fast(500, () => {
-    assert.equal(r('{{ s|striptags|length }}', { s: '<'.repeat(N) }), String(N));
+    // Each "<" is text, escaped again as &lt; (f_striptags_unclosed).
+    assert.equal(r('{{ s|striptags|length }}', { s: '<'.repeat(N) }), String(4 * N));
     r('{{ s|striptags }}', { s: '<!--'.repeat(N / 4) });
     r('{{ s|striptags }}', { s: `<${' '.repeat(N)}>` });
     r('{{ s|striptags }}', { s: '</div>'.repeat(N / 6) });
+    // A tag, comment or quoted attribute with no end runs to the end of the text.
+    assert.equal(r('{{ s|striptags }}', { s: 'x' + '<a'.repeat(N / 2) }), 'x');
+    assert.equal(r('{{ s|striptags }}', { s: 'x' + '</a'.repeat(N / 3) }), 'x');
+    assert.equal(r('{{ s|striptags }}', { s: 'x' + '<!x'.repeat(N / 3) }), 'x');
+    r('{{ s|striptags }}', { s: '<a b="'.repeat(N / 6) });
+    r('{{ s|striptags }}', { s: '&'.repeat(N) + '&amp'.repeat(N / 4) + '&copyz'.repeat(N / 6) });
+    r('{{ s|striptags }}', { s: ('&' + 'q'.repeat(10_000) + ' ').repeat(N / 10_000) });
+    r('{{ s|striptags }}', { s: '<a ' + 'b=c '.repeat(N / 4) });
   }));
   test('truncatehtml and closehtml with unclosed "<"', () => fast(500, () => {
     r('{{ s|truncatehtml(10) }}', { s: '<'.repeat(N) });
@@ -42,9 +51,10 @@ describe('linear time on hostile input', () => {
 
 describe('same results as before', () => {
   test('striptags', () => {
-    assert.equal(r('{{ s|striptags }}', { s: 'a <b>bold</b> <!-- c --> d < e' }), 'a bold d < e');
-    assert.equal(r('{{ s|striptags }}', { s: 'x <!-- open <i>y</i>' }), 'x y');
-    assert.equal(r('{{ s|striptags }}', { s: 'a<b<c>d<!--e-->f<!--g' }), 'adf<!--g');
+    // As Jinjava gives them (f_striptags_unclosed).
+    assert.equal(r('{{ s|striptags }}', { s: 'a <b>bold</b> <!-- c --> d < e' }), 'a bold d &lt; e');
+    assert.equal(r('{{ s|striptags }}', { s: 'x <!-- open <i>y</i>' }), 'x');
+    assert.equal(r('{{ s|striptags }}', { s: 'a<b<c>d<!--e-->f<!--g' }), 'adf');
     assert.equal(r('{{ s|closehtml }}', { s: '<div><p>a<b>b</b> <x <y>' }), '<div><p>a<b>b</b> <x <y></x></p></div>');
   });
   test('truncatehtml tokens', () => {

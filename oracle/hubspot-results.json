@@ -3814,31 +3814,122 @@
   "output": "[&lt;b&gt;x&lt;/b&gt;][&lt;b&gt;][&lt;b&gt;][&amp;lt;b&amp;gt;][&lt;i&gt;]"
  },
  {
-  "name": "ae_escape_filters",
-  "output": "[&amp;lt;b&amp;gt;&amp;amp;][&amp;lt;b&amp;gt;&amp;amp;][&amp;lt;b&amp;gt;&amp;amp;][&amp;amp;lt;b&amp;amp;gt;&amp;amp;amp;][&lt;b&gt;&amp;][&lt;b&gt;&amp;][&lt;b&gt;&amp;][<b>&]|[&lt;b&gt;&amp;][&amp;lt;b&amp;gt;&amp;amp;]"
+  "name": "cycle_values_text",
+  "output": "[1<2<3][b][1<2<3]|[(1<2<3)][b][(1<2<3)]|[1+1][a-b]"
  },
  {
-  "name": "ae_macro_output",
-  "output": "[&lt;i&gt;&amp;lt;b&amp;gt;&lt;/i&gt;][<i>a</i>][&lt;i&gt;c&lt;/i&gt;]|[<i><b></i>]"
+  "name": "cycle_values_vars",
+  "output": "[X][K][d.nope][nope][q's][z]"
  },
  {
-  "name": "ae_caller_and_set",
-  "output": "&lt;p&gt;&amp;lt;u&amp;gt;&amp;amp;lt;x&amp;amp;gt;&amp;lt;/u&amp;gt;&lt;/p&gt;[&lt;s&gt;t&lt;/s&gt;]"
+  "name": "cycle_values_list",
+  "output": "[a][b][a][solo][a][nope]"
  },
  {
-  "name": "ae_false_inside",
-  "output": "[&lt;a&gt;][<b>][&lt;c&gt;][&lt;d&gt;]"
+  "name": "cycle_values_as",
+  "output": "[X, b, 3, nope]|4|true"
  },
  {
-  "name": "ae_html_filters",
-  "output": "[&lt;i&gt;...&lt;/i&gt;][<i>...</i>]"
+  "name": "cycle_values_empty",
+  "output": "[a][b][a]|[a][a][a]"
  },
  {
-  "name": "ae_escape_html_attr",
-  "output": "[&amp;lt;b&amp;gt;][&amp;lt;b&gt;][&lt;b&gt;]"
+  "name": "cycle_values_number",
+  "output": "[2.0][[1, 2]][b]"
  },
  {
-  "name": "f_escape_attr_chars",
-  "output": "[&lt;b> &amp; &#34;q&#34; &#39;s&#39; >][&lt;b>][&lt;b>]"
- }
+  "name": "cycle_unbalanced_not_run",
+  "output": "AB"
+ },
+ {
+  "name": "cycle_single_string",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "cycle_unbalanced",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "cycle_unbalanced_macro",
+  "output": "A[]B"
+ },
+ {
+  "name": "cycle_values_list_items",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "cycle_values_list_none",
+  "output": "[a][null][a]"
+ },
+ {
+  "name": "cycle_values_quotes",
+  "output": "['a'b'c'][q\"r][d']"
+ },
+ {
+  "name": "cycle_values_index",
+  "output": "[a][x][l.5]"
+ },
+ {
+  "name": "cycle_values_autoescape",
+  "output": "[<i>][<b>][<u>][<a>]"
+ },
+{
+ "name": "f_striptags_entities",
+ "output": "[Quote \"q\" amp &amp; nbsp x rsquo’s café link Line break one two spaced out][36]"
+},
+{
+ "name": "f_striptags_text",
+ "output": "[a &lt; b &amp; c &gt; d][&lt;b&gt;][x y z][t u][a b][end][© © ☺]"
+},
+{
+ "name": "f_striptags_unclosed",
+ "output": "[a bold d &lt; e][x][adf][&lt;&lt;&lt;][a]"
+},
+{
+ "name": "f_striptags_html5_entities",
+ "output": "[→ next][♥][ x][Šœ†][→][–€Ÿ][© 2026 ©2026 ¬it; ² x fj ≂̸][a  b]"
+},
+{
+ "name": "f_striptags_markup",
+ "output": "[x][x][x][x][x][][x][x][t][a&lt;/][ab][ab][c][ab c]"
+},
+{
+ "name": "f_striptags_nbsp_controls",
+ "output": "[a  b][x   y][a b][p q][no][c&#x1;d][e&#x1;f&#xb;g][h&#x1;i]"
+},
+{
+ "name": "f_striptags_rawtext",
+ "output": "[bc][cd][z][y][y][b--&gt;c][z\"&gt;w][y\"&gt;z][e]"
+},
+{
+ "name": "ae_escape_filters",
+ "output": "[&amp;lt;b&amp;gt;&amp;amp;][&amp;lt;b&amp;gt;&amp;amp;][&amp;lt;b&amp;gt;&amp;amp;][&amp;amp;lt;b&amp;amp;gt;&amp;amp;amp;][&lt;b&gt;&amp;][&lt;b&gt;&amp;][&lt;b&gt;&amp;][<b>&]|[&lt;b&gt;&amp;][&amp;lt;b&amp;gt;&amp;amp;]"
+},
+{
+ "name": "ae_macro_output",
+ "output": "[&lt;i&gt;&amp;lt;b&amp;gt;&lt;/i&gt;][<i>a</i>][&lt;i&gt;c&lt;/i&gt;]|[<i><b></i>]"
+},
+{
+ "name": "ae_caller_and_set",
+ "output": "&lt;p&gt;&amp;lt;u&amp;gt;&amp;amp;lt;x&amp;amp;gt;&amp;lt;/u&amp;gt;&lt;/p&gt;[&lt;s&gt;t&lt;/s&gt;]"
+},
+{
+ "name": "ae_false_inside",
+ "output": "[&lt;a&gt;][<b>][&lt;c&gt;][&lt;d&gt;]"
+},
+{
+ "name": "ae_html_filters",
+ "output": "[&lt;i&gt;...&lt;/i&gt;][<i>...</i>]"
+},
+{
+ "name": "ae_escape_html_attr",
+ "output": "[&amp;lt;b&amp;gt;][&amp;lt;b&gt;][&lt;b&gt;]"
+},
+{
+ "name": "f_escape_attr_chars",
+ "output": "[&lt;b> &amp; &#34;q&#34; &#39;s&#39; >][&lt;b>][&lt;b>]"
+}
 ]

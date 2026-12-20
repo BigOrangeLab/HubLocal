@@ -23,6 +23,26 @@ describe('string filters', () => {
   test('truncatehtml keeps tags balanced', () => assert.equal(r('{{ "<p>Hello <b>big world</b></p>"|truncatehtml(9) }}'), '<p>Hello <b>...</b></p>'));
   test('striptags', () => assert.equal(r('{{ "<p>a  <b>b</b></p>"|striptags }}'), 'a b'));
   test('striptags spaces block tags and <br> as Jsoup does', () => assert.equal(r(`{{ 'a<br>b<p>c</p>d<b>e</b>f<div>g</div><span>h</span><li>i</li>'|striptags }}`), 'a b c def gh i'));
+  // Jinjava reads the text as HTML a second time (Jsoup.clean): entities are
+  // decoded, an escaped tag is dropped, and & < > come out escaped. HubSpot
+  // gives the same (f_striptags_entities, f_striptags_text, f_striptags_unclosed).
+  test('striptags knows every HTML5 entity, and markup that is not a tag', () => {
+    // f_striptags_html5_entities and f_striptags_markup, as HubSpot gives them.
+    const st = (s: string) => r('{{ s|striptags }}', { s });
+    assert.equal(st('&rarr; &hearts;&Scaron;&amp;dagger;&#150;'), '→ ♥Š†–');
+    assert.equal(st('&ensp;x'), '\u2002x'); // not whitespace to Java
+    assert.equal(st('&copy2026 &notit; &rarrx'), '©2026 ¬it; &amp;rarrx');
+    assert.equal(st('<!DOCTYPE html><p>x</p><?php y ?></3>z</><![CDATA[q]]>'), 'xz');
+    assert.equal(st('<a title="x>y">t</a> u<a'), 't u');
+    // f_striptags_nbsp_controls and f_striptags_rawtext, as HubSpot gives them.
+    assert.equal(st('a&amp;nbsp;&amp;nbsp;b|a&nbsp;&nbsp;b|n&#0;o|c&#1;d'), 'a\u00a0\u00a0b|a b|no|c&#x1;d');
+    assert.equal(st('<script>a</script>b</script>c|<iframe>x</iframe>y|<!--a--!>b-->c'), 'bc|y|b--&gt;c');
+    assert.equal(st('<a href=x="y>z">w'), 'z"&gt;w');
+  });
+  test('striptags decodes entities, drops escaped tags, and escapes & < >', () => {
+    assert.equal(r(`{{ '<p>&quot;q&quot; &amp; x&nbsp;y &rsquo; &lt;i&gt;gone&lt;/i&gt;</p>'|striptags }}`), '"q" &amp; x y ’ gone');
+    assert.equal(r(`{{ 'a < b'|striptags }}|{{ '&amp;lt;b&amp;gt;'|striptags }}|{{ '<script>x</script>t'|striptags }}|{{ 'a <!-- open'|striptags }}`), 'a &lt; b|&lt;b&gt;|t|a');
+  });
   test('wordcount', () => assert.equal(r('{{ "one two  three"|wordcount }}'), '3'));
   test('format', () => assert.equal(r('{{ "%s is %d"|format("x", 4) }}'), 'x is 4'));
   test('indent', () => assert.equal(r('{{ "a\nb"|indent(2) }}'), 'a\n  b'));

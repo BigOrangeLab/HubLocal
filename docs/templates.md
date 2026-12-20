@@ -295,6 +295,17 @@ is a syntax error that blanks the whole page on HubSpot (and in **HubL**ocal).
 `{% cycle 'odd','even' as c %}` prints nothing and sets `c` to the whole list
 (`[odd, even]`), not the current value.
 
+`cycle` values are **not expressions**. Each is quoted text, or else a
+variable name (with dots, like `row.color`), or else printed as written:
+`{% cycle x,'b' %}` prints `x`'s value, `{% cycle 1+1,'b' %}` prints `1+1`, and
+a variable that's missing or `none` prints its own name. Filters don't work
+there: `{% cycle "x"|lower,"b" %}` opens a quote it doesn't close, which blanks
+the whole page when the tag runs. A single value that names a list cycles
+through that list (`{% cycle colors %}`), which must hold strings: naming
+anything else, or a list of numbers, blanks the page. Dots reach into dicts
+and lists (`row.color`, `colors.0`). `autoescape` doesn't escape cycle's output.
+Inside a macro, these errors make only that call render nothing.
+
 Inside `autoescape`, as on HubSpot, everything printed with `{{ }}` is escaped
 unless it's marked `|safe`, and that includes a macro's output (`{{ m() }}`),
 `{{ caller() }}` and `{% set %}` blocks. The HTML a macro writes is escaped
