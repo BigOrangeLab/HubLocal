@@ -30,6 +30,7 @@ import { registerVideoPlayer } from './video.ts';
 import { registerTranslations } from './translations.ts';
 import { registerEmail } from './email.ts';
 import { registerPage, pageSiteConfig, type PageRecord } from './page.ts';
+import { createBlog } from './blog.ts';
 
 export interface HublEnvironmentOptions extends EnvironmentOptions {
   /** Theme / design-manager root. Used to build a FileSystemLoader when no loader is given. */
@@ -86,8 +87,12 @@ export function createHublEnvironment(options: HublEnvironmentOptions = {}): Env
   registerVideoPlayer(env, opts.site);
   registerTranslations(env);
   registerTheme(env, { themeSettings: opts.themeSettings });
-  registerSite(env, opts.site, { locale: opts.locale });
-  registerEmail(env, opts.site);
+  const site = opts.site?.blogPage && !opts.site.pageType ? { ...opts.site, pageType: 'blog' } : opts.site;
+  const blog = createBlog({ provider: opts.providers?.blog, page: site?.blogPage, urls: { scheme: site?.scheme ?? 'https', domain: site?.domain ?? 'localhost', timeZone: opts.timeZone, locale: opts.locale, portalId: site?.portalId } });
+  registerSite(env, site, { locale: opts.locale, pageContent: blog.content });
+  registerEmail(env, site);
+  // After registerSite, whose is_listing_view and group it replaces on a blog page.
+  blog.register(env);
   registerMenus(env, opts.site?.menus, { domain: opts.site?.domain });
   registerAssets(env);
   registerImages(env, opts.site);
@@ -112,4 +117,5 @@ export { registerHubDb, registerModules, registerAssets, registerDnd, registerTh
 export type { SiteConfig };
 export { findPage, pageTemplate, pageHubDbTable, pageSiteConfig } from './page.ts';
 export type { PageRecord, FoundPage } from './page.ts';
+export type { BlogPageConfig } from './blog.ts';
 export type { MenuConfig, MenuItemConfig } from './menus.ts';

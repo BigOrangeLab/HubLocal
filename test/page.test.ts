@@ -10,7 +10,7 @@ import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { createHublEnvironment, FileSystemLoader, MemoryLoader, SqliteContent, SqliteHubDb, importContentJson, findPage } from '../src/index.ts';
+import { createHublEnvironment, FileSystemLoader, MemoryLoader, SqliteContent, SqliteHubDb, SqliteBlog, importContentJson, importBlogJson, findPage } from '../src/index.ts';
 import { createDevServer, checkRoutes, type DevServer } from '../src/server/index.ts';
 import { outsideThemeProblem } from '../src/hubl/page.ts';
 
@@ -386,6 +386,24 @@ describe('serve: pulled pages', () => {
     assert.throws(() => checkRoutes({ '/a': { page: {} } }), /"page" should be/);
     assert.throws(() => checkRoutes({ '/a': {} }), /should name a template/);
     assert.throws(() => checkRoutes({ '/a': { page: 1, template: 3 } }), /should name a template/);
+  });
+  test('a blog at "/" still lets pulled pages render at their own paths', async () => {
+    const blog = new SqliteBlog();
+    importBlogJson(blog, { blogs: [{ id: 1, slug: '' }], posts: [{ id: 2, contentGroupId: '1', name: 'P', slug: 'hello', publishDate: '2026-01-01T00:00:00Z', state: 'PUBLISHED' }] });
+    const both = createDevServer({
+      root: site.dir, reload: false, overlay: false, pages: true,
+      routes: { '/': { template: 'theme/templates/export.html', blog: 'default' } },
+      env: { providers: { hubdb: new SqliteHubDb(site.db, { readOnly: true }), content: new SqliteContent(site.db, { readOnly: true }), blog } },
+    });
+    await new Promise<void>((done) => both.server.listen(0, '127.0.0.1', () => done()));
+    const at = `http://127.0.0.1:${(both.server.address() as AddressInfo).port}`;
+    try {
+      assert.match(await (await fetch(`${at}/sample`)).text(), /^Sample \| Example\|Sample page\|5001\|\/sample\|/);
+      // A path that's neither still says why it's a 404.
+      const none = await fetch(`${at}/nothing-here`);
+      assert.equal(none.status, 404);
+      assert.match(await none.text(), /under the blog at \/.*no published post/);
+    } finally { await both.close(); }
   });
 });
 
