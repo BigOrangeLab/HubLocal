@@ -2515,5 +2515,10 @@
   "errors": [
    "FATAL: Syntax error in '{% cycle \"a\"|lower is string, \"b\" %}': Tag 'cycle' expects 1 or 3 helper(s), was: 4"
   ]
- }
+ },
+{
+ "name": "f_escape_safe",
+ "output": "[&lt;b&gt;x&lt;/b&gt;][&lt;b&gt;][&lt;b&gt;][&amp;lt;b&amp;gt;][]",
+ "errors": []
+}
 ]

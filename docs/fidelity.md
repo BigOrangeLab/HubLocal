@@ -278,6 +278,7 @@ This applies to any template involved, including one pulled in with
 
 | Filter | HubSpot |
 |---|---|
+| `escape`, `e` | Escapes a value even when it's marked safe, and escapes an escaped value again. Jinja2 leaves a safe value alone. |
 | `escapejs` | `"` and `\` get backslashes. Control characters, non-ASCII, and `< > & '` become `\uXXXX`. |
 | `escape_js` | Not the same as `escapejs`. `' " &` and control characters become `\xNN`; `\` `/` `-` get backslashes (so `</script>` and `<!--` can't close a script); `\n \r \t \b \f` are named; U+2028 and U+2029 become `\uXXXX`. Everything else, `< >` and non-ASCII included, is left alone. |
 | `escapejson` | JSON escaping, plus `\/` and `\uXXXX` for non-ASCII. `< > & '` are left alone. |
