@@ -43,7 +43,8 @@ export type Node =
   | { type: 'Extends'; template: Expr; line: number }
   | { type: 'Block'; name: string; body: Node[]; line: number }
   | { type: 'Do'; expr: Expr; line: number }
-  | { type: 'Cycle'; values: Expr[]; alias: string | null; line: number }
+  /** cycle's values as written: text or variable names, not expressions (Jinjava's CycleTag). */
+  | { type: 'Cycle'; items: string[]; alias: string | null; line: number }
   | { type: 'Autoescape'; enabled: Expr | null; body: Node[]; line: number }
   | { type: 'IfChanged'; expr: Expr; body: Node[]; line: number }
   | { type: 'Break'; line: number }

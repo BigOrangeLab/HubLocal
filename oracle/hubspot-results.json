@@ -3812,5 +3812,68 @@
  {
   "name": "f_escape_safe",
   "output": "[&lt;b&gt;x&lt;/b&gt;][&lt;b&gt;][&lt;b&gt;][&amp;lt;b&amp;gt;][&lt;i&gt;]"
+ },
+ {
+  "name": "cycle_values_text",
+  "output": "[1<2<3][b][1<2<3]|[(1<2<3)][b][(1<2<3)]|[1+1][a-b]"
+ },
+ {
+  "name": "cycle_values_vars",
+  "output": "[X][K][d.nope][nope][q's][z]"
+ },
+ {
+  "name": "cycle_values_list",
+  "output": "[a][b][a][solo][a][nope]"
+ },
+ {
+  "name": "cycle_values_as",
+  "output": "[X, b, 3, nope]|4|true"
+ },
+ {
+  "name": "cycle_values_empty",
+  "output": "[a][b][a]|[a][a][a]"
+ },
+ {
+  "name": "cycle_values_number",
+  "output": "[2.0][[1, 2]][b]"
+ },
+ {
+  "name": "cycle_unbalanced_not_run",
+  "output": "AB"
+ },
+ {
+  "name": "cycle_single_string",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "cycle_unbalanced",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "cycle_unbalanced_macro",
+  "output": "A[]B"
+ },
+ {
+  "name": "cycle_values_list_items",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "cycle_values_list_none",
+  "output": "[a][null][a]"
+ },
+ {
+  "name": "cycle_values_quotes",
+  "output": "['a'b'c'][q\"r][d']"
+ },
+ {
+  "name": "cycle_values_index",
+  "output": "[a][x][l.5]"
+ },
+ {
+  "name": "cycle_values_autoescape",
+  "output": "[<i>][<b>][<u>][<a>]"
  }
 ]
