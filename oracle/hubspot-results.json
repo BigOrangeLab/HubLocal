@@ -3875,5 +3875,33 @@
  {
   "name": "cycle_values_autoescape",
   "output": "[<i>][<b>][<u>][<a>]"
- }
+ },
+{
+ "name": "f_striptags_entities",
+ "output": "[Quote \"q\" amp &amp; nbsp x rsquo’s café link Line break one two spaced out][36]"
+},
+{
+ "name": "f_striptags_text",
+ "output": "[a &lt; b &amp; c &gt; d][&lt;b&gt;][x y z][t u][a b][end][© © ☺]"
+},
+{
+ "name": "f_striptags_unclosed",
+ "output": "[a bold d &lt; e][x][adf][&lt;&lt;&lt;][a]"
+},
+{
+ "name": "f_striptags_html5_entities",
+ "output": "[→ next][♥][ x][Šœ†][→][–€Ÿ][© 2026 ©2026 ¬it; ² x fj ≂̸][a  b]"
+},
+{
+ "name": "f_striptags_markup",
+ "output": "[x][x][x][x][x][][x][x][t][a&lt;/][ab][ab][c][ab c]"
+},
+{
+ "name": "f_striptags_nbsp_controls",
+ "output": "[a  b][x   y][a b][p q][no][c&#x1;d][e&#x1;f&#xb;g][h&#x1;i]"
+},
+{
+ "name": "f_striptags_rawtext",
+ "output": "[bc][cd][z][y][y][b--&gt;c][z\"&gt;w][y\"&gt;z][e]"
+}
 ]
