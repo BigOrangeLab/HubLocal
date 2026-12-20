@@ -2520,5 +2520,61 @@
  "name": "f_escape_safe",
  "output": "[&lt;b&gt;x&lt;/b&gt;][&lt;b&gt;][&lt;b&gt;][&amp;lt;b&amp;gt;][]",
  "errors": []
+},
+{
+ "name": "cycle_values_text",
+ "output": "[1<2<3][b][1<2<3]|[(1<2<3)][b][(1<2<3)]|[1+1][a-b]",
+ "errors": []
+},
+{
+ "name": "cycle_values_vars",
+ "output": "[X][K][d.nope][nope][q's][z]",
+ "errors": []
+},
+{
+ "name": "cycle_values_list",
+ "output": "[a][b][a][solo][a][nope]",
+ "errors": []
+},
+{
+ "name": "cycle_values_as",
+ "output": "[X, b, 3, nope]|4|true",
+ "errors": []
+},
+{
+ "name": "cycle_values_empty",
+ "output": "[a][b][a]|[a][a][a]",
+ "errors": []
+},
+{
+ "name": "cycle_values_number",
+ "output": "[2.0][[1, 2]][b]",
+ "errors": []
+},
+{
+ "name": "cycle_single_string",
+ "output": "",
+ "errors": [
+  "FATAL: InterpretException: Error rendering tag"
+ ]
+},
+{
+ "name": "cycle_unbalanced",
+ "output": "",
+ "errors": [
+  "FATAL: InterpretException: Unbalanced quotes: \"x\"|lower"
+ ]
+},
+{
+ "name": "cycle_unbalanced_not_run",
+ "output": "AB",
+ "errors": []
+},
+{
+ "name": "cycle_unbalanced_macro",
+ "output": "A[]B",
+ "errors": [
+  "FATAL: Error invoking function 'm'"
+ ]
 }
 ]

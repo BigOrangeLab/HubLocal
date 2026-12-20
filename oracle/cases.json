@@ -2551,5 +2551,55 @@
   "name": "f_escape_safe",
   "template": "[{{ '<b>x</b>'|safe|escape }}][{{ '<b>'|safe|e }}][{{ '<b>'|safe|forceescape }}][{{ '<b>'|escape|escape }}][{% set s = '<i>'|safe %}{{ s|escape_html }}]",
   "context": {}
- }
+ },
+{
+ "name": "cycle_values_text",
+ "template": "{% for i in [1,2,3] %}[{% cycle 1<2<3,\"b\" %}]{% endfor %}|{% for i in [1,2,3] %}[{% cycle (1<2<3),\"b\" %}]{% endfor %}|{% for i in [1,2] %}[{% cycle 1+1,a-b %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_values_vars",
+ "template": "{% set x = 'X' %}{% set d = {'k': 'K'} %}{% set z = none %}{% for i in [1,2,3,4,5,6] %}[{% cycle x,d.k,d.nope,nope,'q\\'s',z %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_values_list",
+ "template": "{% set l = ['a','b'] %}{% for i in [1,2,3] %}[{% cycle l %}]{% endfor %}[{% cycle 'solo' %}][{% cycle l %}][{% cycle nope %}]",
+ "context": {}
+},
+{
+ "name": "cycle_values_as",
+ "template": "{% set x = 'X' %}{% cycle x,'b',3,nope as c %}{{ c }}|{{ c|length }}|{{ c[2] is string }}",
+ "context": {}
+},
+{
+ "name": "cycle_values_empty",
+ "template": "{% for i in [1,2,3] %}[{% cycle 'a',,'b' %}]{% endfor %}|{% for i in [1,2,3] %}[{% cycle ,'a', %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_values_number",
+ "template": "{% set n = 2.0 %}{% set m = [1, 2] %}{% for i in [1,2,3] %}[{% cycle n,m,'b' %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_single_string",
+ "template": "A{% set s = 'abc' %}{% for i in [1,2] %}[{% cycle s %}]{% endfor %}B",
+ "context": {}
+},
+{
+ "name": "cycle_unbalanced",
+ "template": "A{% for i in [1,2] %}{% cycle \"x\"|lower,\"b\" %}{% endfor %}B",
+ "context": {}
+},
+{
+ "name": "cycle_unbalanced_not_run",
+ "template": "A{% if false %}{% cycle \"x\"|lower,\"b\" %}{% endif %}B",
+ "context": {}
+},
+{
+ "name": "cycle_unbalanced_macro",
+ "template": "A{% macro m() %}{% cycle \"x\"|y,\"b\" %}{% endmacro %}[{{ m() }}]B",
+ "context": {}
+}
 ]

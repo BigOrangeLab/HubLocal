@@ -295,6 +295,15 @@ is a syntax error that blanks the whole page on HubSpot (and in **HubL**ocal).
 `{% cycle 'odd','even' as c %}` prints nothing and sets `c` to the whole list
 (`[odd, even]`), not the current value.
 
+`cycle` values are **not expressions**. Each is quoted text, or else a
+variable name (with dots, like `row.color`), or else printed as written:
+`{% cycle x,'b' %}` prints `x`'s value, `{% cycle 1+1,'b' %}` prints `1+1`, and
+a variable that's missing or `none` prints its own name. Filters don't work
+there: `{% cycle "x"|lower,"b" %}` opens a quote it doesn't close, which blanks
+the whole page when the tag runs. A single value that names a list cycles
+through that list (`{% cycle colors %}`); naming anything else blanks the page.
+Inside a macro, these errors make only that call render nothing.
+
 `ifchanged` needs a variable to watch. Without one it's an error, as on HubSpot.
 
 ### Not HubL (warned and ignored)
