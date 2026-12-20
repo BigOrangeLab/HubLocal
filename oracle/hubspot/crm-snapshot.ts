@@ -47,8 +47,10 @@ const cli = hsCliApi(values.account);
 const productFile = values.products ? JSON.parse(readFileSync(values.products, 'utf8')) as { properties: unknown; objects: unknown } : null;
 const api: typeof cli = async (path) => {
   if (productFile && path.startsWith('/crm/v3/properties/products')) return productFile.properties as Awaited<ReturnType<typeof cli>>;
-  if (productFile && path.startsWith('/crm/v3/objects/products')) return productFile.objects as Awaited<ReturnType<typeof cli>>;
-  if (productFile && /^\/crm\/v4\/objects\/products?\//.test(path)) return { results: [] };
+  // One page only: a saved paging.next would be fetched again and again.
+  if (productFile && path.startsWith('/crm/v3/objects/products')) return { ...(productFile.objects as object), paging: undefined } as Awaited<ReturnType<typeof cli>>;
+  // Associations from or to products need the products scope too.
+  if (productFile && (/^\/crm\/v4\/objects\/products?\//.test(path) || /\/associations\/products?\b/.test(path))) return { results: [] };
   return cli(path);
 };
 const snap = await fetchCrm(api, [...Object.keys(KEEP_IDS), 'product'], (m) => console.error(m));

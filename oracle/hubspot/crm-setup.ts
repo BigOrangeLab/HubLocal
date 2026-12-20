@@ -11,8 +11,7 @@
 //
 // The key needs crm.objects.contacts.write, crm.objects.companies.write,
 // crm.objects.deals.write and e-commerce (products). Afterwards: run
-// crm-snapshot.ts (which keeps these records), then move the cases in
-// pending-crm-cases.json into oracle/hubspot-cases.json and re-render.
+// crm-snapshot.ts (which keeps these records), then re-render the crm_* cases.
 
 const token = process.env.HUBSPOT_ACCESS_TOKEN;
 if (!token) throw new Error('set HUBSPOT_ACCESS_TOKEN to a key for the TEST portal, with CRM write scopes');

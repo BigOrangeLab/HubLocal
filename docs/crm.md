@@ -115,7 +115,9 @@ time zone (`America/New_York`): HubSpot shows CRM dates in it.
   Serbian. It may follow an account setting; **HubL**ocal always uses US
   English, and the `--currency` option for the currency.
 - Whole amounts print bare (`$0`, `$1,000`) and others with cents, rounded to
-  two places (`$1,234.50`, `$0.99`, `$1,234.57`), as on HubSpot.
+  two places (`$1,234.50`, `$0.99`, `$1,234.57`), as on HubSpot. Not checked:
+  an amount that rounds to a whole number (`0.999`, which **HubL**ocal prints
+  as `$1.00`), negative amounts, and currencies whose usual decimals aren't 2.
 - With `formatting` set to `false`, dates are milliseconds since 1970, and
   enumerations their internal values.
 
@@ -135,7 +137,7 @@ prop=value&prop__op=value&order=prop&order=-prop&limit=10&offset=20
 |---|---|
 | `prop=v`, `prop__eq=v` | equal, ignoring case. Enumerations compare their internal value exactly: `lifecyclestage=lead` matches, `lifecyclestage=Lead` doesn't |
 | `__neq` | not equal; records with no value match |
-| `__lt`, `__lte`, `__gt`, `__gte` | numbers as numbers. Dates only as milliseconds since 1970 (`createdate__lt=1787257243500`): any other value on a date property, such as `2026-08-20`, matches nothing |
+| `__lt`, `__lte`, `__gt`, `__gte` | numbers as numbers; a value that isn't a number (`amount__gt=abc`) matches nothing. Dates only as milliseconds since 1970 (`createdate__lt=1787257243500`): any other value on a date property, such as `2026-08-20`, matches nothing |
 | `__in`, `__nin` | one of / none of a comma-separated list, ignoring case; `__nin` matches records with no value |
 | `__contains` | every word of the value is a word of the property, in any order and ignoring case: `hubspot` and `hubspot.com` match `bh@hubspot.com`, `spot.com` doesn't |
 | `__is_null`, `__not_null` | no value / a value |
@@ -154,7 +156,8 @@ These are different from HubDB's queries:
 - Values are percent-decoded (`%20`), but `+` stays a plus sign, unlike in a
   URL: `lastname=Johnson+(Sample+Contact)` matched nothing on HubSpot.
 - 10 records by default, and `limit=0` means the default, as on HubSpot.
-  **HubL**ocal returns at most 100 at a time; HubSpot returned all 12 for
-  `limit=500`, so its maximum is at least that, but more wasn't checked.
+  For `limit=500` HubSpot returned all 12 records the portal had, so its
+  maximum is at least 12. **HubL**ocal returns at most 100 at a time, which
+  wasn't checked.
 - In the result, `offset` is where the next page starts, and `has_more` says
   whether there is one.
