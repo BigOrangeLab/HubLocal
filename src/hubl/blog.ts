@@ -246,7 +246,8 @@ export class BlogIndex {
       publish_date_local_time: published === null ? null : new ZonedDate(published, tz),
       created: ms(d.created),
       updated: ms(d.updated),
-      state: 'PUBLISHED',
+      // blog_post_by_id can give a draft or a scheduled post, with its own state (checked on a portal).
+      state: s(d.state) || 'PUBLISHED',
       language: d.language ?? null,
       content_group_id: idNum(d.contentGroupId),
       parent_blog: b ? this.groupView(b) : null,
@@ -314,12 +315,13 @@ export function resolveBlogPage(index: BlogIndex, cfg: BlogPageConfig): BlogPage
   if (head === 'tag' && second) {
     const tag = index.tagBySlug(second);
     if (!tag) throw new Error(`no tag has the slug "${second}"`);
-    return page(rest, `tag/${second}`, posts.filter((p) => index.tagsOf(p).includes(tag)), { tag });
+    // The listing's links use the tag's own slug, whatever case the URL had (checked on a live blog).
+    return page(rest, `tag/${slugOf(tag)}`, posts.filter((p) => index.tagsOf(p).includes(tag)), { tag });
   }
   if (head === 'author' && second) {
     const author = index.authorBySlug(second);
     if (!author) throw new Error(`no blog author has the slug "${second}"`);
-    return page(rest, `author/${second}`, posts.filter((p) => index.author(p) === author), { author });
+    return page(rest, `author/${slugOf(author)}`, posts.filter((p) => index.author(p) === author), { author });
   }
   if (head === 'archive' && second && /^\d{4}$/.test(second)) {
     // The month and day come straight after the year; "page/N" may follow.
@@ -473,6 +475,7 @@ function registerGlobals(env: Environment, opts: BlogOptions, indexFor: (ctx: Re
   }, 2);
   env.addGlobal('blog_recent_tag_posts', tagPosts('blog_recent_tag_posts'));
   env.addGlobal('blog_recent_topic_posts', tagPosts('blog_recent_topic_posts'));
+  // Unlike tags, the author's slug must match exactly, case included (checked on a portal).
   env.addGlobal('blog_recent_author_posts', posts('blog_recent_author_posts', (index, _b, list, [slug]) =>
     list.filter((p) => slugOf(index.author(p)) === toStr(slug)), 2));
   env.addGlobal('blog_popular_posts', posts('blog_popular_posts', (index, _b, list, [, slugs, positional], ctx, kwargs) => {

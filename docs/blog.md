@@ -60,13 +60,13 @@ posts are kept in the database but never rendered.
 |---|---|
 | `blog_recent_posts(blog, limit)` | The newest posts (at most 200). Without a limit, 10. |
 | `blog_recent_tag_posts(blog, tags, limit, logical_operator)` | The newest posts with any of these tags, or with all of them when `logical_operator` is `"AND"`. A tag is its slug or its name, in any case (`"email-marketing"`, `"Email Marketing"`); give one, a list, or several separated by commas. `blog_recent_topic_posts` is the old name. |
-| `blog_recent_author_posts(blog, author_slug, limit)` | The author's newest posts. |
+| `blog_recent_author_posts(blog, author_slug, limit)` | The author's newest posts. Unlike a tag, the slug must match exactly, case included. |
 | `blog_popular_posts(blog, limit, tags, time_frame)` | Posts by their `views` field, highest first, then newest. HubSpot ranks by its page-view analytics, which a local copy doesn't have, so the order differs unless you set `views` in the snapshot; without any, HubLocal warns. A `time_frame` is ignored, with a warning. |
 | `blog_tags(blog, limit)` | The tags the blog's posts use, most used first. `blog_topics` is the old name. |
 | `blog_authors(blog, limit)` | The authors with posts in the blog, by name. |
 | `blog_total_post_count(blog)` | How many published posts the blog has. |
 | `blog_by_id(id)` | The blog (the fields `parent_blog` has, below). |
-| `blog_post_by_id(id)` | Any post with that id: published, draft or scheduled (as on HubSpot). Nothing, with a warning, if there is none. |
+| `blog_post_by_id(id)` | Any post with that id: published, draft or scheduled (as on HubSpot), with its own `state`. Nothing, with a warning, if there is none. |
 | `blog_all_posts_url(blog)` | `<blog URL>/all` |
 | `blog_tag_url(blog, slug)` | `<blog URL>/tag/<slug>`. The slug can be in any case; a tag's name or a slug that doesn't exist gives `''`. |
 | `blog_author_url(blog, slug)` | `<blog URL>/author/<slug>`, or `''` for a slug that doesn't exist. |
@@ -116,7 +116,7 @@ hublocal render templates/blog-post.html --blog default --blog-path analytical-e
 |---|---|
 | (none) | The listing, page 1 |
 | `page/2` | The listing, page 2 |
-| `tag/<slug>`, `tag/<slug>/page/2` | A tag's listing |
+| `tag/<slug>`, `tag/<slug>/page/2` | A tag's listing. The slug can be in any case; the listing's links use the tag's own slug. |
 | `author/<slug>`, `author/<slug>/page/2` | An author's listing |
 | `archive/2026`, `archive/2026/09`, `archive/2026/09/01` | Every post from that year, month or day, on one page, in the portal's time zone (`--timezone`) |
 | `all` | Every post, on one page |
@@ -191,6 +191,10 @@ A route with `blog` serves the listing at its own path and every page under it:
 `/notes/page/2` and `/notes/tag/engines` render `template`, and
 `/notes/analytical-engine` renders `postTemplate` (or `template` without one,
 for older themes that use one template with `is_listing_view`).
+A path under the route that isn't one of the blog's pages falls through to
+the other ways `serve` finds a page (a pulled page with `--pages`, a theme
+file), and is a 404 that says why if nothing matches. A route that names a
+blog that doesn't exist is a 404 at its own path too.
 
 Put the route at the blog's own path (`/notes` for a blog whose slug is
 `notes`): the URLs the blog builds (`absolute_url`, `blog_tag_url`, ...) use

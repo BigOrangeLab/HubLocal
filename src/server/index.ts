@@ -359,6 +359,14 @@ export function createDevServer(opts: DevServerOptions): DevServer {
     if (route !== undefined) {
       const r = routeInfo(route);
       if ('problem' in r) { sendPage(res, 404, page('Not found', `<h1>Nothing at ${escapeHtml(path)}</h1><p>${escapeHtml(r.problem)}.</p>`)); return; }
+      // A blog route's own path is its listing: a blog that doesn't exist is a 404, as under it.
+      const blogs = opts.env?.providers?.blog;
+      if (r.blog !== undefined && blogs) {
+        try { resolveBlogPage(new BlogIndex(blogs, { scheme: 'https', domain: 'localhost' }), { blog: r.blog, path: '' }); } catch (e) {
+          sendPage(res, 404, page('Not found', `<h1>Nothing at ${escapeHtml(path)}</h1><p>This is the blog route ${escapeHtml(found!)}, but ${escapeHtml((e as Error).message)}. HubSpot shows its 404 page here.</p>`));
+          return;
+        }
+      }
       render(res, r.template, url, r.context, r.hubdbTable === undefined ? undefined : { table: r.hubdbTable, path: '' }, r.page, r.blog === undefined ? undefined : { blog: r.blog, path: '' });
       return;
     }
@@ -388,6 +396,9 @@ export function createDevServer(opts: DevServerOptions): DevServer {
       }
     }
     // A blog's pages: the longest route with blog that the path starts with.
+    // When the path isn't one of the blog's pages, a pulled page there still
+    // renders (a blog at "/" with --pages); the 404 says why otherwise.
+    let blogProblem = '';
     if (routes && !dynProblem) {
       const segs = (p: string) => p.split('/').filter(Boolean);
       const hit = Object.keys(routes)
@@ -400,14 +411,14 @@ export function createDevServer(opts: DevServerOptions): DevServer {
         try { parts = raw.map((p) => decodeURIComponent(p)); } catch { parts = raw; }
         const cfg: BlogPageConfig = { blog: hit.r.blog, path: parts };
         const provider = opts.env?.providers?.blog;
-        if (!provider) dynProblem = `This is under the blog at ${hit.k || '/'}, but there is no blog data source (--db).`;
+        if (!provider) blogProblem = `This is under the blog at ${hit.k || '/'}, but there is no blog data source (--db).`;
         else {
           try {
             const base = opts.site ? opts.site() : opts.env?.site ?? {};
             const page = resolveBlogPage(new BlogIndex(provider, { scheme: base.scheme ?? 'https', domain: base.domain ?? 'localhost', timeZone: opts.env?.timeZone }), cfg);
             render(res, page.post ? hit.r.postTemplate ?? hit.r.template! : hit.r.template!, url, hit.r.context, undefined, undefined, cfg);
             return;
-          } catch (e) { dynProblem = `This is under the blog at ${hit.k || '/'}, but ${(e as Error).message}. HubSpot shows its 404 page here.`; }
+          } catch (e) { blogProblem = `This is under the blog at ${hit.k || '/'}, but ${(e as Error).message}. HubSpot shows its 404 page here.`; }
         }
       }
     }
@@ -432,6 +443,7 @@ export function createDevServer(opts: DevServerOptions): DevServer {
         if (template && !dynProblem) { render(res, template, url, {}, cfg, f.page); return; }
       }
     }
+    dynProblem ||= blogProblem;
     const notFound = (): void => sendPage(res, 404, page('Not found', `<h1>Nothing at ${escapeHtml(path)}</h1><p>${dynProblem ? escapeHtml(dynProblem) : 'No route or template matches.'} Templates under ${escapeHtml(root)}:</p>${templateList()}`));
     if (hidden(path)) { notFound(); return; }
     const file = inside(root, path.slice(1));

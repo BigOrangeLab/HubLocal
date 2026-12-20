@@ -175,7 +175,6 @@ function formatNumber(n: number): string {
   return javaDouble(n);
 }
 
-/** Render a value to output text. */
 /**
  * Named values on a list, readable as list.name (as a Java list subclass with
  * getters would be). Set it with withListAttrs.

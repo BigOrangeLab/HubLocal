@@ -104,6 +104,9 @@ describe('blog functions', () => {
   });
   test('blog_post_by_id finds drafts and scheduled posts too', () => {
     assert.equal(out('{{ blog_post_by_id(403).name }}|{{ blog_post_by_id(404).name }}|{{ blog_recent_posts("default", 10)|length }}'), 'Draft|Scheduled|3');
+    assert.equal(out('{{ blog_post_by_id(403).state }}|{{ blog_post_by_id(404).state }}|{{ blog_post_by_id(400).state }}'), 'DRAFT|SCHEDULED|PUBLISHED');
+    // An author's slug must match exactly; a tag's may be in any case.
+    assert.equal(out('{{ blog_recent_author_posts("default", "ADA-LOVELACE", 5)|length }}|{{ blog_recent_author_posts("default", "ada-lovelace", 5)|length }}'), '0|2');
   });
   test('without a blog provider, functions warn', () => {
     const env = createHublEnvironment({ loader: new MemoryLoader({ 't.html': '{{ blog_recent_posts("default", 3)|length }}' }) });
@@ -120,6 +123,8 @@ describe('blog pages', () => {
     assert.equal(out(t, { blog: 'default' }), 'true|Field Notes|402,401|1|2|0|2|3');
     assert.equal(out(t, { blog: 'default', path: 'page/2' }), 'true|Field Notes|400|2|0|1|2|3');
     assert.equal(out('{{ blog_page_link(2) }}', { blog: 'default', path: 'tag/engines' }), 'https://www.example.com/notes/tag/engines/page/2');
+    // The links use the tag's own slug, whatever case the URL had.
+    assert.equal(out('{{ blog_page_link(2) }}|{{ content.absolute_url }}', { blog: 'default', path: 'tag/ENGINES' }), 'https://www.example.com/notes/tag/engines/page/2|https://www.example.com/notes/tag/engines');
   });
   test('tag, author, archive and all listings', () => {
     // tag is the tag's slug, like topic, not the tag object.
@@ -217,6 +222,15 @@ describe('serve: routes with blog', async () => {
     assert.equal(r.status, 404);
     assert.match(await r.text(), /no published post/);
     assert.equal((await fetch(`${base}/notes/page/9`)).status, 404);
+  });
+  test('a blog route naming a blog that doesn\'t exist is a 404 at its own path too', async () => {
+    const bad = createDevServer({ root: dir, reload: false, routes: { '/x': { template: 'templates/list.html', blog: 999 } }, env: { providers: { blog: store } } });
+    await new Promise<void>((done) => bad.server.listen(0, '127.0.0.1', () => done()));
+    try {
+      const r = await fetch(`http://127.0.0.1:${(bad.server.address() as { port: number }).port}/x`);
+      assert.equal(r.status, 404);
+      assert.match(await r.text(), /no blog with id &quot;999&quot;|no blog with id "999"/);
+    } finally { await bad.close(); }
   });
   test('checkRoutes checks blog routes', () => {
     assert.throws(() => checkRoutes({ '/b': { template: 't.html', postTemplate: 'p.html' } }), /needs "blog"/);
