@@ -34,6 +34,10 @@ describe('string filters', () => {
     assert.equal(st('&copy2026 &notit; &rarrx'), '©2026 ¬it; &amp;rarrx');
     assert.equal(st('<!DOCTYPE html><p>x</p><?php y ?></3>z</><![CDATA[q]]>'), 'xz');
     assert.equal(st('<a title="x>y">t</a> u<a'), 't u');
+    // f_striptags_nbsp_controls and f_striptags_rawtext, as HubSpot gives them.
+    assert.equal(st('a&amp;nbsp;&amp;nbsp;b|a&nbsp;&nbsp;b|n&#0;o|c&#1;d'), 'a\u00a0\u00a0b|a b|no|c&#x1;d');
+    assert.equal(st('<script>a</script>b</script>c|<iframe>x</iframe>y|<!--a--!>b-->c'), 'bc|y|b--&gt;c');
+    assert.equal(st('<a href=x="y>z">w'), 'z"&gt;w');
   });
   test('striptags decodes entities, drops escaped tags, and escapes & < >', () => {
     assert.equal(r(`{{ '<p>&quot;q&quot; &amp; x&nbsp;y &rsquo; &lt;i&gt;gone&lt;/i&gt;</p>'|striptags }}`), '"q" &amp; x y ’ gone');

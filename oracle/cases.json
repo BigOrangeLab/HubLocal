@@ -2576,5 +2576,15 @@
  "name": "f_striptags_markup",
  "template": "{% for s in ['<!DOCTYPE html><p>x</p>','<?xml version=\"1.0\"?>x','</3>x','</>x','<![CDATA[y]]>x','<![CDATA[y','x<a','x<a href=\"q','<a title=\"x>y\">t</a>','a</','a<!-->b','a<!--->b','<a b=\\'>\\'>c</a>','<p>a<!x>b</p>c'] %}[{{ s|striptags }}]{% endfor %}",
  "context": {}
+},
+{
+ "name": "f_striptags_nbsp_controls",
+ "template": "{% for s in ['a&amp;nbsp;&amp;nbsp;b','x &amp;nbsp; y','a&nbsp;&nbsp;b','p  q','n&#0;o','c&#1;d','e\u0001f\u000bg','h&amp;#1;i'] %}[{{ s|striptags }}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "f_striptags_rawtext",
+ "template": "{% for s in ['<script>a</script>b</script>c','<script>a<script>b</script>c</script>d','<iframe>&amp;lt;b&amp;gt;</iframe>z','<xmp><i>x</i></xmp>y','<noembed><i>x</i></noembed>y','<!--a--!>b-->c','<a href=x=\"y>z\">w','<a =\"x>y\">z','<a b = \"c>d\">e'] %}[{{ s|striptags }}]{% endfor %}",
+ "context": {}
 }
 ]

@@ -2545,5 +2545,15 @@
  "name": "f_striptags_markup",
  "output": "[x][x][x][x][yx][y][x][x][t][a&lt;/][ab][ab][c][ab c]",
  "errors": []
+},
+{
+ "name": "f_striptags_nbsp_controls",
+ "output": "[a  b][x   y][a b][p q][n&#x0;o][c&#x1;d][e&#x1;f&#xb;g][h&#x1;i]",
+ "errors": []
+},
+{
+ "name": "f_striptags_rawtext",
+ "output": "[bc][cd][&amp;lt;b&amp;gt;z][xy][xy][b--&gt;c][z\"&gt;w][y\"&gt;z][e]",
+ "errors": []
 }
 ]

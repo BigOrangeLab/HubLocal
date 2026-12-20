@@ -3832,5 +3832,13 @@
  {
   "name": "f_striptags_markup",
   "output": "[x][x][x][x][x][][x][x][t][a&lt;/][ab][ab][c][ab c]"
+ },
+ {
+  "name": "f_striptags_nbsp_controls",
+  "output": "[a  b][x   y][a b][p q][no][c&#x1;d][e&#x1;f&#xb;g][h&#x1;i]"
+ },
+ {
+  "name": "f_striptags_rawtext",
+  "output": "[bc][cd][z][y][y][b--&gt;c][z\"&gt;w][y\"&gt;z][e]"
  }
 ]

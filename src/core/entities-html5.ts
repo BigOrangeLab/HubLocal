@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// HTML5's named character references (the WHATWG list), as the copy of
-// jsoup 1.15.3 inside Jinjava 2.8.3 has them (its EntitiesData), written as
-// name=hex code points. Generated; don't edit by hand.
+// HTML5's named character references, from the WHATWG HTML Standard
+// (https://html.spec.whatwg.org/entities.json, © WHATWG, CC BY 4.0), as the
+// copy of jsoup 1.15.3 (MIT, © Jonathan Hedley) inside Jinjava 2.8.3 lists
+// them in its EntitiesData class: there each is name=code points in base 36,
+// and here name=code points in hex. Only the data is used, no jsoup code.
+// To regenerate, decode the fullPoints and basePoints strings from that
+// class's constant pool.
 
 /** Every name, decoded when it ends in ";". */
 export const HTML5_ENTITIES: ReadonlyMap<string, string> = new Map(

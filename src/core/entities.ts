@@ -21,6 +21,7 @@ const WIN1252 = [0x20ac, 0x81, 0x201a, 0x192, 0x201e, 0x2026, 0x2020, 0x2021, 0x
   0x90, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014, 0x2dc, 0x2122, 0x161, 0x203a, 0x153, 0x9d, 0x17e, 0x178];
 
 function codePoint(cp: number, win1252: boolean): string {
+  if (cp === 0 && win1252) return '\0'; // jsoup keeps it; striptags then drops it
   if (!(cp > 0 && cp <= 0x10ffff) || (cp >= 0xd800 && cp <= 0xdfff)) return '\ufffd';
   return String.fromCodePoint(win1252 && cp >= 0x80 && cp <= 0x9f ? WIN1252[cp - 0x80] : cp);
 }
@@ -45,7 +46,7 @@ export function decodeEntities(s: string, legacy = false): string {
       // Otherwise the longest name that works without ";" at the start, as
       // HubSpot's jsoup does (&copy2026 is "©2026", &notit; is "¬it;"); the
       // jsoup in open-source Jinjava 2.8.3 leaves these as written.
-      for (let k = name.length; k > 1; k--) {
+      for (let k = Math.min(name.length, 6); k > 1; k--) { // no legacy name is longer than 6
         const head = name.slice(0, k);
         if (HTML5_LEGACY.has(head)) return HTML5_ENTITIES.get(head)! + m.slice(1 + k);
       }

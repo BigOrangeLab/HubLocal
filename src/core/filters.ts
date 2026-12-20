@@ -189,29 +189,33 @@ const JSOUP_BLOCK_TAGS = new Set(('html head body frameset script noscript style
 
 /**
  * Where the tag that starts at `i` (just after its name) ends: the index
- * after its ">", or the end of `t` when it has none. A ">" inside a quoted
- * attribute value doesn't end it, as in jsoup's tokenizer.
+ * after its ">", or the end of `t` when it has none. This is jsoup's
+ * attribute state machine: "=" starts a value only after an attribute name,
+ * a quoted value may hold ">", and an unquoted one runs to whitespace or
+ * ">" (f_striptags_rawtext: <a href=x="y>z"> ends at the first ">").
  */
 function tagEnd(t: string, i: number): number {
   const n = t.length;
-  while (i < n) {
-    const c = t[i];
-    if (c === '>') return i + 1;
-    if (c === '=') {
-      i++;
-      while (i < n && /\s/.test(t[i])) i++;
-      const q = t[i];
-      if (q === '"' || q === "'") {
-        const close = t.indexOf(q, i + 1);
-        if (close === -1) return n;
-        i = close + 1;
-        continue;
-      }
-      continue;
-    }
+  const ws = (c: string) => c === ' ' || c === '\t' || c === '\n' || c === '\f' || c === '\r';
+  for (;;) {
+    while (i < n && (ws(t[i]) || t[i] === '/')) i++; // before an attribute name
+    if (i >= n) return n;
+    if (t[i] === '>') return i + 1;
+    i++; // the name's first character, which may be "=" or a quote
+    while (i < n && !ws(t[i]) && t[i] !== '/' && t[i] !== '>' && t[i] !== '=') i++;
+    while (i < n && ws(t[i])) i++; // after the name
+    if (t[i] !== '=') continue;
     i++;
+    while (i < n && ws(t[i])) i++; // before the value
+    const q = t[i];
+    if (q === '"' || q === "'") {
+      const close = t.indexOf(q, i + 1);
+      if (close === -1) return n;
+      i = close + 1;
+    } else {
+      while (i < n && !ws(t[i]) && t[i] !== '>') i++;
+    }
   }
-  return n;
 }
 
 /**
@@ -229,6 +233,9 @@ function tagEnd(t: string, i: number): number {
  * closed runs to the end. Any other "<" is text. Script and style contents
  * aren't text. Every step moves forward, so this is linear.
  */
+/** Elements whose contents jsoup reads as raw text, which HubSpot's striptags drops (f_striptags_rawtext). */
+const RAW_TEXT = new Set(['script', 'style', 'iframe', 'xmp', 'noembed', 'noframes']);
+
 function jsoupText(t: string, blocks = true): string {
   let lower: string | null = null;
   const open = new Map<string, number>();
@@ -250,10 +257,13 @@ function jsoupText(t: string, blocks = true): string {
       while (j < n && !/[\s/>]/.test(t[j])) j++;
       const name = t.slice(nameAt, j).toLowerCase();
       i = tagEnd(t, j);
-      if (!close && (name === 'script' || name === 'style')) {
+      if (!close && RAW_TEXT.has(name)) {
         lower ??= t.toLowerCase();
         const end = lower.indexOf(`</${name}`, i);
         i = end === -1 ? n : t.indexOf('>', end) + 1 || n;
+        // Its closing tag went with the contents, so it isn't counted as open.
+        if (blocks && JSOUP_BLOCK_TAGS.has(name)) out += ' ';
+        continue;
       }
       if (!blocks) continue;
       if (name === 'br') out += ' ';
@@ -271,8 +281,9 @@ function jsoupText(t: string, blocks = true): string {
       // <!--> and <!---> are empty comments.
       const from = t.startsWith('<!-->', start) ? start + 5 : t.startsWith('<!--->', start) ? start + 6 : -1;
       if (from !== -1) { i = from; continue; }
-      const end = t.indexOf('-->', start + 4);
-      i = end === -1 ? n : end + 3;
+      // A comment ends at "-->" or "--!>", whichever comes first.
+      const a = t.indexOf('-->', start + 4), b = t.indexOf('--!>', start + 4);
+      i = a === -1 && b === -1 ? n : b === -1 || (a !== -1 && a < b) ? a + 3 : b + 4;
       continue;
     }
     if (c === '!' || c === '?' || (close && nameAt < n)) {
@@ -298,9 +309,14 @@ function jsoupText(t: string, blocks = true): string {
  * (f_striptags_entities, f_striptags_text; HubSpot gives the same).
  */
 function striptags(s: string): string {
-  const again = jsoupText(jsoupText(s), false);
-  // Java's \s and trim(), not JavaScript's.
-  return again.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\u00a0/g, ' ').replace(/[ \t\n\x0b\f\r]{2,}/g, ' ').replace(/^[\x00-\x20]+|[\x00-\x20]+$/g, '');
+  // Only a no-break space from the first reading becomes a space; one that
+  // the second reading decodes (&amp;nbsp;) stays (f_striptags_nbsp_controls).
+  const again = jsoupText(jsoupText(s).replace(/\u00a0/g, ' '), false);
+  // Control characters come out as references, and NUL goes; Java's \s and
+  // trim(), not JavaScript's.
+  return again.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\0/g, '')
+    .replace(/[\x01-\x08\x0b\x0e-\x1f]/g, (c) => `&#x${c.charCodeAt(0).toString(16)};`)
+    .replace(/[ \t\n\x0b\f\r]{2,}/g, ' ').replace(/^[\x00-\x20]+|[\x00-\x20]+$/g, '');
 }
 
 function unescapeHtml(s: string): string {

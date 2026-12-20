@@ -31,6 +31,8 @@ describe('linear time on hostile input', () => {
     assert.equal(r('{{ s|striptags }}', { s: 'x' + '<!x'.repeat(N / 3) }), 'x');
     r('{{ s|striptags }}', { s: '<a b="'.repeat(N / 6) });
     r('{{ s|striptags }}', { s: '&'.repeat(N) + '&amp'.repeat(N / 4) + '&copyz'.repeat(N / 6) });
+    r('{{ s|striptags }}', { s: ('&' + 'q'.repeat(10_000) + ' ').repeat(N / 10_000) });
+    r('{{ s|striptags }}', { s: '<a ' + 'b=c '.repeat(N / 4) });
   }));
   test('truncatehtml and closehtml with unclosed "<"', () => fast(500, () => {
     r('{{ s|truncatehtml(10) }}', { s: '<'.repeat(N) });
