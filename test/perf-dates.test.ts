@@ -25,6 +25,8 @@ describe('linear time on hostile input', () => {
     r('{{ s|striptags }}', { s: '<!--'.repeat(N / 4) });
     r('{{ s|striptags }}', { s: `<${' '.repeat(N)}>` });
     r('{{ s|striptags }}', { s: '</div>'.repeat(N / 6) });
+  }));
+  test('striptags with unclosed tags, attributes and entity names', () => fast(500, () => {
     // A tag, comment or quoted attribute with no end runs to the end of the text.
     assert.equal(r('{{ s|striptags }}', { s: 'x' + '<a'.repeat(N / 2) }), 'x');
     assert.equal(r('{{ s|striptags }}', { s: 'x' + '</a'.repeat(N / 3) }), 'x');
