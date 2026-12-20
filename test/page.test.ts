@@ -160,6 +160,12 @@ describe('a pulled page: page variables', () => {
     const out = render('theme/templates/vars.html', PAGE, { domain: 'local.test', pageType: 'landing', request: { path: '/viewed' }, content: { name: 'Overridden by the page' } }).output;
     assert.equal(out, NAME + '|Sample | Example|A sample|sample|5002|/theme/templates/page.html|local.test|/viewed|  hs-content-id-5001 hs-landing-page hs-page |Saved heading');
   });
+  test('the wrapped name acts as the whole span, as on HubSpot; page_meta.name is plain', () => {
+    const env = createHublEnvironment({ loader: new MemoryLoader({ ...FILES, 'x.html': '{{ content.name|length }}|{{ content.name == "Sample page" }}|{{ page_meta.name }}|{{ content.name|striptags }}' }), page: PAGE });
+    assert.equal(env.getTemplate('x.html').renderWithDetails({}).output, `${NAME.length}|false|Sample page|Sample page`);
+    // A content name passed to the render replaces the page's in page_meta too.
+    assert.equal(env.getTemplate('x.html').renderWithDetails({ content: { name: 'From context' } }).output.split('|')[2], 'From context');
+  });
   test('a content variable passed to the render (--context) still replaces content, as before', () => {
     assert.match(render('theme/templates/vars.html', PAGE, {}, { content: { name: 'From context' } }).output, /^From context\|/);
   });
