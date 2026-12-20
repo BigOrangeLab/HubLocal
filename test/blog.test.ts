@@ -154,8 +154,8 @@ describe('blog pages', () => {
     assert.equal(out(t, { path: 'a-0' }), 'false|A-0 and After|401|notes/analytical-engine|notes/note-g|A-0 and After|/notes/a-0');
     assert.equal(out('{{ builtin_body_classes }}', { path: 'a-0' }), '  hs-content-id-401 hs-blog-post hs-blog-id-100');
     // On a post page, name and post_body come in HubSpot's meta-field wrappers.
-    assert.equal(out('{{ content.name }}', { path: 'a-0' }), '<span id="hs_cos_wrapper_name" class="hs_cos_wrapper hs_cos_wrapper_meta_field hs_cos_wrapper_type_text" style="" data-hs-cos-general-type="meta_field" data-hs-cos-type="text" >A-0 and After</span>');
-    assert.match(out('{{ content.post_body }}', { path: 'a-0' }), /^<span id="hs_cos_wrapper_post_body" class="hs_cos_wrapper hs_cos_wrapper_meta_field hs_cos_wrapper_type_rich_text" [^>]* >[\s\S]*<\/span>$/);
+    assert.equal(out('{{ content.name }}', { path: 'a-0' }), '<span id="hs_cos_wrapper_name" class="hs_cos_wrapper hs_cos_wrapper_meta_field hs_cos_wrapper_type_text" style="" data-hs-cos-general-type="meta_field" data-hs-cos-type="text">A-0 and After</span>');
+    assert.match(out('{{ content.post_body }}', { path: 'a-0' }), /^<span id="hs_cos_wrapper_post_body" class="hs_cos_wrapper hs_cos_wrapper_meta_field hs_cos_wrapper_type_rich_text" [^>]*>[\s\S]*<\/span>$/);
   });
   test('post page: post_list_content is the wrapped body', () => {
     assert.equal(out('{{ content.post_list_content == content.post_body }}|{{ content.post_list_content|striptags|trim }}', { path: 'a-0' }), 'true|The first compiler.');
@@ -169,7 +169,7 @@ describe('blog pages', () => {
     assert.equal(out('{{ content }}', { path: 'author/ada-lovelace' }), 'BlogListingPage 100 Field Notes | Example Co | Ada Lovelace');
     assert.equal(out('{{ content.html_title }}', { path: 'all' }), 'Field Notes | Example Co');
     // The name comes wrapped, as a post's does.
-    assert.match(out('{{ content.name }}', { path: '' }), /^<span id="hs_cos_wrapper_name" [^>]* >Field Notes listing page<\/span>$/);
+    assert.match(out('{{ content.name }}', { path: '' }), /^<span id="hs_cos_wrapper_name" [^>]*>Field Notes listing page<\/span>$/);
   });
   test('contents_topics: the tags of the posts on this page, by name', () => {
     assert.equal(out('{{ contents_topics|map(attribute="slug")|join(",") }}', { path: 'page/2' }), 'engines');

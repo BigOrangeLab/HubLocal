@@ -147,15 +147,18 @@ describe('a pulled page: module values saved in the editor', () => {
   });
 });
 
+// A published page's name, in its meta-field wrapper (checked on published pages, #36).
+const NAME = '<span id="hs_cos_wrapper_name" class="hs_cos_wrapper hs_cos_wrapper_meta_field hs_cos_wrapper_type_text" style="" data-hs-cos-general-type="meta_field" data-hs-cos-type="text">Sample page</span>';
+
 describe('a pulled page: page variables', () => {
   test('content, page_meta and request follow the page', () => {
     assert.equal(render('theme/templates/vars.html').output,
-      'Sample page|Sample | Example|A sample|sample|5002|/theme/templates/page.html|www.example.com|/sample|  hs-content-id-5001 hs-site-page hs-page |Saved heading');
-    assert.match(render('theme/templates/page.html').output, /^Sample \| Example\|Sample page\|5001\|\/sample\|https:\/\/www.example.com\/sample\n/);
+      NAME + '|Sample | Example|A sample|sample|5002|/theme/templates/page.html|www.example.com|/sample|  hs-content-id-5001 hs-site-page hs-page |Saved heading');
+    assert.match(render('theme/templates/page.html').output, /^Sample \| Example\|<span[^>]*>Sample page<\/span>\|5001\|\/sample\|https:\/\/www.example.com\/sample\n/);
   });
   test('the site\'s domain, pageType and request.path win; the page wins over the site\'s content', () => {
     const out = render('theme/templates/vars.html', PAGE, { domain: 'local.test', pageType: 'landing', request: { path: '/viewed' }, content: { name: 'Overridden by the page' } }).output;
-    assert.equal(out, 'Sample page|Sample | Example|A sample|sample|5002|/theme/templates/page.html|local.test|/viewed|  hs-content-id-5001 hs-landing-page hs-page |Saved heading');
+    assert.equal(out, NAME + '|Sample | Example|A sample|sample|5002|/theme/templates/page.html|local.test|/viewed|  hs-content-id-5001 hs-landing-page hs-page |Saved heading');
   });
   test('a content variable passed to the render (--context) still replaces content, as before', () => {
     assert.match(render('theme/templates/vars.html', PAGE, {}, { content: { name: 'From context' } }).output, /^From context\|/);
@@ -308,7 +311,7 @@ test('hublocal render --page', async () => {
     const run = (...a: string[]) => spawnSync(process.execPath, [cli, 'render', '--root', dir, '--db', db, ...a], { encoding: 'utf8' });
     const byPath = run('--page', '/sample');
     assert.equal(byPath.status, 0, byPath.stderr);
-    assert.match(byPath.stdout, /^Sample \| Example\|Sample page\|5001\|\/sample\|/);
+    assert.match(byPath.stdout, /^Sample \| Example\|<span[^>]*>Sample page<\/span>\|5001\|\/sample\|/);
     assert.match(byPath.stdout, /Saved heading\|Tag sub/);
     // A module saved by module_id, found through its meta.json on disk.
     assert.match(byPath.stdout, />badge:by id</);
@@ -318,9 +321,9 @@ test('hublocal render --page', async () => {
     // A dynamic page's row, by its URL, or with --hubdb-path; its table is the page's own.
     const row = run('--page', '/events/boston');
     assert.equal(row.status, 0, row.stderr);
-    assert.match(row.stdout, /^Boston\|Events\|1\|Boston\|\/events\/boston\|<div [^>]*>Event heading\|/);
+    assert.match(row.stdout, /^Boston\|<span[^>]*>Events<\/span>\|1\|Boston\|\/events\/boston\|<div [^>]*>Event heading\|/);
     assert.equal(run('--page', 'events', '--hubdb-path', 'boston').stdout, row.stdout);
-    assert.match(run('--page', '/events').stdout, /^All events\|Events\|0\|\|\/events\|/);
+    assert.match(run('--page', '/events').stdout, /^All events\|<span[^>]*>Events<\/span>\|0\|\|\/events\|/);
     const missingRow = run('--page', '/events/nowhere');
     assert.equal(missingRow.status, 1);
     assert.match(missingRow.stderr, /no row in HubDB table "events" has the path "nowhere"/);
@@ -358,10 +361,10 @@ describe('serve: pulled pages', () => {
 
   test('--pages renders each pulled page at its own path, with request.path the URL', async () => {
     const t = await (await fetch(`${base}/sample`)).text();
-    assert.match(t, /^Sample \| Example\|Sample page\|5001\|\/sample\|/);
+    assert.match(t, /^Sample \| Example\|<span[^>]*>Sample page<\/span>\|5001\|\/sample\|/);
     assert.match(t, /Saved heading/);
-    assert.match(await (await fetch(`${base}/events/boston`)).text(), /^Boston\|Events\|1\|Boston\|\/events\/boston\|/);
-    assert.match(await (await fetch(`${base}/events`)).text(), /^All events\|Events\|0\|/);
+    assert.match(await (await fetch(`${base}/events/boston`)).text(), /^Boston\|<span[^>]*>Events<\/span>\|1\|Boston\|\/events\/boston\|/);
+    assert.match(await (await fetch(`${base}/events`)).text(), /^All events\|<span[^>]*>Events<\/span>\|0\|/);
     const missing = await fetch(`${base}/events/nowhere`);
     assert.equal(missing.status, 404);
     assert.match(await missing.text(), /no row in HubDB table/);
@@ -372,7 +375,7 @@ describe('serve: pulled pages', () => {
     assert.match(await landing.text(), /uses HubSpot&#39;s own theme @hubspot\/growth|uses HubSpot's own theme @hubspot\/growth/);
   });
   test('a route can name a page, and a template to use instead of the page\'s', async () => {
-    assert.match(await (await fetch(`${base}/by-route`)).text(), /^Sample \| Example\|Sample page\|5001\|\/by-route\|/);
+    assert.match(await (await fetch(`${base}/by-route`)).text(), /^Sample \| Example\|<span[^>]*>Sample page<\/span>\|5001\|\/by-route\|/);
     assert.equal(await (await fetch(`${base}/other-template`)).text(), 'Saved heading|Default sub');
     const row = await fetch(`${base}/row-route`);
     assert.equal(row.status, 404);
@@ -398,7 +401,7 @@ describe('serve: pulled pages', () => {
     await new Promise<void>((done) => both.server.listen(0, '127.0.0.1', () => done()));
     const at = `http://127.0.0.1:${(both.server.address() as AddressInfo).port}`;
     try {
-      assert.match(await (await fetch(`${at}/sample`)).text(), /^Sample \| Example\|Sample page\|5001\|\/sample\|/);
+      assert.match(await (await fetch(`${at}/sample`)).text(), /^Sample \| Example\|<span[^>]*>Sample page<\/span>\|5001\|\/sample\|/);
       // A path that's neither still says why it's a 404.
       const none = await fetch(`${at}/nothing-here`);
       assert.equal(none.status, 404);

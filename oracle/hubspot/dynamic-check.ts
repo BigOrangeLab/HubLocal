@@ -16,8 +16,9 @@
 //
 // Setting up the page (once): upload fixtures/hl_dynamic.html (run.ts uploads
 // fixtures/ to <folder>/cases/_fx/), create a website page from it, and in the
-// page's settings choose the hublocal_conf table as its dynamic data source.
-// Publish it at /hl-dyn. For child-table pages, turn on child tables for
+// page's settings choose the hublocal_conf table as its dynamic data source,
+// and give it the name, HTML title and meta description in PAGE below.
+// Publish it at /hl-dyn. The template is noindex; unpublish the page after a run. For child-table pages, turn on child tables for
 // hublocal_conf, set the "first" row's child table to hublocal_conf_tags,
 // publish both tables, and add first/<tag row path> to --paths.
 
@@ -26,6 +27,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createHublEnvironment, MemoryLoader, SqliteHubDb, importJson } from '../../src/index.ts';
+import { pageSiteConfig } from '../../src/hubl/page.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { values } = parseArgs({ options: {
@@ -43,6 +45,8 @@ const template = readFileSync(join(here, 'fixtures', 'hl_dynamic.html'), 'utf8')
 const hubdb = new SqliteHubDb(':memory:');
 importJson(hubdb, readdirSync(join(here, 'hubdb')).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(join(here, 'hubdb', f), 'utf8'))));
 const table = 'hublocal_conf';
+// The page's own settings, which the check template prints too: set them when making the page.
+const PAGE = { name: 'hublocal dyn check (temporary)', htmlTitle: 'hublocal dyn check', metaDescription: 'temporary test page', subcategory: 'site_page' };
 
 const section = (html: string) => {
   const m = /<!--hl-->([\s\S]*?)<!--\/hl-->/.exec(html);
@@ -82,7 +86,7 @@ for (const path of paths) {
   }
   if (values.write && theirs !== null) { out[path] = theirs; fetched++; }
   const env = createHublEnvironment({ loader: new MemoryLoader({ 't.html': template }), providers: { hubdb }, locale: portal.locale, currency: portal.currency, timeZone: portal.timeZone,
-    site: { domain: 'example.com', dynamicPage: { table, path }, request: { path: urlPath } } });
+    site: pageSiteConfig(PAGE, { domain: 'example.com', dynamicPage: { table, path }, request: { path: urlPath } }) });
   const r = env.getTemplate('t.html').renderWithDetails({});
   const ours = section(r.output);
   const ok = theirs !== null && theirs === ours;

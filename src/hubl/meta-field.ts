@@ -10,7 +10,7 @@ import { SafeString } from '../core/runtime.ts';
 export class MetaField extends SafeString {
   readonly plain: string;
   constructor(field: string, type: string, plain: string) {
-    super(`<span id="hs_cos_wrapper_${field}" class="hs_cos_wrapper hs_cos_wrapper_meta_field hs_cos_wrapper_type_${type}" style="" data-hs-cos-general-type="meta_field" data-hs-cos-type="${type}" >${plain}</span>`);
+    super(`<span id="hs_cos_wrapper_${field}" class="hs_cos_wrapper hs_cos_wrapper_meta_field hs_cos_wrapper_type_${type}" style="" data-hs-cos-general-type="meta_field" data-hs-cos-type="${type}">${plain}</span>`);
     this.plain = plain;
   }
 }

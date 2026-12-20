@@ -69,6 +69,11 @@ hublocal render --page 123456789 --root my-portal-files  # by id
 hublocal render --page /events/boston --root my-portal-files   # a dynamic page's row
 ```
 
+The page's fields fill in `content` and `page_meta` as on the published page:
+`content.name` and `content.label` are the page name in a meta-field wrapper
+(`<span id="hs_cos_wrapper_name" ...>`), as a published page prints them, and
+`page_meta.name` is the plain name.
+
 `--root` is the design manager's top level (the folder `hs fetch` writes), and
 the template is the page's `templatePath` under it. Name a template to render
 the page's values with another one: `hublocal render templates/new.html
