@@ -8,8 +8,11 @@
 //   template_path gains a leading "/". content_by_ids(ids) is a dict from
 //   each found id (a number, as HubSpot's Longs) to its page, in the order
 //   asked; {} when none are found.
-// - file_by_id is null and files_by_ids {} without a file. A found file's
-//   fields are the Files API's, since no portal case covers one yet.
+// - file_by_id(id) is the file as a Java bean (FileMetadata: type "unknown",
+//   fields in camelCase), printing as FileMetadata{id=..., name='...', ...};
+//   null without a file. files_by_ids(ids) is a dict from each found id (a
+//   Long) to its file, in Java HashMap order; {} when none are found
+//   (hs_file_by_id_shape, hs_file_by_id_print).
 // - follow_me_links() is [] on a portal without social accounts; the site
 //   config's followMeLinks fills it in locally.
 // - postal_location geocodes on HubSpot's servers, get_public_template_url_by_id
@@ -79,9 +82,53 @@ export function pageContent(page: Obj, site: SiteConfig = {}): Obj {
   return javaBean(o, 'Page', () => `Page ${toStr(o.id)} ${toStr(page.htmlTitle ?? '')}`);
 }
 
-/** A file from the Files v3 API. Not checked on a portal (no case has a file yet). */
-function fileValue(file: Obj): Obj {
-  return { ...file, id: idValue(file.id) };
+const num = (v: unknown): number | null => (typeof v === 'number' ? v : typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : null);
+
+/**
+ * A file from the Files v3 API as HubL's FileMetadata bean, with the fields a
+ * portal gives (hs_file_by_id_shape). The portal id comes from the file's
+ * URL (/hubfs/<portal>/...), else from the site config.
+ */
+function fileValue(file: Obj, site: SiteConfig): Obj {
+  const url = typeof file.url === 'string' ? file.url : null;
+  const portalId = num(/\/hubfs\/(\d+)\//.exec(url ?? '')?.[1]) ?? site.portalId ?? 0;
+  const path = typeof file.path === 'string' ? file.path : '';
+  const created = date(file.createdAt ?? file.created);
+  const updated = date(file.updatedAt ?? file.updated);
+  // The Files API says "unknown" where the bean has no encoding (a PDF).
+  const encoding = typeof file.encoding === 'string' && file.encoding !== 'unknown' ? file.encoding : null;
+  const o: Obj = {
+    id: idValue(file.id), portalId, name: file.name ?? null, type: file.type ?? null, fileAccess: null, encoding,
+    size: num(file.size), cloudKey: `hubfs/${portalId}${path.startsWith('/') ? '' : '/'}${path}`,
+    url, friendlyUrl: url, defaultHostingUrl: file.defaultHostingUrl ?? url, cdnUrl: null, fullUrl: null,
+    extension: file.extension ?? null, width: num(file.width), height: num(file.height), path: null,
+    altKey: null, title: file.name ?? null, folderId: num(file.parentFolderId), createdAt: null,
+    created: created ? created.getTime() : null, updated: updated ? updated.getTime() : null,
+    deletedAt: 0, archived: file.archived === true, hidden: false, isHidden: null, md5: null,
+    access: FILE_ACCESS[toStr(file.access)] ?? file.access ?? null,
+  };
+  const q = (v: unknown) => `'${v === null || v === undefined ? 'null' : toStr(v)}'`;
+  return javaBean(o, 'FileMetadata', () => `FileMetadata{id=${toStr(o.id)}, portalId=${portalId}, name=${q(o.name)}, type=${q(o.type)}, fileAccess=null, encoding=${q(encoding)}, size=${o.size ?? 'null'}, cloudKey=${q(o.cloudKey)}}`);
+}
+
+/** The Files API's access values, as the bean names them (PUBLIC_INDEXABLE was VISIBLE_IN_APP_PUBLIC_TO_ALL_INDEXABLE). */
+const FILE_ACCESS: Record<string, string> = {
+  PUBLIC_INDEXABLE: 'VISIBLE_IN_APP_PUBLIC_TO_ALL_INDEXABLE',
+  PUBLIC_NOT_INDEXABLE: 'VISIBLE_IN_APP_PUBLIC_TO_ALL_NOT_INDEXABLE',
+  PRIVATE: 'HIDDEN_PRIVATE',
+};
+
+/** Ids in Java HashMap order for Long keys (Long.hashCode is the two halves XORed). */
+function longHashOrder(keys: string[]): string[] {
+  let cap = 16;
+  while (keys.length > cap * 0.75) cap *= 2;
+  const buckets: string[][] = Array.from({ length: cap }, () => []);
+  for (const k of keys) {
+    const v = BigInt.asUintN(64, BigInt(k));
+    const h = Number(BigInt.asIntN(32, v ^ (v >> 32n)));
+    buckets[(h ^ (h >>> 16)) & (cap - 1)].push(k);
+  }
+  return buckets.flat();
 }
 
 /** Ids from a list, or from one id. */
@@ -131,7 +178,7 @@ export function registerContent(env: Environment, provider: ContentProvider | un
         : `${fn}(${key}): no ${kind}s are loaded; import some with "hublocal content import" or "hublocal content pull"`);
       return null;
     }
-    return kind === 'page' ? pageContent(found, site) : fileValue(found);
+    return kind === 'page' ? pageContent(found, site) : fileValue(found, site);
   };
   const many = (ctx: RenderContext, fn: string, kind: 'page' | 'file', raw: unknown): Map<string, unknown> => {
     const out = new IdMap();
@@ -143,10 +190,15 @@ export function registerContent(env: Environment, provider: ContentProvider | un
       const key = idKey(v);
       if (key === null) { ctx.warn(`${fn}: "${toStr(v)}" isn't an id, so it's skipped; HubSpot ids are numbers`); continue; }
       const found = provider?.get(kind, key);
-      if (found) out.set(key, kind === 'page' ? pageContent(found, site) : fileValue(found));
+      if (found) out.set(key, kind === 'page' ? pageContent(found, site) : fileValue(found, site));
       else ctx.warn(provider
         ? `${fn}: no ${kind} with id ${key} in the database, so HubSpot leaves it out`
         : `${fn}: no ${kind}s are loaded; import some with "hublocal content import" or "hublocal content pull"`);
+    }
+    if (kind === 'file' && out.size > 1) {
+      const sorted = new IdMap();
+      for (const k of longHashOrder([...Map.prototype.keys.call(out)] as string[])) sorted.set(k, out.get(k));
+      return sorted;
     }
     return out;
   };

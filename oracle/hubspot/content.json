@@ -1,0 +1,40 @@
+{
+ "files": [
+  {
+   "id": "450663731905",
+   "name": "hublocal-test-image",
+   "extension": "png",
+   "type": "IMG",
+   "size": 100,
+   "url": "https://247114643.fs1.hubspotusercontent-na2.net/hubfs/247114643/hublocal-conformance/files/hublocal-test-image.png",
+   "defaultHostingUrl": "https://247114643.fs1.hubspotusercontent-na2.net/hubfs/247114643/hublocal-conformance/files/hublocal-test-image.png",
+   "path": "/hublocal-conformance/files/hublocal-test-image.png",
+   "parentFolderId": "450671816426",
+   "width": 40,
+   "height": 30,
+   "createdAt": "2026-12-20T01:56:19.555Z",
+   "updatedAt": "2026-12-20T01:56:19.555Z",
+   "archived": false,
+   "access": "PUBLIC_INDEXABLE",
+   "encoding": "png",
+   "isUsableInContent": true
+  },
+  {
+   "id": "450671816427",
+   "name": "hublocal-test-doc",
+   "extension": "pdf",
+   "type": "DOCUMENT",
+   "size": 591,
+   "url": "https://247114643.fs1.hubspotusercontent-na2.net/hubfs/247114643/hublocal-conformance/files/hublocal-test-doc.pdf",
+   "defaultHostingUrl": "https://247114643.fs1.hubspotusercontent-na2.net/hubfs/247114643/hublocal-conformance/files/hublocal-test-doc.pdf",
+   "path": "/hublocal-conformance/files/hublocal-test-doc.pdf",
+   "parentFolderId": "450671816426",
+   "createdAt": "2026-12-20T01:56:19.111Z",
+   "updatedAt": "2026-12-20T01:56:19.111Z",
+   "archived": false,
+   "access": "PUBLIC_INDEXABLE",
+   "encoding": "unknown",
+   "isUsableInContent": true
+  }
+ ]
+}

@@ -2668,5 +2668,10 @@
  "name": "f_closehtml",
  "output": "[][][][0]",
  "errors": []
+},
+{
+ "name": "f_string_none",
+ "output": "[null][null][null][null][4][[null]]",
+ "errors": []
 }
 ]

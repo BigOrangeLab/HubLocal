@@ -63,6 +63,25 @@ test('file_by_id and files_by_ids read files', () => {
   assert.equal(render('{{ file_by_id(2001).url }}|{{ files_by_ids([2001])|length }}').output, 'https://cdn.example.com/logo.png|1');
 });
 
+// As a portal gives them (hs_file_by_id_shape, hs_file_by_id_print).
+test('a file is a FileMetadata bean, as on HubSpot', () => {
+  const f = { id: '450663731905', name: 'pic', extension: 'png', type: 'IMG', size: 100, encoding: 'png', width: 40, height: 30,
+    url: 'https://9.fs1.hubspotusercontent-na2.net/hubfs/9/f/pic.png', path: '/f/pic.png', parentFolderId: '77', access: 'PUBLIC_INDEXABLE',
+    createdAt: '2026-12-20T01:56:19.555Z', updatedAt: '2026-12-20T01:56:19.555Z', archived: false };
+  const doc = { ...f, id: '450671816427', name: 'doc', extension: 'pdf', type: 'DOCUMENT', encoding: 'unknown', size: 591, width: undefined, height: undefined, path: '/f/doc.pdf' };
+  const s = new SqliteContent(':memory:');
+  importContentJson(s, { files: [f, doc] });
+  const env = createHublEnvironment({ providers: { content: s } });
+  const out = (t: string) => env.renderString(t);
+  assert.equal(out('{% set f = file_by_id(450663731905) %}{{ type(f) }}|{{ f }}'),
+    "unknown|FileMetadata{id=450663731905, portalId=9, name='pic', type='IMG', fileAccess=null, encoding='png', size=100, cloudKey='hubfs/9/f/pic.png'}");
+  assert.equal(out('{% set f = file_by_id(450663731905) %}{{ f.title }}|{{ f.folder_id }}|{{ f.friendly_url }}|{{ f.width }}x{{ f.height }}|{{ f.created }}|{{ f.access }}|{{ f.path|string }}'),
+    'pic|77|https://9.fs1.hubspotusercontent-na2.net/hubfs/9/f/pic.png|40x30|1797731779555|VISIBLE_IN_APP_PUBLIC_TO_ALL_INDEXABLE|null');
+  assert.match(out('{{ file_by_id(450671816427) }}'), /encoding='null'/);
+  // Java HashMap order of the Long ids, not the order asked; a for loop over it gives the files, as on HubSpot.
+  assert.equal(out('{% for f in files_by_ids([450663731905, 450671816427]) %}{{ f.name }},{% endfor %}'), 'doc,pic,');
+});
+
 test('follow_me_links comes from the site config; the other lookups warn and give HubSpot\'s empty values', () => {
   assert.equal(render('{{ follow_me_links()|length }}|{{ follow_me_links()[0].service }}', { followMeLinks: [{ service: 'LinkedIn', url: 'https://www.linkedin.com/company/acme' }] }).output, '1|LinkedIn');
   const r = render('[{{ follow_me_links() }}|{{ postal_location("02139") }}|{{ get_public_template_url_by_id(1) }}|{{ topic_cluster_by_content_id(1) }}|{{ oembed({"url": "https://x"}) }}]');
