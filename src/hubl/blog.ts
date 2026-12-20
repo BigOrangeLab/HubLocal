@@ -32,6 +32,7 @@ import type { Environment, RenderContext } from '../core/environment.ts';
 import { splitKwargs, toStr, isNum, withListAttrs, ZonedDate, TO_STRING } from '../core/runtime.ts';
 import { formatStyled } from '../core/dates.ts';
 import { MetaField, PAGE_META_NAME, BODY_CLASSES } from './meta-field.ts';
+import { addContentSource } from './content.ts';
 import type { BlogObject, BlogProvider } from '../providers/types.ts';
 
 type Obj = Record<string, unknown>;
@@ -392,6 +393,23 @@ export function blogPageContent(index: BlogIndex, page: BlogPage): Obj {
   };
 }
 
+/**
+ * A blog's listing page as content_by_id gives it: printing as
+ * "BlogListingPage <id> <name>", with an empty html_title, the blog's slug,
+ * and the blog as its content group (checked on a portal).
+ */
+function listingPageContent(index: BlogIndex, b: BlogObject): Obj {
+  const d = b.data;
+  const id = s(d.listingPageId);
+  const name = s(d.listingPageName) || `${s(d.name)} listing page`;
+  const url = index.blogUrl(b);
+  return {
+    id: idNum(id), name, label: name, html_title: '', slug: url.replace(/^\w+:\/\/[^/]+\/?/, ''), absolute_url: url, url,
+    state: 'PUBLISHED', content_group_id: idNum(b.id), template_path: s(d.listingTemplatePath),
+    [TO_STRING]: () => `BlogListingPage ${id} ${name}`,
+  };
+}
+
 export interface BlogOptions { provider?: BlogProvider; page?: BlogPageConfig; urls: Urls }
 
 export interface Blog {
@@ -515,6 +533,16 @@ function registerGlobals(env: Environment, opts: BlogOptions, indexFor: (ctx: Re
   env.addGlobal('blog_by_id', function (this: RenderContext, id?: unknown) {
     const found = blogArg(this, 'blog_by_id', id);
     return found ? found.index.groupView(found.blog) : null;
+  });
+  // content_by_id finds blog posts (drafts too), the same object as
+  // blog_post_by_id, and blogs' listing pages (checked on a portal).
+  addContentSource(env, (ctx, id) => {
+    const index = indexFor(ctx);
+    if (!index) return null;
+    const p = index.allPosts.find((x) => x.id === id);
+    if (p) return index.postView(p);
+    const b = index.blogs.find((x) => s(x.data.listingPageId) === id);
+    return b ? listingPageContent(index, b) : null;
   });
   env.addGlobal('blog_post_by_id', function (this: RenderContext, id?: unknown) {
     const index = indexFor(this);

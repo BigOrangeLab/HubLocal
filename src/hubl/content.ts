@@ -87,6 +87,22 @@ function fileValue(file: Obj): Obj {
 /** Ids from a list, or from one id. */
 const idList = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]);
 
+/**
+ * Other places content_by_id looks when the page store has no such id: the
+ * blog store adds its posts and listing pages (src/hubl/blog.ts).
+ */
+const extraSources = new WeakMap<Environment, Array<(ctx: RenderContext, id: string) => Obj | null>>();
+export function addContentSource(env: Environment, find: (ctx: RenderContext, id: string) => Obj | null): void {
+  extraSources.set(env, [...(extraSources.get(env) ?? []), find]);
+}
+const fromExtra = (ctx: RenderContext, id: string): Obj | null => {
+  for (const find of extraSources.get(ctx.env) ?? []) {
+    const found = find(ctx, id);
+    if (found) return found;
+  }
+  return null;
+};
+
 /** Each environment's page store and site, for linkedPageUrl. */
 const stores = new WeakMap<Environment, { provider: ContentProvider | undefined; site: SiteConfig }>();
 const WARNED_LINKS = 'content-link-warned';
@@ -125,6 +141,10 @@ export function registerContent(env: Environment, provider: ContentProvider | un
       return null;
     }
     const found = provider?.get(kind, key) ?? null;
+    if (!found && kind === 'page') {
+      const extra = fromExtra(ctx, key);
+      if (extra) return extra;
+    }
     if (!found) {
       ctx.warn(provider
         ? `${fn}(${key}): no ${kind} with that id in the database; HubSpot gives null for a missing ${kind}`
@@ -143,7 +163,9 @@ export function registerContent(env: Environment, provider: ContentProvider | un
       const key = idKey(v);
       if (key === null) { ctx.warn(`${fn}: "${toStr(v)}" isn't an id, so it's skipped; HubSpot ids are numbers`); continue; }
       const found = provider?.get(kind, key);
-      if (found) out.set(key, kind === 'page' ? pageContent(found, site) : fileValue(found));
+      const extra = !found && kind === 'page' ? fromExtra(ctx, key) : null;
+      if (extra) out.set(key, extra);
+      else if (found) out.set(key, kind === 'page' ? pageContent(found, site) : fileValue(found));
       else ctx.warn(provider
         ? `${fn}: no ${kind} with id ${key} in the database, so HubSpot leaves it out`
         : `${fn}: no ${kind}s are loaded; import some with "hublocal content import" or "hublocal content pull"`);
