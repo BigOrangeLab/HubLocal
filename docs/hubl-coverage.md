@@ -128,8 +128,8 @@ Methods on lists and dicts (`append`, `pop`, `update`, ...) aren't listed; see
 | `blog_total_post_count` | yes, from a local blog ([Blogs](blog.md)), checked on a portal |
 | `color_contrast` | yes |
 | `color_variant` | yes |
-| `content_by_id` | yes (`hublocal content`) |
-| `content_by_ids` | yes (`hublocal content`) |
+| `content_by_id` | yes (`hublocal content`; also blog posts and listing pages from `hublocal blog`) |
+| `content_by_ids` | yes (`hublocal content`; also blog posts and listing pages; in Java HashMap order of the ids) |
 | `crm_associations` | yes |
 | `crm_object` | yes |
 | `crm_objects` | yes |

@@ -67,6 +67,7 @@ posts are kept in the database but never rendered.
 | `blog_total_post_count(blog)` | How many published posts the blog has. |
 | `blog_by_id(id)` | The blog (the fields `parent_blog` has, below). |
 | `blog_post_by_id(id)` | Any post with that id: published, draft or scheduled (as on HubSpot), with its own `state`. Nothing, with a warning, if there is none. |
+| `content_by_id(id)`, `content_by_ids([...])` | Find posts the same way, and a blog's listing page by its `listingPageId` (see [content.md](content.md)). |
 | `blog_all_posts_url(blog)` | `<blog URL>/all` |
 | `blog_tag_url(blog, slug)` | `<blog URL>/tag/<slug>`. The slug can be in any case; a tag's name or a slug that doesn't exist gives `''`. |
 | `blog_author_url(blog, slug)` | `<blog URL>/author/<slug>`, or `''` for a slug that doesn't exist. |

@@ -6,8 +6,10 @@
 //   camelCase, so content.html_title reads htmlTitle), printing as
 //   "Page <id> <htmlTitle>"; null when there's no such page.
 //   template_path gains a leading "/". content_by_ids(ids) is a dict from
-//   each found id (a number, as HubSpot's Longs) to its page, in the order
-//   asked; {} when none are found.
+//   each found id (a number, as HubSpot's Longs) to its page, in Java
+//   HashMap order of the ids, not the order asked; {} when none are found.
+//   Both find blog posts (drafts too) and blogs' listing pages as well, when
+//   a blog store is loaded (checked on a portal).
 // - file_by_id(id) is the file as a Java bean (FileMetadata: type "unknown",
 //   fields in camelCase), printing as FileMetadata{id=..., name='...', ...};
 //   null without a file. files_by_ids(ids) is a dict from each found id (a
@@ -134,6 +136,22 @@ function longHashOrder(keys: string[]): string[] {
 /** Ids from a list, or from one id. */
 const idList = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]);
 
+/**
+ * Other places content_by_id looks when the page store has no such id: the
+ * blog store adds its posts and listing pages (src/hubl/blog.ts).
+ */
+const extraSources = new WeakMap<Environment, Array<(ctx: RenderContext, id: string) => Obj | null>>();
+export function addContentSource(env: Environment, find: (ctx: RenderContext, id: string) => Obj | null): void {
+  extraSources.set(env, [...(extraSources.get(env) ?? []), find]);
+}
+const fromExtra = (ctx: RenderContext, id: string): Obj | null => {
+  for (const find of extraSources.get(ctx.env) ?? []) {
+    const found = find(ctx, id);
+    if (found) return found;
+  }
+  return null;
+};
+
 /** Each environment's page store and site, for linkedPageUrl. */
 const stores = new WeakMap<Environment, { provider: ContentProvider | undefined; site: SiteConfig }>();
 const WARNED_LINKS = 'content-link-warned';
@@ -172,10 +190,14 @@ export function registerContent(env: Environment, provider: ContentProvider | un
       return null;
     }
     const found = provider?.get(kind, key) ?? null;
+    if (!found && kind === 'page') {
+      const extra = fromExtra(ctx, key);
+      if (extra) return extra;
+    }
     if (!found) {
       ctx.warn(provider
         ? `${fn}(${key}): no ${kind} with that id in the database; HubSpot gives null for a missing ${kind}`
-        : `${fn}(${key}): no ${kind}s are loaded; import some with "hublocal content import" or "hublocal content pull"`);
+        : `${fn}(${key}): no ${kind}s are loaded${kind === 'page' ? ', and no blog post or listing page has that id' : ''}; import some with "hublocal content import" or "hublocal content pull"`);
       return null;
     }
     return kind === 'page' ? pageContent(found, site) : fileValue(found, site);
@@ -190,12 +212,15 @@ export function registerContent(env: Environment, provider: ContentProvider | un
       const key = idKey(v);
       if (key === null) { ctx.warn(`${fn}: "${toStr(v)}" isn't an id, so it's skipped; HubSpot ids are numbers`); continue; }
       const found = provider?.get(kind, key);
-      if (found) out.set(key, kind === 'page' ? pageContent(found, site) : fileValue(found, site));
+      const extra = !found && kind === 'page' ? fromExtra(ctx, key) : null;
+      if (extra) out.set(key, extra);
+      else if (found) out.set(key, kind === 'page' ? pageContent(found, site) : fileValue(found, site));
       else ctx.warn(provider
         ? `${fn}: no ${kind} with id ${key} in the database, so HubSpot leaves it out`
-        : `${fn}: no ${kind}s are loaded; import some with "hublocal content import" or "hublocal content pull"`);
+        : `${fn}: no ${kind}s are loaded${kind === 'page' ? `, and no blog post or listing page has id ${key}` : ''}; import some with "hublocal content import" or "hublocal content pull"`);
     }
-    if (kind === 'file' && out.size > 1) {
+    // Both are a Java HashMap of Long ids on HubSpot (hs_file_by_id_print; content_by_ids with 16 blog posts on a portal).
+    if (out.size > 1) {
       const sorted = new IdMap();
       for (const k of longHashOrder([...Map.prototype.keys.call(out)] as string[])) sorted.set(k, out.get(k));
       return sorted;
