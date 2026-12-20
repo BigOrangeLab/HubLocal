@@ -2551,5 +2551,20 @@
   "name": "f_escape_safe",
   "template": "[{{ '<b>x</b>'|safe|escape }}][{{ '<b>'|safe|e }}][{{ '<b>'|safe|forceescape }}][{{ '<b>'|escape|escape }}][{% set s = '<i>'|safe %}{{ s|escape_html }}]",
   "context": {}
- }
+ },
+{
+ "name": "f_striptags_entities",
+ "template": "[{{ '<p>Quote &quot;q&quot; amp &amp; nbsp&nbsp;x rsquo&rsquo;s café <a href=\"/x?a=1&amp;b=2\">link</a></p>\\n<!-- a comment -->\\n<p>Line<br>break &lt;tag&gt;</p>\\n<ul>\\n<li>one</li>\\n<li>two</li>\\n</ul>\\n<p>   spaced   out   </p>'|striptags }}][{{ '<p>Quote &quot;q&quot; amp &amp; nbsp&nbsp;x</p><p>break &lt;tag&gt; end</p>'|striptags|length }}]",
+ "context": {}
+},
+{
+ "name": "f_striptags_text",
+ "template": "[{{ 'a < b & c > d'|striptags }}][{{ '&amp;lt;b&amp;gt;'|striptags }}][{{ 'x &lt;b&gt;y&lt;/b&gt; z'|striptags }}][{{ '<script>var a = 1;</script>t<style>p{}</style>u'|striptags }}][{{ 'a&nbsp;&nbsp;b'|striptags }}][{{ 'end &lt;i&gt;'|striptags }}][{{ '&#169; &copy &#x263A;'|striptags }}]",
+ "context": {}
+},
+{
+ "name": "f_striptags_unclosed",
+ "template": "[{{ 'a <b>bold</b> <!-- c --> d < e'|striptags }}][{{ 'x <!-- open <i>y</i>'|striptags }}][{{ 'a<b<c>d<!--e-->f<!--g'|striptags }}][{{ '<<<'|striptags }}][{{ 'a <script>b'|striptags }}]",
+ "context": {}
+}
 ]

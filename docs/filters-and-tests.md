@@ -33,7 +33,7 @@ as on HubSpot.
 | `truncate` | `length=255, killwords=false, end="..."` | Shorten to `length`. Without `killwords`, cuts back to the previous space and keeps it: `"The quick brown fox"\|truncate(12)` is `"The quick ..."`. `killwords` is read as Java reads a boolean: `true`, `yes`, `on`, `y`, `t` or `1`; anything else, such as `"…"`, is false. To change `end`, pass all three: `truncate(5, false, "…")`. |
 | `truncatehtml` | `length=255, end="...", breakword=false` | Truncate the visible text of HTML and close any tags left open. Entities count as one character. As on HubSpot, the HTML is re-serialised: text is re-escaped (`<` that starts no tag becomes `&lt;`), and top-level block elements go on their own lines. |
 | `closehtml` | | Close unclosed HTML tags. |
-| `striptags` | | Remove tags and collapse whitespace. As in Jinjava, `<br>` and block tags (`<p>`, `<div>`, `<li>`, ...) leave a space: `a<br>b` gives `a b`, but `<b>e</b>f` gives `ef`. |
+| `striptags` | | Remove tags and collapse whitespace. As in Jinjava, `<br>` and block tags (`<p>`, `<div>`, `<li>`, ...) leave a space: `a<br>b` gives `a b`, but `<b>e</b>f` gives `ef`. Entities are decoded (`&quot;` gives `"`, `&rsquo;` gives `’`, `&nbsp;` a space), and the text is then read as HTML again, as Jinjava's `Jsoup.clean` does: an escaped tag (`&lt;i&gt;`) is removed, and `&`, `<` and `>` in the result come out as `&amp;`, `&lt;` and `&gt;`. Script and style contents, and everything after an unclosed `<!--`, are dropped. |
 | `wordcount` | | Number of words. |
 | `wordwrap` | `width=79, break_long_words=true, wrapstring="\n"` | Wrap text. |
 | `indent` | `width=4, indentfirst=false` | Indent each line except the first, blank lines included. `width` can also be a string. |

@@ -23,6 +23,13 @@ describe('string filters', () => {
   test('truncatehtml keeps tags balanced', () => assert.equal(r('{{ "<p>Hello <b>big world</b></p>"|truncatehtml(9) }}'), '<p>Hello <b>...</b></p>'));
   test('striptags', () => assert.equal(r('{{ "<p>a  <b>b</b></p>"|striptags }}'), 'a b'));
   test('striptags spaces block tags and <br> as Jsoup does', () => assert.equal(r(`{{ 'a<br>b<p>c</p>d<b>e</b>f<div>g</div><span>h</span><li>i</li>'|striptags }}`), 'a b c def gh i'));
+  // Jinjava reads the text as HTML a second time (Jsoup.clean): entities are
+  // decoded, an escaped tag is dropped, and & < > come out escaped. HubSpot
+  // gives the same (f_striptags_entities, f_striptags_text, f_striptags_unclosed).
+  test('striptags decodes entities, drops escaped tags, and escapes & < >', () => {
+    assert.equal(r(`{{ '<p>&quot;q&quot; &amp; x&nbsp;y &rsquo; &lt;i&gt;gone&lt;/i&gt;</p>'|striptags }}`), '"q" &amp; x y ’ gone');
+    assert.equal(r(`{{ 'a < b'|striptags }}|{{ '&amp;lt;b&amp;gt;'|striptags }}|{{ '<script>x</script>t'|striptags }}|{{ 'a <!-- open'|striptags }}`), 'a &lt; b|&lt;b&gt;|t|a');
+  });
   test('wordcount', () => assert.equal(r('{{ "one two  three"|wordcount }}'), '3'));
   test('format', () => assert.equal(r('{{ "%s is %d"|format("x", 4) }}'), 'x is 4'));
   test('indent', () => assert.equal(r('{{ "a\nb"|indent(2) }}'), 'a\n  b'));

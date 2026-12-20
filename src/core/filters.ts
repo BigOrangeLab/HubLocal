@@ -12,6 +12,7 @@ import {
   dbl, isFloat, isNum, JDouble, MapEntry, ZonedDate, withZoneOf, javaTypeOf, TO_JSON, isJavaBean, beanPropertyName,
 } from './runtime.ts';
 import { ExpressionAbort } from './errors.ts';
+import { decodeEntities } from './entities.ts';
 import { re2Regex, javaReplacement } from './java.ts';
 import { ipaddr } from './ipaddr.ts';
 import { toDate, strftime, formatStyled, ROOT_LOCALE, parseWithPattern, strftimeToJava, addTime, diffTime, TIME_UNITS, zoneId, datePart, ownZone, addTimeIn, intlZone } from './dates.ts';
@@ -206,40 +207,69 @@ const JSOUP_BLOCK_TAGS = new Set(('html head body frameset script noscript style
   'tbody colgroup col tr th td video audio canvas details menu plaintext template article main svg math center dir applet marquee listing').split(' '));
 
 /**
+ * Jsoup.parse(html).text(): tags out, entities decoded, whitespace collapsed.
  * A space goes before a block tag or <br>, and after a closing block tag
  * when text follows it (f_striptags_blocks): "a<br>b<p>c</p>d" gives
  * "a b c d", but "<b>e</b>f" gives "ef". A closing tag that wasn't opened
- * is ignored, as Jsoup ignores it (f_striptags_stray_close).
+ * is ignored, as Jsoup ignores it (f_striptags_stray_close). "<" starts a
+ * tag only before a letter (or "/" and a letter); any other "<" is text.
+ * Script and style contents aren't text, nor is anything after an
+ * unclosed "<!--".
  */
 const TAG_HEAD = /<(\/?)([a-zA-Z][\w-]*)/y;
-function striptags(s: string): string {
-  const t = removeSpans(s, '<!--', '-->');
+function jsoupText(s: string, blocks = true): string {
+  // Closed comments go; an unclosed one runs to the end (f_striptags_unclosed).
+  const uncut = removeSpans(s, '<!--', '-->');
+  const unclosed = uncut.indexOf('<!--');
+  const t = unclosed === -1 ? uncut : uncut.slice(0, unclosed);
+  let lower: string | null = null;
   const open = new Map<string, number>();
   let out = '';
+  let text = '';
+  const flush = () => { out += decodeEntities(text, true); text = ''; };
   let i = 0;
   for (;;) {
     const start = t.indexOf('<', i);
     if (start === -1) break;
-    const end = t.indexOf('>', start + 1);
-    if (end === -1) break;
-    out += t.slice(i, start);
     TAG_HEAD.lastIndex = start;
     const m = TAG_HEAD.exec(t);
-    if (m && m.index === start && TAG_HEAD.lastIndex <= end + 1) {
-      const name = m[2].toLowerCase();
-      if (name === 'br') out += ' ';
-      else if (JSOUP_BLOCK_TAGS.has(name)) {
-        const n = open.get(name) ?? 0;
-        if (!m[1]) { out += ' '; open.set(name, n + 1); }
-        else if (n > 0) {
-          open.set(name, n - 1);
-          if (end + 1 < t.length && t[end + 1] !== '<') out += ' ';
-        }
+    const end = m ? t.indexOf('>', start + 1) : -1;
+    if (!m || end === -1) { text += t.slice(i, start + 1); i = start + 1; continue; }
+    text += t.slice(i, start);
+    flush();
+    const name = m[2].toLowerCase();
+    i = end + 1;
+    if (!m[1] && (name === 'script' || name === 'style')) {
+      lower ??= t.toLowerCase();
+      const close = lower.indexOf(`</${name}`, i);
+      i = close === -1 ? t.length : t.indexOf('>', close) + 1 || t.length;
+    }
+    if (!blocks) continue;
+    if (name === 'br') out += ' ';
+    else if (JSOUP_BLOCK_TAGS.has(name)) {
+      const n = open.get(name) ?? 0;
+      if (!m[1]) { out += ' '; open.set(name, n + 1); }
+      else if (n > 0) {
+        open.set(name, n - 1);
+        if (i < t.length && t[i] !== '<') out += ' ';
       }
     }
-    i = end + 1;
   }
-  return (out + t.slice(i)).replace(/\s+/g, ' ').trim();
+  text += t.slice(i);
+  flush();
+  return out.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Jinjava's striptags: Jsoup.parse(html).text(), then Jsoup.clean() on that
+ * text, which reads it as HTML again. So an escaped tag (&lt;b&gt;) is
+ * decoded and then dropped, entities are decoded twice, and the result is
+ * escaped again: & < > as entities, a no-break space as a space
+ * (f_striptags_entities, f_striptags_text; HubSpot gives the same).
+ */
+function striptags(s: string): string {
+  const again = jsoupText(jsoupText(s), false);
+  return again.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\u00a0/g, ' ').replace(/\s{2,}/g, ' ').trim();
 }
 
 function unescapeHtml(s: string): string {

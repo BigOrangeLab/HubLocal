@@ -2520,5 +2520,20 @@
  "name": "f_escape_safe",
  "output": "[&lt;b&gt;x&lt;/b&gt;][&lt;b&gt;][&lt;b&gt;][&amp;lt;b&amp;gt;][]",
  "errors": []
+},
+{
+ "name": "f_striptags_entities",
+ "output": "[Quote \"q\" amp &amp; nbsp x rsquo’s café link Line break one two spaced out][36]",
+ "errors": []
+},
+{
+ "name": "f_striptags_text",
+ "output": "[a &lt; b &amp; c &gt; d][&lt;b&gt;][x y z][t u][a b][end][© © ☺]",
+ "errors": []
+},
+{
+ "name": "f_striptags_unclosed",
+ "output": "[a bold d &lt; e][x][adf][&lt;&lt;&lt;][a]",
+ "errors": []
 }
 ]
