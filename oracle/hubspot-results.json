@@ -3828,5 +3828,17 @@
  {
   "name": "ae_false_inside",
   "output": "[&lt;a&gt;][<b>][&lt;c&gt;][&lt;d&gt;]"
+ },
+ {
+  "name": "ae_html_filters",
+  "output": "[&lt;i&gt;...&lt;/i&gt;][<i>...</i>]"
+ },
+ {
+  "name": "ae_escape_html_attr",
+  "output": "[&amp;lt;b&amp;gt;][&amp;lt;b&gt;][&lt;b&gt;]"
+ },
+ {
+  "name": "f_escape_attr_chars",
+  "output": "[&lt;b> &amp; &#34;q&#34; &#39;s&#39; >][&lt;b>][&lt;b>]"
  }
 ]

@@ -39,6 +39,12 @@ describe('escaping', () => {
   // escape marks its result safe only when the value was, and macro and
   // caller() output is plain text, so autoescape escapes them (ae_* oracle
   // cases; Jinjava and HubSpot agree).
+  test('truncatehtml, escape_html and escape_attr keep safe only when the value had it', () => {
+    // ae_html_filters (Jinjava and HubSpot); ae_escape_html_attr and f_escape_attr_chars (HubSpot).
+    assert.equal(r("{% autoescape %}[{{ '<i>xyzxyz</i>'|truncatehtml(3) }}][{{ '<i>xyzxyz</i>'|safe|truncatehtml(3) }}]{% endautoescape %}"), '[&lt;i&gt;...&lt;/i&gt;][<i>...</i>]');
+    assert.equal(r("{% autoescape %}[{{ '<b>'|escape_html }}][{{ '<b>'|escape_attr }}]{% endautoescape %}"), '[&amp;lt;b&amp;gt;][&amp;lt;b&gt;]');
+    assert.equal(r(`{{ '<b> & "q" \\'s\\' >'|escape_attr }}`), '&lt;b> &amp; &#34;q&#34; &#39;s&#39; >');
+  });
   test('autoescape escapes |escape on plain text, and macro output', () => {
     assert.equal(r("{% autoescape %}[{{ '<b>'|escape }}][{{ '<b>'|forceescape }}][{{ '<b>'|safe|escape }}]{% endautoescape %}"), '[&amp;lt;b&amp;gt;][&amp;lt;b&amp;gt;][&lt;b&gt;]');
     assert.equal(r("{% macro m() %}<i>x</i>{% endmacro %}{% autoescape %}[{{ m() }}][{{ m()|safe }}]{% endautoescape %}[{{ m() }}]"), '[&lt;i&gt;x&lt;/i&gt;][<i>x</i>][<i>x</i>]');

@@ -2540,5 +2540,10 @@
  "name": "ae_false_inside",
  "output": "[&lt;a&gt;][<b>][&lt;c&gt;][&lt;d&gt;]",
  "errors": []
+},
+{
+ "name": "ae_html_filters",
+ "output": "[&lt;i&gt;...&lt;/i&gt;][<i>...</i>]",
+ "errors": []
 }
 ]

@@ -2571,5 +2571,10 @@
  "name": "ae_false_inside",
  "template": "{% autoescape %}[{{ '<a>' }}]{% autoescape false %}[{{ '<b>' }}][{{ '<c>'|escape }}]{% endautoescape %}[{{ '<d>' }}]{% endautoescape %}",
  "context": {}
+},
+{
+ "name": "ae_html_filters",
+ "template": "{% set s = '<i>xyzxyz</i>' %}{% autoescape %}[{{ s|truncatehtml(3) }}][{{ s|safe|truncatehtml(3) }}]{% endautoescape %}",
+ "context": {}
 }
 ]

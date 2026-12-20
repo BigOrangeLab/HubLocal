@@ -753,7 +753,8 @@ export const defaultFilters: Record<string, Filter> = {
     if (!isString(v)) return v;
     return keepSafe(v, truncate(str(v), num(arg(a, kw, 0, 'length', 255)), javaBool(arg(a, kw, 1, 'killwords', false)), toStr(arg(a, kw, 2, 'end', '...'))));
   },
-  truncatehtml: (v, a, kw) => new SafeString(truncateHtml(toStr(v), num(arg(a, kw, 0, 'length', 255)), toStr(arg(a, kw, 1, 'end', '...')), isTruthy(arg(a, kw, 2, 'breakword', false)))),
+  // Safe only when the value was (ae_html_filters, on Jinjava and HubSpot).
+  truncatehtml: (v, a, kw) => keepSafe(v, truncateHtml(toStr(v), num(arg(a, kw, 0, 'length', 255)), toStr(arg(a, kw, 1, 'end', '...')), isTruthy(arg(a, kw, 2, 'breakword', false)))),
   closehtml: (v) => new SafeString(closeHtml(toStr(v))),
   striptags: (v) => striptags(toStr(v)),
   wordcount: (v) => (toStr(v).match(/\S+/g) ?? []).length,
@@ -786,9 +787,12 @@ export const defaultFilters: Record<string, Filter> = {
   // text is escaped twice (ae_escape_filters).
   escape: (v) => keepSafe(v, escapeHtml(toStr(v))),
   e: (v) => keepSafe(v, escapeHtml(toStr(v))),
-  escape_html: (v) => new SafeString(escapeHtml(toStr(v))),
+  // HubSpot's escape_html and escape_attr also keep "safe" only when the value
+  // had it; escape_attr leaves ">" alone and writes quotes as &#34; and &#39;
+  // (ae_escape_html_attr, f_escape_attr_chars, both HubSpot-only).
+  escape_html: (v) => keepSafe(v, escapeHtml(toStr(v))),
   forceescape: (v) => keepSafe(v, escapeHtml(toStr(v))),
-  escape_attr: (v) => new SafeString(escapeHtml(toStr(v))),
+  escape_attr: (v) => keepSafe(v, toStr(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&#34;').replace(/'/g, '&#39;')),
   escapejs: (v) => escapeJs(toStr(v)),
   escape_js: (v) => escapeJsHex(toStr(v)),
   escapejson: (v) => escapeJson(toStr(v)),
