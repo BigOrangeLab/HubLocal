@@ -190,7 +190,9 @@ export function applyCrmQuery(records: CrmRecord[], q: CrmQuery, defs: Map<strin
         const x = valueOf(a.r, o.property);
         const y = valueOf(b.r, o.property);
         if (x === null || y === null) {
-          if (x !== y) return x === null ? 1 : -1;
+          // No value sorts as the smallest: first going up, last going down
+          // (crm_sort_missing_values). Ties keep their order either way.
+          if (x !== y) return (x === null ? -1 : 1) * (o.desc ? -1 : 1);
           continue;
         }
         const def = defs.get(o.property);

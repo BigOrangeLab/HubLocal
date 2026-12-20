@@ -64,7 +64,7 @@ describe('crm_object', () => {
   test('formats dates, enumerations and currency, unless formatting is false', () => {
     assert.equal(out('{{ crm_object("contact", 10, "createdate,lifecyclestage") }}'), '{createdate=1/15/26, id=10, lifecyclestage=Lead}');
     assert.equal(out('{{ crm_object("contact", 10, "createdate,lifecyclestage", false) }}'), `{createdate=${Date.parse('2026-01-15T10:00:00Z')}, id=10, lifecyclestage=lead}`);
-    assert.equal(out('{{ crm_object("deal", 7, "amount").amount }}'), '$1,234.5');
+    assert.equal(out('{{ crm_object("deal", 7, "amount").amount }}'), '$1,234.50');
   });
   test('a query finds the first match, and the properties it filters on are added', () => {
     assert.equal(out('{{ crm_object("contact", "lifecyclestage=lead", "firstname") }}'), '{firstname=Abe, id=10, lifecyclestage=Lead}');
@@ -160,7 +160,9 @@ describe('crm_objects queries', () => {
   test('order, descending and by several properties; numbers sort as numbers', () => {
     assert.equal(firstnames('order=-firstname'), 'Cara,bea,Abe,');
     assert.equal(firstnames('order=lifecyclestage&order=-firstname'), 'Cara,bea,Abe,');
-    assert.equal(firstnames('order=age'), 'Abe,Cara,bea,');
+    // No value sorts as the smallest: first going up, last going down (crm_sort_missing_values).
+    assert.equal(firstnames('order=age'), 'bea,Abe,Cara,');
+    assert.equal(firstnames('order=-age'), 'Cara,Abe,bea,');
   });
   test('filters HubSpot ignores still add their property, with a warning', () => {
     const r = run('{{ crm_objects("contact", "lastname__icontains=zzz&limit=1", "firstname") }}|{{ crm_objects("contact", "nosuch=1").total }}');

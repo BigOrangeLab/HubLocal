@@ -77,10 +77,11 @@ time zone (`America/New_York`): HubSpot shows CRM dates in it.
   type's defaults:
   - contacts: `firstname`, `lastname`, `email`, `createdate`;
   - companies: `name`, `domain`, `website`, `createdate`;
-  - deals: `dealname`, `amount`, `closedate`, `pipeline`, `dealstage`, `createdate`.
+  - deals: `dealname`, `amount`, `closedate`, `pipeline`, `dealstage`, `createdate`;
+  - products: `name`, `price`, `description`, `createdate`.
 
-  For other types, **HubL**ocal shows every property it has, because the portal
-  had no records of them to check.
+  For other types (tickets, custom objects), **HubL**ocal shows every property
+  it has, because the portal had no records of them to check.
 - **`category`** is `"HUBSPOT_DEFINED"` for HubSpot's association types, or
   `"USER_DEFINED"` for labels you made. It must match exactly, case included,
   or HubSpot returns nothing. **`type_id`** is the association type's
@@ -113,8 +114,10 @@ time zone (`America/New_York`): HubSpot shows CRM dates in it.
   HubSpot formatted them this way even on a portal whose language was
   Serbian. It may follow an account setting; **HubL**ocal always uses US
   English, and the `--currency` option for the currency.
-- Only `$0` was checked, so how decimals print (**HubL**ocal gives `$1,234.5`)
-  is a guess.
+- Whole amounts print bare (`$0`, `$1,000`) and others with cents, rounded to
+  two places (`$1,234.50`, `$0.99`, `$1,234.57`), as on HubSpot. Not checked:
+  an amount that rounds to a whole number (`0.999`, which **HubL**ocal prints
+  as `$1.00`), negative amounts, and currencies whose usual decimals aren't 2.
 - With `formatting` set to `false`, dates are milliseconds since 1970, and
   enumerations their internal values.
 
@@ -134,7 +137,7 @@ prop=value&prop__op=value&order=prop&order=-prop&limit=10&offset=20
 |---|---|
 | `prop=v`, `prop__eq=v` | equal, ignoring case. Enumerations compare their internal value exactly: `lifecyclestage=lead` matches, `lifecyclestage=Lead` doesn't |
 | `__neq` | not equal; records with no value match |
-| `__lt`, `__lte`, `__gt`, `__gte` | numbers as numbers. Dates only as milliseconds since 1970 (`createdate__lt=1787257243500`): any other value on a date property, such as `2026-08-20`, matches nothing |
+| `__lt`, `__lte`, `__gt`, `__gte` | numbers as numbers; a value that isn't a number (`amount__gt=abc`) matches nothing. Dates only as milliseconds since 1970 (`createdate__lt=1787257243500`): any other value on a date property, such as `2026-08-20`, matches nothing |
 | `__in`, `__nin` | one of / none of a comma-separated list, ignoring case; `__nin` matches records with no value |
 | `__contains` | every word of the value is a word of the property, in any order and ignoring case: `hubspot` and `hubspot.com` match `bh@hubspot.com`, `spot.com` doesn't |
 | `__is_null`, `__not_null` | no value / a value |
@@ -147,12 +150,14 @@ These are different from HubDB's queries:
 - A property a filter names is added to each result, even when the filter is
   ignored.
 - Sorting is `order=prop` or `orderBy=prop` (repeatable, `-` for descending).
-  Without it, records come in id order. **HubL**ocal puts records with no value
-  last, which wasn't checked.
+  Without it, records come in id order. A record with no value sorts as the
+  smallest: first with `order=prop`, last with `order=-prop`. Records that tie
+  keep their order in both directions.
 - Values are percent-decoded (`%20`), but `+` stays a plus sign, unlike in a
   URL: `lastname=Johnson+(Sample+Contact)` matched nothing on HubSpot.
-- **HubL**ocal gives 10 records by default, treats `limit=0` as the default,
-  and returns at most 100 at a time. The portal had too few records to check
-  any of these; `limit=0` may also mean "no limit".
+- 10 records by default, and `limit=0` means the default, as on HubSpot.
+  For `limit=500` HubSpot returned all 12 records the portal had, so its
+  maximum is at least 12. **HubL**ocal returns at most 100 at a time, which
+  wasn't checked.
 - In the result, `offset` is where the next page starts, and `has_more` says
   whether there is one.

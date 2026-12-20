@@ -1203,6 +1203,24 @@
      "fieldType": "select"
     },
     {
+     "name": "hs_last_contacted_phone_number",
+     "label": "Last contacted phone number",
+     "type": "string",
+     "fieldType": "phonenumber"
+    },
+    {
+     "name": "hs_last_contacted_phone_number_nickname",
+     "label": "Last contacted number name",
+     "type": "string",
+     "fieldType": "text"
+    },
+    {
+     "name": "hs_last_contacted_phone_number_timestamp",
+     "label": "Last contacted date",
+     "type": "datetime",
+     "fieldType": "date"
+    },
+    {
      "name": "hs_last_metered_enrichment_timestamp",
      "label": "Last Metered Enrichment Timestamp",
      "type": "datetime",
@@ -1568,6 +1586,12 @@
      "fieldType": "checkbox"
     },
     {
+     "name": "hs_person_id",
+     "label": "Contact sourcing person ID",
+     "type": "string",
+     "fieldType": "text"
+    },
+    {
      "name": "hs_persona",
      "label": "Persona",
      "type": "enumeration",
@@ -1804,6 +1828,18 @@
     {
      "name": "hs_shared_user_ids",
      "label": "Shared users",
+     "type": "enumeration",
+     "fieldType": "checkbox"
+    },
+    {
+     "name": "hs_sms_communication_subscriptions_opted_in",
+     "label": "SMS subscription types: subscribed",
+     "type": "enumeration",
+     "fieldType": "checkbox"
+    },
+    {
+     "name": "hs_sms_communication_subscriptions_opted_out",
+     "label": "SMS subscription types: unsubscribed",
      "type": "enumeration",
      "fieldType": "checkbox"
     },
@@ -2730,6 +2766,158 @@
       "lifecyclestage": "lead",
       "website": "http://www.HubSpot.com"
      }
+    },
+    {
+     "id": "628365790959",
+     "properties": {
+      "createdate": "2026-12-20T01:46:43.907Z",
+      "email": "hublocal-test06@example.com",
+      "firstname": "Test06",
+      "hs_object_id": "628365790959",
+      "lastmodifieddate": "2026-12-20T01:46:57.234Z",
+      "jobtitle": "Role A",
+      "lastname": "Hublocaltest",
+      "lifecyclestage": "lead"
+     }
+    },
+    {
+     "id": "628365790960",
+     "properties": {
+      "createdate": "2026-12-20T01:46:43.907Z",
+      "email": "hublocal-test11@example.com",
+      "firstname": "Test11",
+      "hs_object_id": "628365790960",
+      "lastmodifieddate": "2026-12-20T01:46:57.631Z",
+      "jobtitle": "Role A",
+      "lastname": "Hublocaltest",
+      "lifecyclestage": "lead"
+     }
+    },
+    {
+     "id": "628365790961",
+     "properties": {
+      "createdate": "2026-12-20T01:46:43.907Z",
+      "email": "hublocal-test02@example.com",
+      "firstname": "Test02",
+      "hs_object_id": "628365790961",
+      "lastmodifieddate": "2026-12-20T01:46:51.910Z",
+      "jobtitle": "Role B",
+      "lastname": "Hublocaltest",
+      "lifecyclestage": "lead"
+     }
+    },
+    {
+     "id": "628365790962",
+     "properties": {
+      "createdate": "2026-12-20T01:46:43.907Z",
+      "email": "hublocal-test08@example.com",
+      "firstname": "Test08",
+      "hs_object_id": "628365790962",
+      "lastmodifieddate": "2026-12-20T01:46:51.608Z",
+      "jobtitle": "Role C",
+      "lastname": "Hublocaltest",
+      "lifecyclestage": "lead"
+     }
+    },
+    {
+     "id": "628365790963",
+     "properties": {
+      "createdate": "2026-12-20T01:46:43.907Z",
+      "email": "hublocal-test09@example.com",
+      "firstname": "Test09",
+      "hs_object_id": "628365790963",
+      "lastmodifieddate": "2026-12-20T01:46:57.013Z",
+      "jobtitle": "Role D",
+      "lastname": "Hublocaltest",
+      "lifecyclestage": "lead"
+     }
+    },
+    {
+     "id": "628365790964",
+     "properties": {
+      "createdate": "2026-12-20T01:46:43.907Z",
+      "email": "hublocal-test12@example.com",
+      "firstname": "Test12",
+      "hs_object_id": "628365790964",
+      "lastmodifieddate": "2026-12-20T01:46:57.632Z",
+      "jobtitle": "Role B",
+      "lastname": "Hublocaltest",
+      "lifecyclestage": "lead"
+     }
+    },
+    {
+     "id": "628365790965",
+     "properties": {
+      "createdate": "2026-12-20T01:46:43.907Z",
+      "email": "hublocal-test05@example.com",
+      "firstname": "Test05",
+      "hs_object_id": "628365790965",
+      "lastmodifieddate": "2026-12-20T01:46:57.462Z",
+      "jobtitle": "Role E",
+      "lastname": "Hublocaltest",
+      "lifecyclestage": "lead"
+     }
+    },
+    {
+     "id": "628365790966",
+     "properties": {
+      "createdate": "2026-12-20T01:46:43.907Z",
+      "email": "hublocal-test10@example.com",
+      "firstname": "Test10",
+      "hs_object_id": "628365790966",
+      "lastmodifieddate": "2026-12-20T01:46:57.019Z",
+      "lastname": "Hublocaltest",
+      "lifecyclestage": "lead"
+     }
+    },
+    {
+     "id": "628365790967",
+     "properties": {
+      "createdate": "2026-12-20T01:46:43.907Z",
+      "email": "hublocal-test01@example.com",
+      "firstname": "Test01",
+      "hs_object_id": "628365790967",
+      "lastmodifieddate": "2026-12-20T01:46:58.150Z",
+      "lastname": "Hublocaltest",
+      "lifecyclestage": "lead"
+     }
+    },
+    {
+     "id": "628365790968",
+     "properties": {
+      "createdate": "2026-12-20T01:46:43.907Z",
+      "email": "hublocal-test03@example.com",
+      "firstname": "Test03",
+      "hs_object_id": "628365790968",
+      "lastmodifieddate": "2026-12-20T01:46:57.656Z",
+      "jobtitle": "Role C",
+      "lastname": "Hublocaltest",
+      "lifecyclestage": "lead"
+     }
+    },
+    {
+     "id": "628365790969",
+     "properties": {
+      "createdate": "2026-12-20T01:46:43.907Z",
+      "email": "hublocal-test04@example.com",
+      "firstname": "Test04",
+      "hs_object_id": "628365790969",
+      "lastmodifieddate": "2026-12-20T01:46:58.048Z",
+      "lastname": "Hublocaltest",
+      "lifecyclestage": "lead"
+     }
+    },
+    {
+     "id": "628365791930",
+     "properties": {
+      "createdate": "2026-12-20T01:46:43.907Z",
+      "email": "hublocal-test07@example.com",
+      "firstname": "Test07",
+      "hs_object_id": "628365791930",
+      "lastmodifieddate": "2026-12-20T01:46:58.227Z",
+      "lastname": "Hublocaltest",
+      "lifecyclestage": "lead"
+     }
     }
    ]
   },
@@ -2839,7 +3027,19 @@
      "name": "description",
      "label": "Description",
      "type": "string",
-     "fieldType": "textarea"
+     "fieldType": "textarea",
+     "description": "A short statement about the company's mission and goals.",
+     "groupName": "companyinformation",
+     "options": [],
+     "displayOrder": 17,
+     "calculated": false,
+     "externalOptions": false,
+     "hasUniqueValue": false,
+     "hidden": false,
+     "hubspotDefined": true,
+     "formField": true,
+     "textDisplayHint": "multi_line",
+     "dataSensitivity": "non_sensitive"
     },
     {
      "name": "domain",
@@ -5305,6 +5505,18 @@
       "name": "HubSpot",
       "website": "hubspot.com"
      }
+    },
+    {
+     "id": "381967567561",
+     "properties": {
+      "createdate": "2026-12-20T01:46:50.366Z",
+      "domain": "hublocal.test",
+      "hs_lastmodifieddate": "2026-12-20T01:48:05.336Z",
+      "hs_object_id": "381967567561",
+      "lifecyclestage": "opportunity",
+      "name": "HubLocal Test Co",
+      "website": "hublocal.test"
+     }
     }
    ]
   },
@@ -5437,7 +5649,19 @@
      "name": "description",
      "label": "Deal Description",
      "type": "string",
-     "fieldType": "textarea"
+     "fieldType": "textarea",
+     "description": "Description of the deal",
+     "groupName": "dealinformation",
+     "options": [],
+     "displayOrder": 9,
+     "calculated": false,
+     "externalOptions": false,
+     "hasUniqueValue": false,
+     "hidden": false,
+     "hubspotDefined": true,
+     "formField": false,
+     "textDisplayHint": "multi_line",
+     "dataSensitivity": "non_sensitive"
     },
     {
      "name": "ecosystem_trx_listing_type",
@@ -6681,6 +6905,475 @@
       "hs_object_id": "347122577097",
       "pipeline": "hs-eco-trx-pipeline"
      }
+    },
+    {
+     "id": "383312065240",
+     "properties": {
+      "amount": "1234.5",
+      "createdate": "2026-12-20T01:46:50.808Z",
+      "dealname": "hublocal-test-a",
+      "dealstage": "appointmentscheduled",
+      "hs_lastmodifieddate": "2026-12-20T01:47:01.569Z",
+      "hs_object_id": "383312065240",
+      "pipeline": "default"
+     }
+    },
+    {
+     "id": "383312065241",
+     "properties": {
+      "amount": "1234.567",
+      "createdate": "2026-12-20T01:46:52.057Z",
+      "dealname": "hublocal-test-d",
+      "dealstage": "appointmentscheduled",
+      "hs_lastmodifieddate": "2026-12-20T01:46:59.498Z",
+      "hs_object_id": "383312065241",
+      "pipeline": "default"
+     }
+    },
+    {
+     "id": "383351618280",
+     "properties": {
+      "amount": "1000",
+      "createdate": "2026-12-20T01:46:51.253Z",
+      "dealname": "hublocal-test-b",
+      "dealstage": "appointmentscheduled",
+      "hs_lastmodifieddate": "2026-12-20T01:46:59.695Z",
+      "hs_object_id": "383351618280",
+      "pipeline": "default"
+     }
+    },
+    {
+     "id": "383611990757",
+     "properties": {
+      "amount": "0",
+      "createdate": "2026-12-20T01:46:52.396Z",
+      "dealname": "hublocal-test-e",
+      "dealstage": "appointmentscheduled",
+      "hs_lastmodifieddate": "2026-12-20T01:48:09.159Z",
+      "hs_object_id": "383611990757",
+      "pipeline": "default"
+     }
+    },
+    {
+     "id": "383801336547",
+     "properties": {
+      "amount": "0.99",
+      "createdate": "2026-12-20T01:46:51.662Z",
+      "dealname": "hublocal-test-c",
+      "dealstage": "appointmentscheduled",
+      "hs_lastmodifieddate": "2026-12-20T01:47:01.673Z",
+      "hs_object_id": "383801336547",
+      "pipeline": "default"
+     }
+    }
+   ]
+  },
+  "product": {
+   "properties": [
+    {
+     "name": "amount",
+     "label": "Net price",
+     "type": "number",
+     "fieldType": "number",
+     "showCurrencySymbol": true
+    },
+    {
+     "name": "createdate",
+     "label": "Create Date",
+     "type": "datetime",
+     "fieldType": "date"
+    },
+    {
+     "name": "description",
+     "label": "Product description",
+     "type": "string",
+     "fieldType": "textarea"
+    },
+    {
+     "name": "discount",
+     "label": "Unit discount",
+     "type": "number",
+     "fieldType": "number"
+    },
+    {
+     "name": "hs_all_accessible_team_ids",
+     "label": "All teams",
+     "type": "enumeration",
+     "fieldType": "checkbox"
+    },
+    {
+     "name": "hs_all_assigned_business_unit_ids",
+     "label": "Business units",
+     "type": "enumeration",
+     "fieldType": "checkbox"
+    },
+    {
+     "name": "hs_all_owner_ids",
+     "label": "All owner IDs",
+     "type": "enumeration",
+     "fieldType": "checkbox"
+    },
+    {
+     "name": "hs_all_team_ids",
+     "label": "All team IDs",
+     "type": "enumeration",
+     "fieldType": "checkbox"
+    },
+    {
+     "name": "hs_avatar_filemanager_key",
+     "label": "Avatar FileManager key",
+     "type": "string",
+     "fieldType": "text"
+    },
+    {
+     "name": "hs_bundle_grouping_config_id",
+     "label": "Bundle Grouping Config ID",
+     "type": "number",
+     "fieldType": "number"
+    },
+    {
+     "name": "hs_bundle_pricing_type",
+     "label": "Pricing",
+     "type": "enumeration",
+     "fieldType": "radio"
+    },
+    {
+     "name": "hs_bundle_type",
+     "label": "Bundle type",
+     "type": "enumeration",
+     "fieldType": "select"
+    },
+    {
+     "name": "hs_cost_of_goods_sold",
+     "label": "Unit cost",
+     "type": "number",
+     "fieldType": "number"
+    },
+    {
+     "name": "hs_created_by_user_id",
+     "label": "Created by user ID",
+     "type": "number",
+     "fieldType": "number"
+    },
+    {
+     "name": "hs_createdate",
+     "label": "Object create date/time",
+     "type": "datetime",
+     "fieldType": "date"
+    },
+    {
+     "name": "hs_discount_percentage",
+     "label": "Discount Percentage",
+     "type": "number",
+     "fieldType": "number"
+    },
+    {
+     "name": "hs_folder",
+     "label": "Folder",
+     "type": "enumeration",
+     "fieldType": "select"
+    },
+    {
+     "name": "hs_folder_id",
+     "label": "Folder Id",
+     "type": "number",
+     "fieldType": "number"
+    },
+    {
+     "name": "hs_folder_name",
+     "label": "Folder name",
+     "type": "string",
+     "fieldType": "text"
+    },
+    {
+     "name": "hs_images",
+     "label": "Image Url",
+     "type": "string",
+     "fieldType": "text"
+    },
+    {
+     "name": "hs_inventory_quantity",
+     "label": "Inventory Quantity",
+     "type": "number",
+     "fieldType": "number"
+    },
+    {
+     "name": "hs_lastmodifieddate",
+     "label": "Last Modified Date",
+     "type": "datetime",
+     "fieldType": "date"
+    },
+    {
+     "name": "hs_merged_object_ids",
+     "label": "Merged record IDs",
+     "type": "enumeration",
+     "fieldType": "checkbox"
+    },
+    {
+     "name": "hs_object_id",
+     "label": "Record ID",
+     "type": "number",
+     "fieldType": "number"
+    },
+    {
+     "name": "hs_object_source",
+     "label": "Record creation source",
+     "type": "string",
+     "fieldType": "text"
+    },
+    {
+     "name": "hs_object_source_detail_1",
+     "label": "Record source detail 1",
+     "type": "string",
+     "fieldType": "text"
+    },
+    {
+     "name": "hs_object_source_detail_2",
+     "label": "Record source detail 2",
+     "type": "string",
+     "fieldType": "text"
+    },
+    {
+     "name": "hs_object_source_detail_3",
+     "label": "Record source detail 3",
+     "type": "string",
+     "fieldType": "text"
+    },
+    {
+     "name": "hs_object_source_id",
+     "label": "Record creation source ID",
+     "type": "string",
+     "fieldType": "text"
+    },
+    {
+     "name": "hs_object_source_label",
+     "label": "Record source",
+     "type": "enumeration",
+     "fieldType": "select"
+    },
+    {
+     "name": "hs_object_source_user_id",
+     "label": "Record creation source user ID",
+     "type": "number",
+     "fieldType": "number"
+    },
+    {
+     "name": "hs_owning_teams",
+     "label": "Owning Teams",
+     "type": "enumeration",
+     "fieldType": "checkbox"
+    },
+    {
+     "name": "hs_pinned_engagement_id",
+     "label": "Pinned engagement ID",
+     "type": "number",
+     "fieldType": "number"
+    },
+    {
+     "name": "hs_pricing_model",
+     "label": "Pricing model",
+     "type": "enumeration",
+     "fieldType": "select"
+    },
+    {
+     "name": "hs_product_bundle_supported_currencies",
+     "label": "Product bundle supported currencies",
+     "type": "enumeration",
+     "fieldType": "calculation_rollup"
+    },
+    {
+     "name": "hs_product_classification",
+     "label": "Product Classification",
+     "type": "enumeration",
+     "fieldType": "select"
+    },
+    {
+     "name": "hs_product_supported_currencies",
+     "label": "Product supported currencies",
+     "type": "enumeration",
+     "fieldType": "checkbox"
+    },
+    {
+     "name": "hs_product_type",
+     "label": "Product type",
+     "type": "enumeration",
+     "fieldType": "select"
+    },
+    {
+     "name": "hs_read_only",
+     "label": "Read only object",
+     "type": "bool",
+     "fieldType": "booleancheckbox"
+    },
+    {
+     "name": "hs_recurring_billing_period",
+     "label": "Term",
+     "type": "string",
+     "fieldType": "text"
+    },
+    {
+     "name": "hs_recurring_billing_start_date",
+     "label": "Start Date",
+     "type": "date",
+     "fieldType": "date"
+    },
+    {
+     "name": "hs_rich_text_description",
+     "label": "Description",
+     "type": "string",
+     "fieldType": "html"
+    },
+    {
+     "name": "hs_shared_team_ids",
+     "label": "Shared teams",
+     "type": "enumeration",
+     "fieldType": "checkbox"
+    },
+    {
+     "name": "hs_shared_user_ids",
+     "label": "Shared users",
+     "type": "enumeration",
+     "fieldType": "checkbox"
+    },
+    {
+     "name": "hs_sku",
+     "label": "SKU",
+     "type": "string",
+     "fieldType": "text"
+    },
+    {
+     "name": "hs_status",
+     "label": "Status",
+     "type": "enumeration",
+     "fieldType": "select"
+    },
+    {
+     "name": "hs_supported_currencies",
+     "label": "Supported currencies",
+     "type": "enumeration",
+     "fieldType": "calculation_equation"
+    },
+    {
+     "name": "hs_tax_category",
+     "label": "Tax Category",
+     "type": "enumeration",
+     "fieldType": "select"
+    },
+    {
+     "name": "hs_tier_prices",
+     "label": "Tier Prices",
+     "type": "string",
+     "fieldType": "text"
+    },
+    {
+     "name": "hs_tier_ranges",
+     "label": "Tier Ranges",
+     "type": "string",
+     "fieldType": "text"
+    },
+    {
+     "name": "hs_unique_creation_key",
+     "label": "Unique creation key",
+     "type": "string",
+     "fieldType": "text"
+    },
+    {
+     "name": "hs_updated_by_user_id",
+     "label": "Updated by user ID",
+     "type": "number",
+     "fieldType": "number"
+    },
+    {
+     "name": "hs_url",
+     "label": "URL",
+     "type": "string",
+     "fieldType": "text"
+    },
+    {
+     "name": "hs_user_ids_of_all_notification_followers",
+     "label": "User IDs of all notification followers",
+     "type": "enumeration",
+     "fieldType": "checkbox"
+    },
+    {
+     "name": "hs_user_ids_of_all_notification_unfollowers",
+     "label": "User IDs of all notification unfollowers",
+     "type": "enumeration",
+     "fieldType": "checkbox"
+    },
+    {
+     "name": "hs_user_ids_of_all_owners",
+     "label": "User IDs of all owners",
+     "type": "enumeration",
+     "fieldType": "checkbox"
+    },
+    {
+     "name": "hs_was_imported",
+     "label": "Performed in an import",
+     "type": "bool",
+     "fieldType": "booleancheckbox"
+    },
+    {
+     "name": "hubspot_owner_assigneddate",
+     "label": "Owner assigned date",
+     "type": "datetime",
+     "fieldType": "date"
+    },
+    {
+     "name": "hubspot_owner_id",
+     "label": "Owner",
+     "type": "enumeration",
+     "fieldType": "select"
+    },
+    {
+     "name": "hubspot_team_id",
+     "label": "HubSpot Team",
+     "type": "enumeration",
+     "fieldType": "select"
+    },
+    {
+     "name": "name",
+     "label": "Name",
+     "type": "string",
+     "fieldType": "text"
+    },
+    {
+     "name": "price",
+     "label": "Unit price",
+     "type": "number",
+     "fieldType": "number",
+     "showCurrencySymbol": true
+    },
+    {
+     "name": "quantity",
+     "label": "Quantity",
+     "type": "number",
+     "fieldType": "number"
+    },
+    {
+     "name": "recurringbillingfrequency",
+     "label": "Billing frequency",
+     "type": "enumeration",
+     "fieldType": "select"
+    },
+    {
+     "name": "tax",
+     "label": "Tax",
+     "type": "number",
+     "fieldType": "number"
+    }
+   ],
+   "records": [
+    {
+     "id": "368253395677",
+     "properties": {
+      "createdate": "2026-12-20T01:46:52.859Z",
+      "description": "A made-up product for HubLocal tests",
+      "hs_lastmodifieddate": "2026-12-20T01:46:52.859Z",
+      "hs_object_id": "368253395677",
+      "name": "hublocal-test-product",
+      "price": "9.5"
+     }
     }
    ]
   }
@@ -6691,7 +7384,7 @@
    "fromId": "538462742226",
    "toType": "company",
    "toId": "341162154729",
-   "typeId": 279,
+   "typeId": 1,
    "category": "HUBSPOT_DEFINED"
   },
   {
@@ -6699,7 +7392,15 @@
    "fromId": "538462742226",
    "toType": "company",
    "toId": "341162154729",
-   "typeId": 1,
+   "typeId": 279,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "contact",
+   "fromId": "538464030430",
+   "toType": "company",
+   "toId": "341162154729",
+   "typeId": 279,
    "category": "HUBSPOT_DEFINED"
   },
   {
@@ -6712,9 +7413,97 @@
   },
   {
    "fromType": "contact",
-   "fromId": "538464030430",
+   "fromId": "628365790959",
    "toType": "company",
-   "toId": "341162154729",
+   "toId": "381967567561",
+   "typeId": 279,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "contact",
+   "fromId": "628365790960",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 279,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "contact",
+   "fromId": "628365790961",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 279,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "contact",
+   "fromId": "628365790962",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 279,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "contact",
+   "fromId": "628365790963",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 279,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "contact",
+   "fromId": "628365790964",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 279,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "contact",
+   "fromId": "628365790965",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 279,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "contact",
+   "fromId": "628365790966",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 279,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "contact",
+   "fromId": "628365790967",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 279,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "contact",
+   "fromId": "628365790968",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 279,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "contact",
+   "fromId": "628365790969",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 279,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "contact",
+   "fromId": "628365791930",
+   "toType": "company",
+   "toId": "381967567561",
    "typeId": 279,
    "category": "HUBSPOT_DEFINED"
   },
@@ -6748,6 +7537,262 @@
    "toType": "contact",
    "toId": "538464030430",
    "typeId": 2,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "contact",
+   "toId": "628365790959",
+   "typeId": 280,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "contact",
+   "toId": "628365790960",
+   "typeId": 280,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "contact",
+   "toId": "628365790961",
+   "typeId": 280,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "contact",
+   "toId": "628365790962",
+   "typeId": 280,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "contact",
+   "toId": "628365790963",
+   "typeId": 280,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "contact",
+   "toId": "628365790964",
+   "typeId": 280,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "contact",
+   "toId": "628365790965",
+   "typeId": 280,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "contact",
+   "toId": "628365790966",
+   "typeId": 280,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "contact",
+   "toId": "628365790967",
+   "typeId": 280,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "contact",
+   "toId": "628365790968",
+   "typeId": 280,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "contact",
+   "toId": "628365790969",
+   "typeId": 280,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "contact",
+   "toId": "628365791930",
+   "typeId": 280,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "deal",
+   "toId": "383312065240",
+   "typeId": 6,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "deal",
+   "toId": "383312065240",
+   "typeId": 342,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "deal",
+   "toId": "383312065241",
+   "typeId": 6,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "deal",
+   "toId": "383312065241",
+   "typeId": 342,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "deal",
+   "toId": "383351618280",
+   "typeId": 6,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "deal",
+   "toId": "383351618280",
+   "typeId": 342,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "deal",
+   "toId": "383611990757",
+   "typeId": 6,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "deal",
+   "toId": "383611990757",
+   "typeId": 342,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "deal",
+   "toId": "383801336547",
+   "typeId": 6,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "company",
+   "fromId": "381967567561",
+   "toType": "deal",
+   "toId": "383801336547",
+   "typeId": 342,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "deal",
+   "fromId": "383312065240",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 5,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "deal",
+   "fromId": "383312065240",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 341,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "deal",
+   "fromId": "383312065241",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 5,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "deal",
+   "fromId": "383312065241",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 341,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "deal",
+   "fromId": "383351618280",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 5,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "deal",
+   "fromId": "383351618280",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 341,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "deal",
+   "fromId": "383611990757",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 5,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "deal",
+   "fromId": "383611990757",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 341,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "deal",
+   "fromId": "383801336547",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 5,
+   "category": "HUBSPOT_DEFINED"
+  },
+  {
+   "fromType": "deal",
+   "fromId": "383801336547",
+   "toType": "company",
+   "toId": "381967567561",
+   "typeId": 341,
    "category": "HUBSPOT_DEFINED"
   }
  ]
