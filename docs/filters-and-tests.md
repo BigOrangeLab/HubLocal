@@ -39,7 +39,7 @@ as on HubSpot.
 | `indent` | `width=4, indentfirst=false` | Indent each line except the first, blank lines included. `width` can also be a string. |
 | `format` | `*args` | `%`-style formatting: `"%s has %d"\|format(name, n)`. |
 | `urlize` | `trim_url_limit, nofollow=false, target` | Turn URLs and email addresses into links. Returns a plain string, as Jinjava does, so with autoescape on the result is escaped. |
-| `string` | | Convert to a string. |
+| `string` | | Convert to a string. `none`, and a name that isn't defined, give `null`, as in Jinjava. |
 | `reverse` | | Reverse a string or a list. |
 | `md5`, `sha256` | | Hex digest. |
 | `base64encode`, `base64decode` | | UTF-8 Base64. |

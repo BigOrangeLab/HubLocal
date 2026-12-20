@@ -18,6 +18,7 @@ renders the same cases on a real portal and records what it produced.
 | `dynamic-check.ts` | Compares HubDB dynamic pages with a published page made from `fixtures/hl_dynamic.html` (#36); `--write` records what it printed in `dynamic-results.json`. |
 | `crm-setup.ts` | Creates the made-up CRM records the `crm_paging_*`, `crm_currency_decimals`, `crm_sort_missing_values`, `crm_product_defaults` and `crm_number_filter_text` cases read: contacts `Test01`–`Test12 Hublocaltest` (`hublocal-testNN@example.com`), a `HubLocal Test Co` company, `hublocal-test-*` deals and a product. Needs a key with CRM write scopes, or make the same records by hand. If the key can't read products, pass `crm-snapshot.ts` a `--products <file>` with the products API responses. |
 | `crm.json` | CRM snapshot (the `crm import` format) for the `crm_*` cases: HubSpot's sample records (the HubSpot company, its two sample contacts and one deal) and the made-up records from `crm-setup.ts`, with property definitions trimmed to name, label and type except for those the cases read. Every definition is kept, because their number decides the HashMap order of `crm_property_definitions`. |
+| `content.json` | The files the `hs_file_*` cases read: a test image and PDF uploaded to the portal's file manager (`hublocal-conformance/files`), as the Files v3 API gives them. |
 | `known-differences.json` | Accepted differences, each with its reason. |
 
 ## Comparing (no portal needed)
