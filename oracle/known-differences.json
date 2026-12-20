@@ -1,6 +1,7 @@
 {
   "string_methods": "Jinjava prints a Java array's memory address for 'a,b'.split(','); hublocal prints the list. Iterating it works the same.",
   "f_reverse": "Jinjava 2.8.3's reverse filter returns a Java array, which prints as a memory address. HubSpot prints the list, as hublocal does.",
+  "f_escape_safe": "The last part uses escape_html, a HubSpot-only filter that open-source Jinjava lacks (it prints nothing). The rest matches Jinjava, and all of it is checked against a real portal.",
   "f_currency": "format_currency_value is a HubSpot-only filter that open-source Jinjava lacks. It is checked against a real portal (npm run oracle -- --against hubspot).",
   "float_context": "Context values come from JSON in this harness, so 2.0 arrives as the integer 2. Real HubSpot values can carry the float type.",
   "f_escapejs": "HubSpot escapes < > & and ' as \\uXXXX in escapejs; open-source Jinjava 2.8.3 doesn't. hublocal follows HubSpot.",
@@ -18,5 +19,9 @@
   "fu_eq_safe_both": "In Jinjava only |safe makes a SafeString, a separate class that can't be read as a number and equals only itself. hublocal also uses SafeString for escaped filter output (|escape), which is a plain String in Jinjava, so it treats every SafeString as a string to keep ('1'|escape) == 1 right.",
   "dl_ampm": "%p uses Java's own locale data: ja is 午後, but HubSpot prints PM for Serbian where Intl (and Java 21's CLDR) say по подне, so hublocal keeps AM/PM everywhere.",
   "dl_zone_paris": "Short zone names outside the US (CET for Europe/Paris, IST for Asia/Kolkata) come from Java's own zone data; Intl only has GMT+1 and GMT+5:30, and in Serbian GMT-5 for New York.",
-  "tojson_sorted_keys": "HubSpot's tojson writes dict keys in alphabetical order, at every level (oracle/hubspot-results.json); open-source Jinjava keeps insertion order. HubLocal follows HubSpot."
+  "tojson_sorted_keys": "HubSpot's tojson writes dict keys in alphabetical order, at every level (oracle/hubspot-results.json); open-source Jinjava keeps insertion order. HubLocal follows HubSpot.",
+  "f_striptags_html5_entities": "HubSpot's jsoup decodes the longest name that works without ';' at the start of a longer one (&copy2026 is ©2026, &notit; is ¬it;), as browsers do; the jsoup inside open-source Jinjava 2.8.3 leaves them as written. HubLocal follows HubSpot (oracle/hubspot-results.json).",
+  "f_striptags_markup": "HubSpot's jsoup reads <![CDATA[y]]> in HTML as a comment and drops it; the jsoup inside open-source Jinjava 2.8.3 keeps y as text. HubLocal follows HubSpot (oracle/hubspot-results.json).",
+  "f_striptags_nbsp_controls": "HubSpot's newer jsoup drops &#0; (open-source Jinjava 2.8.3 writes &#x0;). Everything else matches both. HubLocal follows HubSpot (oracle/hubspot-results.json).",
+  "f_striptags_rawtext": "HubSpot's newer jsoup drops the contents of iframe, xmp and noembed as it does script's; open-source Jinjava 2.8.3 keeps them as text. Everything else matches both. HubLocal follows HubSpot (oracle/hubspot-results.json)."
 }

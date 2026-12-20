@@ -48,6 +48,44 @@ describe('expressions', () => {
     assert.equal(res.output, '[]');
     assert.match(res.warnings[0].message, /Chained comparisons/);
   });
+  test('a test straight after a filter is a syntax error, as on HubSpot (#120)', () => {
+    const res = env.fromString('{% set u = "https://x" %}[{% if u|lower is string_startingwith "https" %}y{% else %}n{% endif %}][{{ u|lower is string }}][{{ (u|lower) is string }}][{{ u is string }}]').renderWithDetails();
+    assert.equal(res.output, '[n][][true][true]');
+    assert.equal(res.warnings.length, 2);
+    assert.match(res.warnings[0].message, /A test can't follow a filter/);
+  });
+  test('a bad macro default is empty and the other defaults still work, as in Jinjava', () => {
+    const res = env.fromString('A{% macro m(a="x"|lower is string, b=[1, 2]|length) %}[{{ a }}][{{ b }}]{% endmacro %}{{ m() }}B{% macro n(a=1 < 2 < 3) %}[{{ a }}]{% endmacro %}{{ n() }}C').renderWithDetails();
+    assert.equal(res.output, 'A[][2]B[]C');
+    assert.equal(res.warnings.length, 2);
+  });
+  // Jinjava reads cycle values as text or variable names, never expressions
+  // (cycle_values_* and cycle_unbalanced* oracle cases, on Jinjava and a portal).
+  test('cycle values are text or variable names', () => {
+    assert.equal(r('{% for i in [1,2,3] %}[{% cycle 1<2<3,"b" %}]{% endfor %}'), '[1<2<3][b][1<2<3]');
+    assert.equal(r("{% set x = 'X' %}{% set d = {'k': 'K'} %}{% for i in range(5) %}[{% cycle x,d.k,d.nope,nope,'q\\'s' %}]{% endfor %}"), "[X][K][d.nope][nope][q's]");
+    assert.equal(r("{% set l = ['a','b'] %}{% for i in range(3) %}[{% cycle l %}]{% endfor %}[{% cycle 'solo' %}][{% cycle ,'a', %}]"), '[a][b][a][solo][a]');
+    assert.equal(r("{% cycle x,'b',3 as c %}{{ c }}|{{ c[2] is string }}", { x: 'X' }), '[X, b, 3]|true');
+  });
+  test('cycle: quotes inside, list indexes, and autoescape', () => {
+    assert.equal(r(`{% for i in [1,2,3] %}[{% cycle 'a'b'c',"q\\"r",'d\\'' %}]{% endfor %}`), `['a'b'c'][q"r][d']`);
+    assert.equal(r("{% set l = ['a','b'] %}{% for i in [1,2,3] %}[{% cycle l.0,l.1,l.5 %}]{% endfor %}"), '[a][b][l.5]');
+    // A tag's output: autoescape leaves it alone.
+    assert.equal(r("{% autoescape %}{% for i in [1,2] %}[{% cycle s,'<b>' %}]{% endfor %}{% endautoescape %}", { s: '<i>' }), '[<i>][<b>]');
+  });
+  test('a cycle value with unbalanced quotes blanks the page, but only when it runs', () => {
+    const fatal = env.fromString('A{% for i in [1,2] %}{% cycle "x"|lower,"b" %}{% endfor %}B').renderWithDetails();
+    assert.equal(fatal.output, '');
+    assert.match(fatal.warnings[0].message, /unbalanced quotes.*renders nothing at all/);
+    assert.equal(r('A{% if false %}{% cycle "x"|lower,"b" %}{% endif %}B'), 'AB');
+    // Inside a macro, only that call renders nothing.
+    assert.equal(r('A{% macro m() %}{% cycle "x"|y,"b" %}{% endmacro %}[{{ m() }}]B'), 'A[]B');
+    // A list of anything but strings fails too (none prints "null").
+    assert.equal(r('A{% set m = [1, 2] %}{% for i in [1,2] %}{% cycle m %}{% endfor %}B'), '');
+    assert.equal(r("{% set m = ['a', none] %}{% for i in [1,2] %}[{% cycle m %}]{% endfor %}"), '[a][null]');
+    // One value that names something other than a list fails too.
+    assert.equal(r("A{% set s = 'abc' %}{% for i in [1,2] %}{% cycle s %}{% endfor %}B"), '');
+  });
   test('not binds tighter than == (JUEL)', () => assert.equal(r('{{ not "a" == "b" }} {{ not 1 in [2] }} {{ not [1]|length }}'), 'false false false'));
   test('in / not in', () => assert.equal(r('{{ 2 in [1,2] }} {{ "z" not in "abc" }} {{ "k" in {"k": 1} }}'), 'true true true'));
   test('or returns an operand, and returns a boolean', () => assert.equal(r('{{ none or "fallback" }} {{ "x" and "y" }}'), 'fallback true'));
@@ -138,6 +176,67 @@ describe('tags', () => {
   test('syntax errors are thrown with a line number', () => {
     assert.throws(() => r('\n\n{% if %}'), (e: unknown) => e instanceof TemplateSyntaxError && e.line === 3);
     assert.throws(() => r('{% for x in y %}'), /Unclosed "for"/);
+  });
+});
+
+// Jinjava runs a macro in a child of the scope it's called from. A macro from
+// another file also brings that file's top-level variables (checked with
+// Jinjava 2.8.3; the same-file cases are macro_scope_* in oracle/cases.json).
+describe('macro scope', () => {
+  const loader = new MemoryLoader({
+    'lib.html': "{% macro m() %}[{{ x }}|{{ module.heading }}|{{ d }}]{% endmacro %}{% set d = 'D' %}",
+    'lib2.html': "{% set d = 'D2' %}{% macro h() %}<{{ d }}|{{ x }}>{% endmacro %}{% macro m() %}{% set x = 'inner' %}{{ h() }}|{{ d }}{% endmacro %}"
+      + "{% macro w() %}({{ caller() }}){% endmacro %}{% set top = x %}{% macro t() %}{{ top }}{% endmacro %}",
+    'inc.html': '{% macro im() %}[{{ x }}]{% endmacro %}',
+  });
+  const menv = new Environment({ loader });
+  const mr = (src: string) => menv.fromString(src).render();
+
+  test('an imported macro sees the caller\'s variables', () => {
+    assert.equal(mr("{% set x = 5 %}{% set module = {'heading': 'H'} %}{% from 'lib.html' import m %}{{ m() }}"), '[5|H|D]');
+    assert.equal(mr("{% set x = 5 %}{% import 'lib.html' as L %}{{ L.m() }}"), '[5||D]');
+  });
+  test('a loop variable at the call wins', () => {
+    assert.equal(mr("{% from 'lib.html' import m %}{% set x = 6 %}{% for x in [7] %}{{ m() }}{% endfor %}"), '[7||D]');
+  });
+  test('the macro file\'s own variables win over the caller\'s, and don\'t leak', () => {
+    assert.equal(mr("{% set d = 'C' %}{% from 'lib.html' import m %}{{ m() }}{{ d }}"), '[||D]C');
+  });
+  test('macros from the same file call each other in the calling macro\'s scope', () => {
+    assert.equal(mr("{% set x = 1 %}{% from 'lib2.html' import m %}{{ m() }}[{{ x }}]"), '<D2|inner>|D2[1]');
+  });
+  test('a call block body sees the page\'s variables', () => {
+    assert.equal(mr("{% set x = 1 %}{% from 'lib2.html' import w %}{% set y = 'Y' %}{% call w() %}{{ y }}{{ x }}{% endcall %}"), '(Y1)');
+  });
+  test('an imported file\'s top-level code reads the importer\'s variables', () => {
+    assert.equal(mr("{% set x = 9 %}{% from 'lib2.html' import t %}{{ t() }}"), '9');
+  });
+  // Jinjava's ImportTag.integrateChild: with no "as", the file's macros and
+  // variables go into the importer's context, and its output is dropped (#93).
+  test('a bare import puts the file\'s macros and variables in the current scope', () => {
+    assert.equal(mr("{% set x = 5 %}{% import 'lib.html' %}{{ m() }}{{ d }}"), '[5||D]D');
+    assert.equal(mr("{% set d = 'C' %}{% import 'lib.html' %}{{ d }}"), 'D');
+    assert.equal(mr("{% import 'lib2.html' with context %}{{ h() }}"), '<D2|>');
+    // Inside a loop, the values last until the loop ends, as a set there would.
+    assert.equal(mr("{% set d = 'C' %}{% for i in [1] %}{% import 'lib.html' %}{{ d }}{% endfor %}{{ d }}"), 'DC');
+    const env = new Environment({ loader: new MemoryLoader({
+      'vars.css': "body { color: red; }\n{% set brand = '#336699' %}",
+      'main.css': "{% import './vars.css' %}\na { color: {{ brand }}; }",
+    }) });
+    const res = env.getTemplate('main.css').renderWithDetails();
+    assert.equal(res.output, '\na { color: #336699; }');
+    assert.deepEqual(res.warnings, []);
+  });
+  test('a bare import of a missing file warns and renders the rest', () => {
+    const res = menv.fromString("a{% import 'nope.html' %}b").renderWithDetails();
+    assert.equal(res.output, 'ab');
+    assert.match(res.warnings[0].message, /Template not found: "nope\.html"/);
+  });
+  test('a macro from an include follows the call site', () => {
+    assert.equal(mr("{% set x = 3 %}{% include 'inc.html' %}{{ im() }}{% for x in [4] %}{{ im() }}{% endfor %}"), '[3][4]');
+  });
+  test('a parameter given no value lets the caller\'s variable show through', () => {
+    assert.equal(mr("{% set a = 'out' %}{% macro m(a) %}[{{ a }}]{% endmacro %}{{ m('in') }}{{ m() }}"), '[in][out]');
   });
 });
 

@@ -29,8 +29,10 @@ portal (the `dnd_*` cases in `oracle/hubspot-cases.json`) unless it says
 otherwise.
 
 On HubSpot, once someone edits the page, the editor's saved layout replaces
-what the template says. That's stored in the portal, so **HubL**ocal always
-renders the template's layout.
+what the template says. That's stored in the portal: **HubL**ocal renders the
+template's layout, unless you render a page pulled from HubSpot, which prints
+its saved layout with the same markup (see
+[Rendering a pulled page](content.md#rendering-a-pulled-page)).
 
 ## What goes where
 
@@ -59,7 +61,8 @@ HubSpot reads the tags inside an area as a layout, not as template code:
 
 Arguments work as they do for [`{% module %}`](modules.md#tag-arguments): they
 aren't HubL expressions, and **an unquoted value swallows the arguments after
-it**. `width=8 offset=4` sets neither; write `width="8" offset="4"`.
+it** unless a comma ends it. `width=8 offset=4` sets neither; write
+`width="8" offset="4"`, or `width=8, offset=4`.
 
 - `dnd_area`: the name comes first. `class` is added to the outer `<div>`.
 - `dnd_column` and `dnd_module`: `width` (default 12) and `offset` (default 0)
@@ -100,5 +103,7 @@ The class starts with `<area>-row-<i>` for the i-th section (from 0),
 column, and `<area>-module-<n>` for a module. Empty or false values add
 nothing. `full_width` together with `max_width` drops every style class except
 vertical alignment. The classes come out in the order of a Java `HashSet`, as
-on HubSpot. **HubL**ocal doesn't generate the CSS behind them: HubSpot puts it
-in the page's `<style>` from the editor's settings.
+on HubSpot. From a template's arguments, **HubL**ocal doesn't generate the
+CSS behind them. For a page pulled with `hublocal content pull` and rendered
+with `--page`, it does print the CSS behind the saved styles, as HubSpot does:
+see [Styles saved in the editor](content.md#styles-saved-in-the-editor).

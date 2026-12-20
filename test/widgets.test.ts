@@ -108,3 +108,55 @@ test('widget_block: no_wrapper, export, tag-vs-attribute, attribute aliases, ser
   assert.match(form.output, /type_form.*hublocal-placeholder/);
   assert.match(render('[{{ cta(guid="a") }}]').warnings[0].message, /^cta\("a"\)/);
 });
+
+// A published page: the Contact Us module's
+// {% inline_rich_text field="text_after_form" value="{{ module.text_after_form }}" %}
+// printed its rich text as saved, in a <div> naming the field, with the module's id.
+test('inline_rich_text prints the value in a div that names the field', () => {
+  const env = createHublEnvironment({ loader: new MemoryLoader({
+    'theme/modules/contact.module/module.html': '<p>{% inline_rich_text field="text_after_form" value="{{ module.text_after_form }}" %}</p>',
+    'theme/modules/contact.module/fields.json': JSON.stringify([{ name: 'text_after_form', label: 'After', type: 'richtext', default: '<span style="color: #333333;">A &amp; B</span>' }]),
+  }) });
+  const r = env.fromString('{% module "widget_17" path="./modules/contact" %}', 'theme/page.html').renderWithDetails({});
+  assert.match(r.output, /<p><div id="hs_cos_wrapper_widget_17_" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_inline_rich_text" style="" data-hs-cos-general-type="widget" data-hs-cos-type="inline_rich_text" data-hs-cos-field="text_after_form"><span style="color: #333333;">A &amp; B<\/span><\/div><\/p>/);
+  assert.deepEqual(r.warnings, []);
+});
+
+test('inline_rich_text outside a module, and without a field', () => {
+  const r = createHublEnvironment().fromString('{% inline_rich_text field="a\\"b" value="<b>x</b>" %}|{% inline_rich_text value="y" %}').renderWithDetails({});
+  assert.equal(r.output, '<div id="hs_cos_wrapper_" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_inline_rich_text" style="" data-hs-cos-general-type="widget" data-hs-cos-type="inline_rich_text" data-hs-cos-field="a&quot;b"><b>x</b></div>'
+    + '|<div id="hs_cos_wrapper_" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_inline_rich_text" style="" data-hs-cos-general-type="widget" data-hs-cos-type="inline_rich_text" data-hs-cos-field="">y</div>');
+  assert.equal(r.warnings.length, 1);
+  assert.match(r.warnings[0].message, /inline_rich_text needs the field/);
+  const typo = createHublEnvironment().fromString('{% inline_rich_text field="t" html="x" %}').renderWithDetails({});
+  assert.match(typo.warnings[0].message, /inline_rich_text "t" has no value/);
+});
+
+// A published page: saved rich text in an @hubspot/rich_text module lost the
+// {{ include_custom_fonts(...) }} call HubSpot's editor had written into it.
+test('HubL in a saved @hubspot/rich_text html is rendered, once', () => {
+  const page = { widgets: { m: { body: { html: '<h2>Why?</h2>{{ include_custom_fonts({"Example Sans": ["Bold"]}) }}<p>{{ who }}</p>' } }, bad: { body: { html: '<p>{{ 1 +</p>' } } } };
+  const r = createHublEnvironment({ page }).fromString('{% set who = "us" %}{% module "m" path="@hubspot/rich_text" no_wrapper=True %}|{% module "bad" path="@hubspot/rich_text" no_wrapper=True %}', 'page.html').renderWithDetails({});
+  assert.equal(unwrap(r.output), '<W:m_:rich_text><h2>Why?</h2><p>us</p></span>|<W:bad_:rich_text><p>{{ 1 +</p></span>');
+  assert.deepEqual(r.warnings.map((w) => /include_custom_fonts|it is printed as it is/.exec(w.message)?.[0]), ['include_custom_fonts', 'it is printed as it is']);
+});
+
+test('only saved html is rendered: tag arguments, raw text and send-time tokens stay as they are', () => {
+  const r = createHublEnvironment().fromString(
+    '{% set x = "X" %}{% module "a" path="@hubspot/rich_text" html="{{ personalization_token(\'deal.dealname\') }}" no_wrapper=True %}'
+    + '|{% module "b" path="@hubspot/rich_text" html="{% raw %}{{ x }}{% endraw %}" no_wrapper=True %}', 'page.html').renderWithDetails({});
+  assert.equal(unwrap(r.output), '<W:a_:rich_text>{{deal.dealname}}</span>|<W:b_:rich_text>{{ x }}</span>');
+});
+
+test('the {% rich_text %} tag renders HubL in its saved html too', () => {
+  const page = { widgets: { body: { body: { html: '<p>{{ who }}</p>' } } } };
+  const r = createHublEnvironment({ page }).fromString('{% set who = "us" %}{% rich_text "body" html="<p>template</p>" %}', 'page.html').renderWithDetails({});
+  assert.equal(unwrap(r.output), '<W:body:rich_text><p>us</p></span>');
+});
+
+test('saved rich text that includes its own module is printed as it is there, with a warning', () => {
+  const html = '<p>A</p>{% module "m" path="@hubspot/rich_text" no_wrapper=True %}';
+  const r = createHublEnvironment({ page: { widgets: { m: { body: { html } } } } }).fromString('{% module "m" path="@hubspot/rich_text" no_wrapper=True %}', 'page.html').renderWithDetails({});
+  assert.equal(unwrap(r.output), `<W:m_:rich_text><p>A</p><W:m_:rich_text>${html}</span></span>`);
+  assert.equal(r.warnings.filter((w) => /includes the module it belongs to/.test(w.message)).length, 1);
+});

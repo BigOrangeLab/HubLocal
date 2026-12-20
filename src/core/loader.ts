@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { readFileSync, statSync, realpathSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, realpathSync } from 'node:fs';
 import { posix, resolve as resolvePath, sep } from 'node:path';
 
 export interface ResolvedTemplate {
@@ -12,6 +12,8 @@ export interface ResolvedTemplate {
 
 export interface Loader {
   resolve(name: string, from?: string): ResolvedTemplate | null;
+  /** Every file's root-relative path, if the loader can list them. Dot folders and node_modules are skipped. */
+  list?(): string[];
 }
 
 /**
@@ -54,6 +56,41 @@ export class FileSystemLoader implements Loader {
     }
     return null;
   }
+
+  list(): string[] {
+    const out: string[] = [];
+    // Symlinks are followed as resolve() follows them: only to places inside
+    // the root, and each real folder once (so a link loop ends).
+    const seen = new Set<string>();
+    const walk = (dir: string, rel: string): void => {
+      let real: string;
+      try { real = realpathSync(dir); } catch { return; }
+      if ((real !== this.realRoot && !real.startsWith(this.realRoot + sep)) || seen.has(real)) return;
+      seen.add(real);
+      let entries: import('node:fs').Dirent[];
+      try { entries = readdirSync(real, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)); } catch { return; }
+      for (const e of entries) {
+        if (e.name.startsWith('.') || e.name === 'node_modules') continue;
+        const r = rel ? `${rel}/${e.name}` : e.name;
+        const full = resolvePath(real, e.name);
+        let isDir = e.isDirectory();
+        let isFile = e.isFile();
+        if (e.isSymbolicLink()) {
+          try {
+            const target = realpathSync(full);
+            if (target !== this.realRoot && !target.startsWith(this.realRoot + sep)) continue;
+            const st = statSync(target);
+            isDir = st.isDirectory();
+            isFile = st.isFile();
+          } catch { continue; }
+        }
+        if (isDir) walk(full, r);
+        else if (isFile) out.push(r);
+      }
+    };
+    walk(this.root, '');
+    return out.sort();
+  }
 }
 
 /** Loads templates from an in-memory map; handy for tests. */
@@ -70,4 +107,6 @@ export class MemoryLoader implements Loader {
     }
     return null;
   }
+
+  list(): string[] { return Object.keys(this.files).sort(); }
 }

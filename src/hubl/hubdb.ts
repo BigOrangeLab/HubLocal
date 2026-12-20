@@ -17,6 +17,8 @@ import { toStr, TO_STRING } from '../core/runtime.ts';
 //   BOOLEAN      1 / 0 (numbers, not booleans)
 //   SELECT       an option that prints as {id=1, name='alpha', order=0, label='Alpha'}
 //   MULTISELECT  a list of those, or none when empty
+//   IMAGE        {url, width, height, altText, fileId, type}, printed as
+//                Image{width=710,height=442,url='...',altText='...',fileId=123}
 //   LOCATION     {lat, lon, type}, printed as {lat=42.36, lon=-71.06}
 //   FOREIGN_ID   a list of the referenced rows (presented the same way)
 //   hs_child_table_id  0 when there is no child table
@@ -41,6 +43,26 @@ function locationView(v: { lat: number; long?: number; lon?: number }) {
   return view;
 }
 
+type ImageValue = { url?: unknown; width?: unknown; height?: unknown; altText?: unknown; fileId?: unknown };
+
+/**
+ * An IMAGE cell. HubSpot prints it as a Java object:
+ * Image{width=710,height=442,url='https://...',altText='...',fileId=123}, with
+ * no spaces and the text unescaped (seen on a live page). How an image without
+ * alt text or a file id prints hasn't been checked; this follows Java's string
+ * concatenation (null for a missing number, 'null' for missing text).
+ */
+function imageView(v: ImageValue) {
+  const num = (x: unknown) => (x === null || x === undefined ? 'null' : toStr(x));
+  const text = (x: unknown) => `'${x === null || x === undefined ? 'null' : toStr(x)}'`;
+  return {
+    ...v,
+    fileId: v.fileId ?? null,
+    type: 'image',
+    [TO_STRING]: () => `Image{width=${num(v.width)},height=${num(v.height)},url=${text(v.url)},altText=${text(v.altText)},fileId=${num(v.fileId)}}`,
+  };
+}
+
 type TableLookup = (id: number) => HubDbTable | null;
 
 function valueView(c: HubDbColumn, v: unknown, tables: TableLookup): unknown {
@@ -49,6 +71,7 @@ function valueView(c: HubDbColumn, v: unknown, tables: TableLookup): unknown {
     case 'BOOLEAN': return v === true || v === 1 || v === '1' ? 1 : 0;
     case 'SELECT': return typeof v === 'object' ? optionView(v as HubDbOption) : v;
     case 'MULTISELECT': return Array.isArray(v) && v.length ? v.map((o) => optionView(o as HubDbOption)) : null;
+    case 'IMAGE': return typeof v === 'object' ? imageView(v as ImageValue) : v;
     case 'LOCATION': return typeof v === 'object' ? locationView(v as { lat: number; long?: number }) : v;
     case 'FOREIGN_ID': {
       if (!Array.isArray(v)) return v;
@@ -120,8 +143,74 @@ function tableView(t: HubDbTable) {
   };
 }
 
+/** Each environment's HubDB provider, for hubDbRowColumns. */
+const providers = new WeakMap<Environment, HubDbProvider | undefined>();
+const WARNED_ROWS = 'hubdbrow-warned';
+
+/**
+ * The row a module's hubdbrow value points to, as hubdb_table_row gives it
+ * (hs_name, hs_path and every column): HubSpot puts it in the value's
+ * `columns` on a published page. Null, with one warning per module, table, row
+ * and render, when the table or row isn't loaded. Not counted against any
+ * per-page HubDB call limit (HubLocal enforces none).
+ */
+export function hubDbRowColumns(ctx: RenderContext, table: unknown, rowId: unknown, where: string, line?: number): Record<string, unknown> | null {
+  const p = providers.get(ctx.env);
+  let problem: string;
+  let advice = '; load the table with "hublocal hubdb import" or "hublocal hubdb pull"';
+  try {
+    const t = p?.getTable(toStr(table)) ?? null;
+    const r = t ? p!.getRow(t.id, toStr(rowId)) : null;
+    if (t && r) {
+      const seen = new Map<number, HubDbTable | null>();
+      return rowView(r, t, (id) => {
+        if (!seen.has(id)) seen.set(id, p!.getTable(id));
+        return seen.get(id)!;
+      });
+    }
+    problem = !p ? 'no HubDB data source is configured'
+      : !t ? `HubDB table "${toStr(table)}" does not exist`
+      : `there's no row ${toStr(rowId)} in table "${t.name}"`;
+  } catch (e) {
+    problem = `reading it failed (${(e as Error).message})`;
+    advice = '';
+  }
+  let warned = ctx.extras.get(WARNED_ROWS) as Set<string> | undefined;
+  if (!warned) ctx.extras.set(WARNED_ROWS, warned = new Set());
+  const key = `${where}\n${toStr(table)}\n${toStr(rowId)}`;
+  if (!warned.has(key)) {
+    warned.add(key);
+    ctx.warn(`${where}: a hubdbrow value gets the row's values as columns, and ${problem}, so its columns are empty${advice}`, line);
+  }
+  return null;
+}
+
+/** HubSpot's documented per-page limit on each of these functions. */
+export const HUBDB_CALL_LIMIT = 10;
+const LIMITED = new Set(['hubdb_table_rows', 'hubdb_table_row', 'hubdb_table']);
+const CALL_COUNTS = 'hubdb-call-counts';
+
+/**
+ * Count a call to a limited HubDB function across the whole render (layouts,
+ * includes and modules share ctx.extras) and warn once per function when it
+ * passes HubSpot's limit. Rendering doesn't change: whether published pages
+ * drop the extra calls is unverified (docs/fidelity.md).
+ */
+function countCall(ctx: RenderContext, fn: string): void {
+  if (!LIMITED.has(fn)) return;
+  let counts = ctx.extras.get(CALL_COUNTS) as Map<string, number> | undefined;
+  if (!counts) ctx.extras.set(CALL_COUNTS, counts = new Map());
+  const n = (counts.get(fn) ?? 0) + 1;
+  counts.set(fn, n);
+  if (n === HUBDB_CALL_LIMIT + 1) {
+    ctx.warn(`${fn}: call ${n} on this page; HubSpot limits ${fn} to ${HUBDB_CALL_LIMIT} calls per page, and calls past the limit may return nothing on a published page. Fetch the rows in one call instead (for example hubdb_table_rows(table, "hs_id__in=1,2,3")) and pick from the list`);
+  }
+}
+
 export function registerHubDb(env: Environment, provider: HubDbProvider | undefined): void {
+  providers.set(env, provider);
   const guard = <T>(ctx: RenderContext, fn: string, fallback: T, run: (p: HubDbProvider) => T): T => {
+    countCall(ctx, fn);
     if (!provider) { ctx.warn(`${fn}: no HubDB data source configured`); return fallback; }
     try { return run(provider); } catch (e) {
       ctx.warn(`${fn}: ${(e as Error).message}`);

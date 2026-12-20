@@ -8,9 +8,9 @@
 
 It finds the `hero.module/` folder, reads the field defaults from its
 `fields.json`, lays the tag's arguments over them, and renders `module.html`
-with the result in `module`. Everything on this page was checked on a real
-HubSpot portal (the `md_*`, `mp_*`, `mq_*` and `mr_*` cases in
-`oracle/hubspot-cases.json`).
+with the result in `module`. Unless it says otherwise, everything on this
+page was checked on a real HubSpot portal (the `md_*`, `mp_*`, `mq_*` and
+`mr_*` cases in `oracle/hubspot-cases.json`).
 
 A module's `module.css` and `module.js` go into `standard_header_includes`
 and `standard_footer_includes`: see [Page assets](templates.md#page-assets).
@@ -18,7 +18,8 @@ and `standard_footer_includes`: see [Page assets](templates.md#page-assets).
 Modules in drag-and-drop areas use `{% dnd_module %}`: see
 [Drag-and-drop areas](drag-and-drop.md).
 
-Not supported yet: per-page values entered in the page editor.
+A page pulled from HubSpot renders with the values its editor saved, which
+win over the tag's arguments: see [Rendering a pulled page](content.md#rendering-a-pulled-page).
 
 ### HubSpot's default modules
 
@@ -56,6 +57,15 @@ arguments over them (`widget_data.x.html`, `widget_data.x.img.src`).
 The checked cases are the `hubspot_module_*` ones; the placeholders are
 HubLocal's own.
 
+HubL in rich text saved in the page editor (`--page`) is rendered, as Jinjava
+renders text that `{{ }}` prints (see [fidelity.md](fidelity.md#printed-text-is-rendered-again)):
+a published page's saved rich text lost the `{{ include_custom_fonts(...) }}`
+call HubSpot's editor had written into it. That goes for a `@hubspot/rich_text`
+module, and for the `{% rich_text %}` and `{% widget_block rich_text %}` tags.
+`html` written in the template isn't rendered a second time (its quoted HubL
+already was), nor is a send-time token such as `{{deal.amount}}`. Saved rich
+text that includes its own module is printed as it is there, with a warning.
+
 ## Paths
 
 | `path=` | Resolves to |
@@ -87,6 +97,46 @@ Field values are the `default` from `fields.json`, with these extras:
 | `color` | Also `css`, `hex`, `rgb` and `rgba`. `css` is the hex color at opacity 100, otherwise `rgba(r, g, b, N%)`. With no opacity, `opacity` is `none` and the color counts as opaque. |
 | `link` | Also `rel` (`nofollow`, `noopener`, `sponsored` and `ugc`, from the flags), and `sponsored` and `user_generated_content` default to `false`. Its `url` is filled in as for a `url` field. |
 | `url` | Also `href_with_scheme`, the same as `href`, and `content_id: none`. |
+| `hubdbrow` | Also `table_id`: the field's `table_name_or_id`, unless the value has one. With an `id`, also `columns`: the row from HubDB. |
+
+Two of these come from a published page rather than a template preview, and
+apply wherever a value comes from (defaults, tag arguments, a group's or
+repeater's items):
+
+- **hubdbrow.** The page editor saves only `{"id": ...}`, but on the page the
+  value also has the table, so `hubdb_table_row(row.table_id, row.id)` finds the
+  row, and `columns`: the row's values by column name, with `hs_name` and
+  `hs_path` (`row.columns.hs_name`). HubLocal reads the row from the local
+  HubDB database, in the shape `hubdb_table_row` gives (images, select
+  options, foreign rows). If the table or row isn't loaded, `columns` is `{}`
+  (as a portal printed it for a row that isn't there) and HubLocal warns once
+  per module and row. A value with no `id` is `none`, as a portal printed a
+  field whose default is `{"id": null}`, unless it carries `columns` of its own. These lookups don't count
+  against HubLocal's count of HubDB calls per page. **Not checked:**
+  whether HubSpot gives `table_id` as a number or as text (HubLocal keeps
+  `table_name_or_id` as written), and whether it adds other keys at the top
+  level. A template preview gives `table_id` and `table_name` as `none` (the
+  case `module_hubdbrow_and_content_link_args`), unlike the published page.
+- **Links to pages.** A `link` or `url` value whose `type` is `CONTENT` is
+  saved with a `content_id` and no `href`. On the page, `href` and
+  `href_with_scheme` are the linked page's full URL (its `url`, as
+  `content_by_id(id).absolute_url` gives it). HubLocal reads the page from the
+  content store (see [Content lookups](content.md)); if it isn't loaded,
+  `href` is `none`, `href_with_scheme` keeps what it had, as a portal printed
+  it, and HubLocal warns once per module and page. A tag
+  argument that points a link at a page (`type` `CONTENT` with a `content_id`, no
+  `href`) drops the default's `href`. **Not checked:** an `href` saved with
+  the link is kept, and other types (`BLOG`, `FILE`, ...) are left as they
+  are. HubSpot's default modules (`@hubspot/...`) don't get this.
+
+A dict merged into a group (from its `default` or a tag argument) gets these
+extra keys for its children too.
+
+A field named `name` (or `body`), at any depth (a child of a repeater group included),
+renders locally, but HubSpot won't upload the module: the upload fails with
+"field name cannot be 'name'". **HubL**ocal warns once per module and render,
+naming the `fields.json` and the field's path (`people.name`); under
+`--strict` it's an error. See [Module field names](fidelity.md#module-field-names).
 
 ## Tag arguments
 
@@ -105,19 +155,37 @@ follows it:
 
 - **Values are text.** `heading=title` sets the text `title`, not the
   variable. Use `heading="{{ title }}"`: HubL inside a value is rendered.
+- **Except inside a dict or list.** A `{...}` or `[...]` value that holds
+  variables or expressions is evaluated in the template's scope, as on a
+  published page: `settings={"select_by": "category", "category": {"id": cat_id}}`
+  gives the module `module.settings.category.id`, and
+  `hero={"src": row.hero_image.url|escape_url}` or
+  `buttons=[{"style": "custom", "link": {"url": row.link}}]` work too
+  (filters, attribute access, `~`, lists of dicts). HubL inside a quoted
+  string in the dict is still rendered (`g={"x": "{{ title }}"}`), and bare
+  keys are key names (`g={y: 9}`). Not yet checked on a portal: an undefined
+  variable inside a dict becomes `none` (null); text that comes from a
+  variable isn't rendered again; and a dict or list that doesn't parse as an
+  expression stays text (one whose expression fails, such as an unknown test,
+  stays text with a warning).
 - **The text is then converted by field type.** A number field reads
   `count="7"` as 7, and a boolean field reads `show="false"` or `show=0` as
   false. Text and choice fields keep the text as is (`title="7"` is the text
   `7`). Dicts and lists work (`meta={"kicker": "New"}`, `items=["a", "b"]`).
   A dict is merged into a group, link or color value rather than replacing
   it, and a text field given a dict keeps it as JSON text.
-- **Quote every value.** An unquoted value runs on until the next closing
-  quote or bracket. In `count=7 show=False heading="Hi"`, none of the three is
-  set, because HubSpot reads one argument named `count=7 show=False heading`.
+- **Quote every value.** An unquoted value runs on until the next comma or
+  closing quote or bracket. In `count=7 show=False heading="Hi"`, none of the
+  three is set, because HubSpot reads one argument named
+  `count=7 show=False heading`. A line break doesn't end the value either.
   **HubL**ocal warns when it sees this. Writing `count="7" show="false"
-  heading="Hi"` avoids it.
+  heading="Hi"` avoids it, and so do commas: `count=7, show=False,
+  heading="Hi"` sets all three. A comma also cuts an unquoted value short:
+  `heading=Hello, World` sets `Hello`, and `World` is ignored (**HubL**ocal
+  warns).
 - Quotes inside a value are dropped: `heading=heading ~ "!"` is the text
-  `heading ~ !`.
+  `heading ~ !`. HubL in the value keeps them: `heading={{ "a" ~ 'b' }}` is
+  `ab`.
 - Commas between arguments are allowed: `{% module "hero", path="...", heading="Hi" %}`.
 
 ## module_block and module_attribute
@@ -137,7 +205,17 @@ from blocks of HubL, which is handy for long or multi-line values:
   HubSpot renders nothing.
 - A `module_attribute` sets a field to its rendered body. That text is then
   converted by field type, as a tag argument is, so JSON works with or without
-  `is_json`. A `module_attribute` can also set the tag's options, such as
+  `is_json`.
+- With `is_json=true`, HubSpot reads the body as JSON *before* the HubL in it
+  runs. HubL inside a quoted string is filled in afterwards
+  (`{"kicker": "{{ k }}"}` works), but HubL anywhere else makes the JSON
+  invalid, and the field gets the body as text: `{"level": {{ n }}}` leaves a
+  group field unset. Drop `is_json` when a value comes from HubL; without it
+  the body runs first and is then read as JSON. **HubL**ocal warns when an
+  `is_json` body isn't valid JSON. An empty `is_json` body sets the field to
+  none, a JSON string (`"abc"`) is its text without the quotes, and
+  `is_json="false"` is the same as leaving `is_json` out.
+- A `module_attribute` can also set the tag's options, such as
   `path`. One for a name the module doesn't have sets nothing (**HubL**ocal
   warns).
 - An argument in the tag beats a `module_attribute` for the same field
@@ -158,3 +236,22 @@ from blocks of HubL, which is handy for long or multi-line values:
 
 A missing module, or a tag with no name, gets a `<span>` with the same
 attributes and an HTML comment instead.
+
+## Tags with no name
+
+Inside `module.html`, a built-in tag with no name (`{% menu %}`, `{% form %}`,
+`{% text %}` and the other widget tags) takes the module's name and `_` as
+its id. In a module named `footer`:
+
+```html
+<span id="hs_cos_wrapper_footer_" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_menu" ...>
+```
+
+Every nameless tag in the module gets the same id. A published page showed
+this for two `{% menu %}` tags and a `{% form %}`; the other widget tags are
+assumed to follow it. A tag **with** a name gets the module's name first too:
+`{% text "t2" %}` in a module named `nt` is `hs_cos_wrapper_nt_t2`, as a portal
+showed for `text`, `rich_text`, `inline_rich_text` and `menu`
+(`named_tags_in_module`, `menu_nameless_in_module`). Outside a module, a
+named tag's id is its name, a nameless widget tag's is `hs_cos_wrapper_`, and
+a nameless menu's is `menu_<id>`.

@@ -2349,5 +2349,324 @@
   "name": "f_dict_method_vs_key",
   "output": "[[items=1, keys=2, get=3, update=4]|[items, keys, get, update]|1|5|1]",
   "errors": []
- }
+ },
+ {
+  "name": "macro_scope_loop_var",
+  "output": "[7][5]",
+  "errors": []
+ },
+ {
+  "name": "macro_scope_callers_param",
+  "output": "[3][]",
+  "errors": []
+ },
+ {
+  "name": "macro_scope_caller_body",
+  "output": "<bQ>",
+  "errors": []
+ },
+ {
+  "name": "macro_scope_missing_param",
+  "output": "[in][out]",
+  "errors": []
+ },
+ {
+  "name": "macro_scope_set_local",
+  "output": "1[]",
+  "errors": []
+ },
+ {
+  "name": "macro_scope_set_after",
+  "output": "L",
+  "errors": []
+ },
+ {
+  "name": "nested_set_string",
+  "output": "[w=\"3\"]",
+  "errors": []
+ },
+ {
+  "name": "nested_literal",
+  "output": "[a3b]",
+  "errors": []
+ },
+ {
+  "name": "nested_tag",
+  "output": "[ayb]",
+  "errors": []
+ },
+ {
+  "name": "nested_undefined",
+  "output": "[]",
+  "errors": []
+ },
+ {
+  "name": "nested_after_filter",
+  "output": "[][3]",
+  "errors": []
+ },
+ {
+  "name": "nested_dict",
+  "output": "[3][{k=3}]",
+  "errors": []
+ },
+ {
+  "name": "nested_twice",
+  "output": "[4]",
+  "errors": []
+ },
+ {
+  "name": "nested_braces_only",
+  "output": "[{{][}}][{%]",
+  "errors": [
+   "WARNING: Unclosed token"
+  ]
+ },
+ {
+  "name": "nested_own_image",
+  "output": "[{{ s }}][{{t}}][{{t}}]",
+  "errors": []
+ },
+ {
+  "name": "nested_from_context",
+  "output": "[2<b>][2<b>]",
+  "errors": []
+ },
+ {
+  "name": "nested_set_leaks",
+  "output": "[][5]",
+  "errors": []
+ },
+ {
+  "name": "nested_autoescape",
+  "output": "[&amp;lt;b&amp;gt;]",
+  "errors": []
+ },
+ {
+  "name": "nested_print_tag",
+  "output": "[{{ x }}]",
+  "errors": []
+ },
+ {
+  "name": "nested_loop_var",
+  "output": "[1][2]",
+  "errors": []
+ },
+ {
+  "name": "nested_self_growing",
+  "output": "[8]",
+  "errors": []
+ },
+ {
+  "name": "trim_none",
+  "output": "[null][T][null][T]",
+  "errors": []
+ },
+ {
+  "name": "string_filters_none",
+  "output": "[][][][][0]",
+  "errors": []
+ },
+ {
+  "name": "f_sort_reverse_stable",
+  "output": "1 2 4 3 |3 1 2 4 ",
+  "errors": []
+ },
+ {
+  "name": "f_dictsort_reverse_stable",
+  "output": "c0 b1 a1 |b1 a2 ",
+  "errors": []
+ },
+ {
+  "name": "is_test_after_filter",
+  "output": "[no match][][][][][true]",
+  "errors": [
+   "FATAL: Error parsing 'u|lower is string_startingwith \"https://\"': syntax error at position 49, encountered 'is', expected '}'",
+   "FATAL: Error parsing 'u|lower is string_startingwith \"https://\"': syntax error at position 135, encountered 'is', expected '}'",
+   "FATAL: Error parsing 'u|upper is string_startingwith \"https://\"': syntax error at position 184, encountered 'is', expected '}'",
+   "FATAL: Error parsing '\"ABC\"|lower is string_startingwith \"a\"': syntax error at position 237, encountered 'is', expected '}'",
+   "FATAL: Error parsing 'u|length is number': syntax error at position 280, encountered 'is', expected '}'"
+  ]
+ },
+ {
+  "name": "is_test_after_filter_more",
+  "output": "[][][][][][][false][]",
+  "errors": [
+   "FATAL: Error parsing '\"x\"|lower is string': syntax error at position 14, encountered 'is', expected '}'",
+   "FATAL: Error parsing '5|string is string': syntax error at position 40, encountered 'is', expected '}'",
+   "FATAL: Error parsing '5|string is number': syntax error at position 66, encountered 'is', expected '}'",
+   "FATAL: Error parsing 'none|default(\"a\") is none': syntax error at position 101, encountered 'is', expected '}'",
+   "FATAL: Error parsing '[3,1]|sort is sequence': syntax error at position 127, encountered 'is', expected '}'",
+   "FATAL: Error parsing '\"Ab\"|lower is lower': syntax error at position 157, encountered 'is', expected '}'",
+   "FATAL: Error parsing '\"Ab\"|upper is upper': syntax error at position 205, encountered 'is', expected '}'"
+  ]
+ },
+ {
+  "name": "macro_default_parse_error",
+  "output": "A[][y]B[]C",
+  "errors": [
+   "FATAL: Error parsing '\"x\"|lower is string': syntax error at position 14, encountered 'is', expected '}'",
+   "FATAL: Error parsing '1 < 2 < 3': syntax error at position 95, encountered '<', expected '}'"
+  ]
+ },
+ {
+  "name": "cycle_parse_error",
+  "output": "",
+  "errors": [
+   "FATAL: Syntax error in '{% cycle \"a\"|lower is string, \"b\" %}': Tag 'cycle' expects 1 or 3 helper(s), was: 4"
+  ]
+ },
+{
+ "name": "f_escape_safe",
+ "output": "[&lt;b&gt;x&lt;/b&gt;][&lt;b&gt;][&lt;b&gt;][&amp;lt;b&amp;gt;][]",
+ "errors": []
+},
+{
+ "name": "cycle_values_text",
+ "output": "[1<2<3][b][1<2<3]|[(1<2<3)][b][(1<2<3)]|[1+1][a-b]",
+ "errors": []
+},
+{
+ "name": "cycle_values_vars",
+ "output": "[X][K][d.nope][nope][q's][z]",
+ "errors": []
+},
+{
+ "name": "cycle_values_list",
+ "output": "[a][b][a][solo][a][nope]",
+ "errors": []
+},
+{
+ "name": "cycle_values_as",
+ "output": "[X, b, 3, nope]|4|true",
+ "errors": []
+},
+{
+ "name": "cycle_values_empty",
+ "output": "[a][b][a]|[a][a][a]",
+ "errors": []
+},
+{
+ "name": "cycle_values_number",
+ "output": "[2.0][[1, 2]][b]",
+ "errors": []
+},
+{
+ "name": "cycle_single_string",
+ "output": "",
+ "errors": [
+  "FATAL: InterpretException: Error rendering tag"
+ ]
+},
+{
+ "name": "cycle_unbalanced",
+ "output": "",
+ "errors": [
+  "FATAL: InterpretException: Unbalanced quotes: \"x\"|lower"
+ ]
+},
+{
+ "name": "cycle_unbalanced_not_run",
+ "output": "AB",
+ "errors": []
+},
+{
+ "name": "cycle_unbalanced_macro",
+ "output": "A[]B",
+ "errors": [
+  "FATAL: Error invoking function 'm'"
+ ]
+},
+{
+ "name": "cycle_values_list_items",
+ "output": "",
+ "errors": [
+  "FATAL: InterpretException: Error rendering tag"
+ ]
+},
+{
+ "name": "cycle_values_list_none",
+ "output": "[a][null][a]",
+ "errors": []
+},
+{
+ "name": "cycle_values_quotes",
+ "output": "['a'b'c'][q\"r][d']",
+ "errors": []
+},
+{
+ "name": "cycle_values_index",
+ "output": "[a][x][l.5]",
+ "errors": []
+},
+{
+ "name": "cycle_values_autoescape",
+ "output": "[<i>][<b>][<u>][<a>]",
+ "errors": []
+},
+{
+ "name": "f_striptags_entities",
+ "output": "[Quote \"q\" amp &amp; nbsp x rsquo’s café link Line break one two spaced out][36]",
+ "errors": []
+},
+{
+ "name": "f_striptags_text",
+ "output": "[a &lt; b &amp; c &gt; d][&lt;b&gt;][x y z][t u][a b][end][© © ☺]",
+ "errors": []
+},
+{
+ "name": "f_striptags_unclosed",
+ "output": "[a bold d &lt; e][x][adf][&lt;&lt;&lt;][a]",
+ "errors": []
+},
+{
+ "name": "f_striptags_html5_entities",
+ "output": "[→ next][♥][ x][Šœ†][→][–€Ÿ][© 2026 &amp;copy2026 &amp;notit; ² x fj ≂̸][a  b]",
+ "errors": []
+},
+{
+ "name": "f_striptags_markup",
+ "output": "[x][x][x][x][yx][y][x][x][t][a&lt;/][ab][ab][c][ab c]",
+ "errors": []
+},
+{
+ "name": "f_striptags_nbsp_controls",
+ "output": "[a  b][x   y][a b][p q][n&#x0;o][c&#x1;d][e&#x1;f&#xb;g][h&#x1;i]",
+ "errors": []
+},
+{
+ "name": "f_striptags_rawtext",
+ "output": "[bc][cd][&amp;lt;b&amp;gt;z][xy][xy][b--&gt;c][z\"&gt;w][y\"&gt;z][e]",
+ "errors": []
+},
+{
+ "name": "ae_escape_filters",
+ "output": "[&amp;lt;b&amp;gt;&amp;amp;][&amp;lt;b&amp;gt;&amp;amp;][&amp;lt;b&amp;gt;&amp;amp;][&amp;amp;lt;b&amp;amp;gt;&amp;amp;amp;][&lt;b&gt;&amp;][&lt;b&gt;&amp;][&lt;b&gt;&amp;][<b>&]|[&lt;b&gt;&amp;][&amp;lt;b&amp;gt;&amp;amp;]",
+ "errors": []
+},
+{
+ "name": "ae_macro_output",
+ "output": "[&lt;i&gt;&amp;lt;b&amp;gt;&lt;/i&gt;][<i>a</i>][&lt;i&gt;c&lt;/i&gt;]|[<i><b></i>]",
+ "errors": []
+},
+{
+ "name": "ae_caller_and_set",
+ "output": "&lt;p&gt;&amp;lt;u&amp;gt;&amp;amp;lt;x&amp;amp;gt;&amp;lt;/u&amp;gt;&lt;/p&gt;[&lt;s&gt;t&lt;/s&gt;]",
+ "errors": []
+},
+{
+ "name": "ae_false_inside",
+ "output": "[&lt;a&gt;][<b>][&lt;c&gt;][&lt;d&gt;]",
+ "errors": []
+},
+{
+ "name": "ae_html_filters",
+ "output": "[&lt;i&gt;...&lt;/i&gt;][<i>...</i>]",
+ "errors": []
+},
+{
+ "name": "f_closehtml",
+ "output": "[][][][0]",
+ "errors": []
+}
 ]

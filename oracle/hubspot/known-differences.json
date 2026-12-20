@@ -1,4 +1,5 @@
 {
+ "video_player_ca_encode": "A conversion_asset id holding a space and &, #, ? and / together makes HubSpot render no embed at all; each of those alone doesn't (video_player_ca_space, _amp, _hash, _slash), and the rule behind the combination isn't known. hublocal renders the embed with ca= empty, as for a space alone, and warns that HubSpot may drop the player. Real ids are plain.",
  "string_methods": "HubSpot prints a Java array's memory address for 'a,b'.split(','); hublocal prints the list. Iterating it works the same.",
  "f_currency": "Locale data: Java writes USD as \"$\" in Serbian, Node's ICU writes \"US$\". Other locales tested agree.",
  "hs_currency_pos": "Locale data: Java writes USD as \"$\" in Serbian, Node's ICU writes \"US$\". The positional arguments are ignored on both.",
@@ -18,5 +19,8 @@
  "theme_tojson": "HubSpot's theme values are filled in as a template reads them, and |tojson shows only those (others are \"\"). HubLocal's theme is computed up front, so |tojson shows every value. Read fields directly instead of serializing theme.",
  "hubspot_module_form": "@hubspot/form is built from a form in the portal; HubLocal renders a marked placeholder in the same module and widget wrappers, and warns.",
  "hs_email_contact_unknown_prop": "HubSpot prints a property the portal doesn't have as {{contact.prop}}; HubLocal doesn't know the portal's properties, so it prints every property as a token (CONTACT.PROP).",
- "widget_block_form": "HubSpot renders the portal's form; HubLocal has no form data, so it shows the same placeholder as {% form %}."
+ "widget_block_form": "HubSpot renders the portal's form; HubLocal has no form data, so it shows the same placeholder as {% form %}.",
+ "img_hubfs_srcset": "A template preview leaves File Manager images as written; a published page gives them the resized src, srcset and sizes (#110, about 800 images on published pages of two portals), and hublocal follows the published page.",
+ "module_hubdbrow_and_content_link_args": "A template preview gives a hubdbrow value table_id and table_name none; a published page filled in table_id from the field's table (#90), and hublocal follows the published page. The columns, the link's href and href_with_scheme match.",
+ "named_form_in_module": "The form's own markup is portal data, which hublocal shows as a placeholder (#38). The wrapper ids match: a named form inside a module gets the module's name first (hs_cos_wrapper_nf_f2)."
 }

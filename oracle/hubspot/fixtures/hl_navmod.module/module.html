@@ -1,0 +1,1 @@
+{% set a %}{% menu site_map_name="{{ module.map }}" %}{% endset %}{{ a|regex_replace('data-menu-id="[0-9]+"','data-menu-id="N"') }}|{% text value="t" %}|{% menu "own" site_map_name="nosuch" %}

@@ -172,6 +172,14 @@ Evaluates an expression and throws the result away, for its side effects:
   extra keyword arguments.
 - Macros can call themselves.
 - `{% call(x) ... %}` (passing arguments to `caller`) isn't supported in HubL.
+- A macro reads variables from where it's **called**, not where it's defined,
+  as in Jinjava. A loop variable at the call wins over a page variable of the
+  same name, and a helper macro imported into a module's `module.html` can
+  print `{{ module.heading }}`. A macro from another file (`import` or `from`)
+  also sees that file's top-level variables, which win over the caller's. A
+  parameter the call leaves out, with no default, isn't set, so a variable of
+  the same name at the call shows through. A `{% set %}` inside a macro stays
+  inside it.
 
 ### `include`, `import`, `from`
 
@@ -180,6 +188,7 @@ Evaluates an expression and throws the result away, for its side effects:
 {% include "./partials/optional.html" ignore missing %}
 {% import "./macros.html" as ui %}{{ ui.button("Go") }}
 {% from "./macros.html" import button, card as c %}
+{% import "./variables.css" %}{{ brand_color }}
 ```
 
 - Paths starting with `./` or `../` are relative to the current template.
@@ -190,8 +199,71 @@ Evaluates an expression and throws the result away, for its side effects:
   `include ... without context` gives it a fresh scope instead.
 - A missing include leaves `<!-- Missing Template at Path: '...' -->` in the
   output, as HubSpot does, plus a warning. `ignore missing` leaves nothing.
-- An imported template is rendered in isolation. Its top-level macros and `set`
-  variables become attributes of the import.
+- An imported template's top-level code can read the importing template's
+  variables, but what it sets stays its own: its top-level macros and `set`
+  variables become attributes of the import, and don't change the importer's.
+- A bare `{% import "./file" %}`, with no `as`, puts the file's macros and
+  top-level `set` variables straight into the current scope, as `{% set %}`
+  would (inside a `for` loop or macro, until it ends), and drops the file's
+  output. Themes use it to share
+  variables between stylesheets. This follows Jinjava's source; see
+  [fidelity.md](fidelity.md#macros).
+- A template loses the whitespace at the very end of its file, as on a
+  portal, which printed an included `x\n\n` as `x` (most likely the design
+  manager saves files that way). Whitespace inside a tag's body, such as before
+  an `{% endif %}`, stays, and so does a string rendered as HubL (`|render`, a
+  module argument).
+- A template's annotation, the comment at the very top that holds
+  `templateType:` (`<!--\n  templateType: page\n  label: Card\n-->`), is left
+  out of the page together with the whitespace right after it, as on HubSpot.
+  That goes for the page template, a template it `extends`, an `include` and a
+  `global_partial` alike. A comment at the top without `templateType:`
+  (`<!-- note -->`) renders as written, and so does an annotation with HubL in
+  it (`{{ ... }}`). A page served by HubSpot showed this for an extended layout
+  and an included partial; the page template's own annotation never appears
+  on a HubSpot page either.
+
+### `global_partial`
+
+```jinja
+{% global_partial path="../partials/header.html" %}
+```
+
+A global partial is a template that starts with a `templateType: global_partial`
+annotation, usually a header or footer. **HubL**ocal renders it as a HubSpot
+page does, inside a `div` that names the partial's path from `--root`:
+
+```html
+<div data-global-resource-path="theme/templates/partials/header.html"><header>...</header></div>
+```
+
+- `path` resolves like an `include` path: `./` and `../` are relative to the
+  current template, and any other path starts at `--root`. Set `--root` to the
+  folder that holds the theme folder so the path in the `div` matches the one
+  on HubSpot.
+- The annotation comment and the whitespace right after it are left out, and
+  so is the whitespace at the end of the partial, as on HubSpot.
+- A partial without the `templateType: global_partial` annotation at the top
+  renders nothing, not even the `div`, as on HubSpot, and **HubL**ocal warns.
+  The annotation must be plain text: one with HubL in it (`{{ ... }}`) isn't
+  recognised.
+- The partial sees the template's variables. A `{% set %}` inside it doesn't
+  carry over to the template, unlike an `include`.
+- Unlike an `include`, the partial shares the page's blocks. When a block
+  name is defined more than once, the first definition reached wins
+  everywhere: a child template's override first, then whichever of the
+  page's block and the partial's block comes first in the page. So
+  `{% global_partial ... %}{% block x %}page{% endblock %}` shows the
+  partial's `x` in both places.
+- A missing partial, or a tag with no `path`, renders nothing, with a warning.
+  HubSpot leaves no marker for a missing partial.
+
+The wrapper and whitespace were copied from a page rendered by HubSpot. The
+`hs_global_partial_*` cases in `oracle/hubspot-cases.json` check the scope
+rule, root paths, blocks, and unannotated and missing partials on a portal. A
+child template's override was checked by hand, because the comparison harness
+can't record a page that uses `extends`. Editing the partial's content in HubSpot's global
+content editor is not supported: the template is rendered as written.
 
 ### `extends`, `block`, `super()`
 
@@ -222,6 +294,23 @@ Write `cycle` values with **no spaces** between them: `{% cycle 'odd', 'even' %}
 is a syntax error that blanks the whole page on HubSpot (and in **HubL**ocal).
 `{% cycle 'odd','even' as c %}` prints nothing and sets `c` to the whole list
 (`[odd, even]`), not the current value.
+
+`cycle` values are **not expressions**. Each is quoted text, or else a
+variable name (with dots, like `row.color`), or else printed as written:
+`{% cycle x,'b' %}` prints `x`'s value, `{% cycle 1+1,'b' %}` prints `1+1`, and
+a variable that's missing or `none` prints its own name. Filters don't work
+there: `{% cycle "x"|lower,"b" %}` opens a quote it doesn't close, which blanks
+the whole page when the tag runs. A single value that names a list cycles
+through that list (`{% cycle colors %}`), which must hold strings: naming
+anything else, or a list of numbers, blanks the page. Dots reach into dicts
+and lists (`row.color`, `colors.0`). `autoescape` doesn't escape cycle's output.
+Inside a macro, these errors make only that call render nothing.
+
+Inside `autoescape`, as on HubSpot, everything printed with `{{ }}` is escaped
+unless it's marked `|safe`, and that includes a macro's output (`{{ m() }}`),
+`{{ caller() }}` and `{% set %}` blocks. The HTML a macro writes is escaped
+too, so call macros outside `autoescape`, or mark them `{{ m()|safe }}`.
+`|escape` on plain text is escaped twice there.
 
 `ifchanged` needs a variable to watch. Without one it's an error, as on HubSpot.
 
@@ -257,6 +346,7 @@ HubSpot's built-in widget tags render as they do on a portal, inside HubSpot's
 | `{% image "n" src=... alt=... width=... %}` | An `<img class="hs-image-widget ">`, with `alt` as the title too. Only a numeric `width` is used (`50%` is dropped), and `height` is ignored. Nothing without `src`. |
 | `{% linked_image "n" src=... link=... target=... %}` | The same image in an `<a id="hs-link-n">`, with `rel="noopener"` for `target="_blank"`; just the image without `link`. |
 | `{% boolean %}`, `{% choice %}`, `{% color "n" color=... %}` | The value as text. A boolean is `true` only for `true` (any case); anything else, or no value, is `false`. |
+| `{% inline_rich_text field="f" value="..." %}` | The value as given, in a `<div>` wrapper (not a `<span>`) with `data-hs-cos-field="f"`. It takes no name (given one, it uses it as other widget tags do): inside a module its id is the module's name and `_` (see [Tags with no name](modules.md#tags-with-no-name)). A published page showed this inside a module; the id outside one (`hs_cos_wrapper_`) is assumed. A missing `value` prints an empty wrapper, with a warning; `no_wrapper` and `export_to_template_context` aren't supported. |
 
 Arguments are separated by commas or spaces; an unquoted value ends at the
 next comma (`value=a,b` is `a`), and a repeated key replaces the earlier one.
@@ -270,13 +360,40 @@ nothing renders; the arguments go to `widget_data.n`, with HubSpot's
 `parent_widget_container` (`none`).
 
 Tags HubSpot renders from portal data or its own assets (`form`, `cta`, `icon`,
-`logo`, `video_player`, `google_search`, `social`, `follow_me`,
+`logo`, `google_search`, `social`, `follow_me`,
 `email_simple_subscription`, `gallery`, `page_footer`, `post_filter`,
 `post_listing`, `blog_subscribe`, `blog_comments`, `blog_social_sharing`,
 `language_switcher`, `password_prompt`) render the same wrapper around a
 `<div class="hublocal-placeholder" data-tag="form">` placeholder, with a
 warning. The `cta(guid)` function renders nothing, as in a template preview
 with no such CTA, with a warning.
+
+`{% video_player "name" player_id="123456789" %}` renders HubSpot's video
+embed, as a portal does (the `video_player_*` cases), so the video plays on
+a local page when the site config has the portal's `portalId` (and its
+`hublet`, if it isn't `na1`):
+
+- `player_id` is the video's id from its embed code. If it's missing or not
+  a number, HubSpot renders nothing (**HubL**ocal warns). Arguments follow the
+  module rules: an unquoted value runs on into the next argument unless a
+  comma ends it, so `autoplay=true player_id=123` renders nothing. Quote
+  each value.
+- `autoplay`, `loop`, `muted` and `hidden_controls` go into the player URL
+  when true, and each one given becomes a `data-hsv-*` attribute
+  (`"true"` or `"false"`), as do `width`, `height` and `full_width`.
+- `width` sets the player's `max-width` (`640` is `640px`; `50%` is kept);
+  `full_width="true"` drops it.
+- `conversion_asset={"type": "CTA", "id": "x", "position": "PRE"}` adds
+  `ca=CTA_x_PRE__` to the URL (as written; with whitespace in it, `ca=`).
+- In a `{% widget_block video_player %}`, `{% widget_attribute %}` blocks can
+  give the values; on a pulled page, the editor's saved values win.
+- `type`, the name, `no_wrapper` and `export_to_template_context` change
+  nothing, and there's no `hs_cos_wrapper`.
+- HubSpot's `data-hsv-embed-id` is a new UUID each time; HubLocal's is a
+  stable stand-in. The aspect ratio comes from the video, which is portal
+  data, so it's always 16:9 (`56.25%`) locally.
+- The page's footer includes get HubSpot's video loader script once, which
+  starts the player.
 
 `{% widget_block %}` gives a widget tag its values from `{% widget_attribute %}`
 blocks (the `widget_block_*` cases):
@@ -310,13 +427,24 @@ modules further down the page still reach the head.
 | `require_js(url, "head")`, `require_js(url, {"position": "head", "defer": true, "async": true})` | The head, or the footer, with `defer`/`async` attributes. |
 | `{% require_css %}<style>...</style>{% end_require_css %}` | The head, as written. |
 | `{% require_js position="head" %}<script>...</script>{% end_require_js %}` | The footer (or the head), as written. |
+| `{% require_head %}<meta ...>{% end_require_head %}` | The head, as written, before all the CSS. |
 | a module's `module.css` | The head, in a `<style>` block, once per module. |
 | a module's `module.js` | The footer, wrapped in its own function (`var module_N = (function() { ... })();`), once per module. |
 
 The functions print nothing where they're called. Each URL is added once; a
-second call with the same URL is ignored, options included. The head lists all
-the CSS first, in the order it was added, then the head scripts. A module's
-own CSS and JS come before anything its `module.html` requires.
+second call with the same URL is ignored, options included, except that a
+stylesheet a module required first and the template requires too moves into
+the template's CSS (keeping the first call's options). The head lists
+`require_head` blocks first, then the template's CSS, then the modules' CSS,
+then the styles saved in the page editor (with `--page`), then the head
+scripts. The template's CSS is what the template, its layouts
+and partials require, wherever they require it: a `require_css` at the end of
+the body still comes before every module's CSS, as on HubSpot. The modules'
+CSS is each module's `module.css` and what its `module.html` requires, in the
+order the modules required them (so module by module, in page order, unless a
+later copy of a module requires something new). A module's own CSS and JS come before anything its
+`module.html` requires. See [fidelity.md](fidelity.md#page-assets) for what
+was checked on HubSpot.
 
 Filters that leave the include's text whole, such as
 `standard_footer_includes|replace("jquery", "")`, are fine (HubLocal doesn't
@@ -335,11 +463,55 @@ functions also take keyword arguments: `require_js(url, position="head")`.
 `position` is read in any case (`"HEAD"` works), and a `{% require_css %}` or
 `{% require_js %}` block with the same body as an earlier one is added once.
 
+On a published HubSpot page, a `{% require_head %}` block in the page's body
+showed up in the head, after HubSpot's own meta tags and before its styles
+and every stylesheet, and left nothing where the tag was. That a repeated
+`require_head` body is added once is assumed from `{% require_css %}`; it
+hasn't been checked on a portal.
+
 On HubSpot the includes also hold meta tags, HubSpot's own CSS and tracking
 scripts, which belong to the portal. **HubL**ocal prints only the page's
 assets. HubSpot also serves `module.css` and `module.js` from its CDN on a live
 page; this is how a template preview shows them. Use
 `require_css(get_asset_url("../css/main.css"))` for a theme's own files.
+
+### File Manager images
+
+On a published page, HubSpot serves a File Manager image at the size its
+`<img>` asks for, and **HubL**ocal does the same to the rendered page. Every
+`<img>` on the page counts (in a template, a module or a rich-text value)
+when its `src` is a File Manager URL, `https://<domain>/hubfs/<path>`, and it
+has a `width` in whole pixels:
+
+```html
+<img src="https://www.example.com/hubfs/badge.png" alt="Badge" width="136" height="45">
+```
+
+becomes
+
+```html
+<img src="https://www.example.com/hs-fs/hubfs/badge.png?width=136&amp;height=45&amp;name=badge.png" alt="Badge" width="136" height="45" srcset="https://www.example.com/hs-fs/hubfs/badge.png?width=68&amp;height=23&amp;name=badge.png 68w, …?width=136&amp;height=45… 136w, …204w, …272w, …340w, …?width=408&amp;height=135… 408w" sizes="(max-width: 136px) 100vw, 136px">
+```
+
+The `srcset` has the image at half, one, one and a half, two, two and a half
+and three times the width (and the height, when there is one), rounded half
+up. The URLs are on the site's `domain` (see [site.md](site.md)), as HubSpot
+puts them on the page's own domain. Without a domain, or with one HubSpot
+can't be serving (`localhost`, an IP address, a domain with a port), they
+stay on the file's domain, so the images still load. A file on the
+portal's own CDN (`https://<portal>.fs1.hubspotusercontent-<hublet>.net/hubfs/<portal>/<path>`,
+as saved module values often hold) counts as `/hubfs/<path>` on the site's
+domain, as on HubSpot; that needs a `domain`, and the id must match the
+site's `portalId` when one is set. A fractional `height` is dropped and the
+image resized by its width, as a published page did. Left as they are:
+images without a `width` (a CSS width doesn't count), a `width` that isn't a
+whole number of pixels or a `height` that isn't a number (`100%`, `""`), SVG
+files, an `<img>` that already has a `srcset` or `sizes`, a `src` with a
+query, a relative `/hubfs/` path, a folder, other files on HubSpot's file
+hosts, other URLs, images inside comments, scripts, styles, textareas and
+other tags' attributes, emails, and templates that aren't HTML (the `.css`
+and `.js` files `hublocal serve` renders, `.json`, ...). See [fidelity.md](fidelity.md#file-manager-images) for what was
+checked.
 
 ### Theme settings (`theme`)
 
@@ -366,7 +538,22 @@ What it holds, as on HubSpot:
 - A font has `styles` (adding `font-family` with the fallback, `font-style`,
   `text-decoration` and the weight from the variant), `style` (those styles as
   CSS) and `css` (color, size, then family and weight). `line_height`,
-  `letter_spacing` and `casing` are passed through but not checked.
+  `letter_spacing` and `casing` are passed through but not checked. A family
+  name with a space is quoted. The variant `300` gives `font-weight: 300`,
+  `regular` and `italic` give `normal`, and `700italic` gives 700 and
+  `font-style: italic`. A font with no family has an empty `style` and `css`:
+
+  ```hubl
+  h2 { {{ theme.typography.heading.style }}; }
+  {# h2 { font-family: 'Example Sans'; font-style: normal; font-weight: 300; text-decoration: none; } #}
+  ```
+- A field with `inherited_value` takes values from other theme fields:
+  `property_value_paths` (`{"font": "theme.typography.body.font"}`) copies
+  single properties, and `default_value_path` (`"theme.typography.body"`) the
+  whole value. They're laid over the field's default, and its own theme
+  setting is laid over them. Paths that aren't `theme.…`, that name no field,
+  or that loop back are warned about and ignored. See
+  [fidelity.md](fidelity.md#theme-fields) for what was checked.
 - A spacing field adds `css`: padding, then margin, each top, right, bottom,
   left, one declaration per line.
 - HubSpot's upload validation rejects `text` fields, and a field named `body`,
@@ -406,6 +593,7 @@ As in Jinjava, these are found only when called: a bare `type` or `range` is an 
 | `require_personalization_properties(...)` | Renders nothing, and a `{% set %}` from it stays undefined. |
 | `flag_content_for_access_check(id)` | `hs-member-content-access="123"` for a number; `""` otherwise. |
 | `include_default_custom_css(...)` | `""`, as in a template preview. |
+| `include_custom_fonts({"Font": ["Bold", ...]})` | `""`, with a warning. HubSpot's rich text editor writes this call into content that uses a custom font; a published page printed nothing where it stood, and added an `@font-face` rule per weight to a `<style>` in its head, pointing at the font files uploaded to the portal. Those files are portal data, so **HubL**ocal adds no rules: load the fonts from your theme's CSS. |
 | `load_translations(path, language, default_language)` | Reads `<path>/<language>/messages.json` (`{"key": {"message": "...", "description": "..."}}`) from a folder that must be named `_locales`; the path resolves like an include (`"../_locales"`). Folder names match without regard to case or to `-` versus `_` (`pt_BR` reads `pt-BR/`), then by the first part (`fr-ca` reads `fr/` when there's no `fr_CA/`), and the default language's messages fill in missing keys. Each value prints as `Message{message='Hello', description='null', placeholders=null}`, so use `t.greeting.message`. Without a default language, for another folder name, when the default language has no file, or when the language is empty, it returns nothing, with a warning. The map prints with a Java identity hash, which HubLocal can't reproduce. |
 | `module_asset_url(name)` | `(missing asset 'name')`, which is what HubSpot shows for an asset it can't find. HubLocal doesn't read modules' linked assets. |
 | `to_local_time(date)` | A date stays as it is, in its own zone. A whole number of milliseconds becomes a date in the portal's time zone (`--timezone`). Numbers beyond the range of a date (about 275,000 years from 1970) warn too. Anything else gives `""`, with a warning. |

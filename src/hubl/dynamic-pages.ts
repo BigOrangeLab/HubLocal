@@ -54,6 +54,13 @@ export function resolveDynamicPage(provider: HubDbProvider, cfg: DynamicPageConf
   return { table, row: childRow, rowTable: child, level: 2 };
 }
 
+const resolvers = new WeakMap<Environment, (ctx: RenderContext) => DynamicPage | null>();
+
+/** The dynamic page being rendered (its table and row), or null. Resolved once per render. */
+export function currentDynamicPage(ctx: RenderContext): DynamicPage | null {
+  return resolvers.get(ctx.env)?.(ctx) ?? null;
+}
+
 export function registerDynamicPage(env: Environment, provider: HubDbProvider | undefined, cfg: DynamicPageConfig | undefined): void {
   if (!cfg) return;
   // Worked out once per render, the first time a template reads one of them.
@@ -67,6 +74,7 @@ export function registerDynamicPage(env: Environment, provider: HubDbProvider | 
     ctx.extras.set('hubl:dynamic-page', out);
     return out;
   };
+  resolvers.set(env, page);
   env.addLazyGlobal('dynamic_page_hubdb_table_id', (ctx) => page(ctx)?.table.id ?? null);
   env.addLazyGlobal('dynamic_page_route_level', (ctx) => page(ctx)?.level ?? null);
   env.addLazyGlobal('dynamic_page_hubdb_row', (ctx) => {

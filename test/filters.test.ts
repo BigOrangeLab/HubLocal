@@ -8,6 +8,11 @@ const r = (src: string, vars: Record<string, unknown> = {}) => env.renderString(
 describe('string filters', () => {
   test('case', () => assert.equal(r('{{ "hello world"|title }} {{ "hELLO"|capitalize }} {{ "a"|upper }}'), 'Hello World Hello A'));
   test('trim / replace / cut', () => assert.equal(r('{{ "  x  "|trim }}|{{ "aaa"|replace("a", "b", 2) }}|{{ "a-b-c"|cut("-") }}'), 'x|bba|abc'));
+  test('none|trim is the text "null" (trim_none)', () => {
+    const res = env.fromString('[{{ none|trim }}][{% if nope|trim %}T{% endif %}][{{ none|lower }}]').renderWithDetails({});
+    assert.equal(res.output, '[null][T][]');
+    assert.match(res.warnings[0].message, /none\|trim gives the text "null"/);
+  });
   test('split trims and drops empties like Jinjava', () => assert.equal(r('{{ "a, b,,c"|split(",") }}'), '[a, b, c]'));
   test('truncate', () => {
     assert.equal(r('{{ "The quick brown fox"|truncate(12) }}'), 'The quick ...');
@@ -18,6 +23,26 @@ describe('string filters', () => {
   test('truncatehtml keeps tags balanced', () => assert.equal(r('{{ "<p>Hello <b>big world</b></p>"|truncatehtml(9) }}'), '<p>Hello <b>...</b></p>'));
   test('striptags', () => assert.equal(r('{{ "<p>a  <b>b</b></p>"|striptags }}'), 'a b'));
   test('striptags spaces block tags and <br> as Jsoup does', () => assert.equal(r(`{{ 'a<br>b<p>c</p>d<b>e</b>f<div>g</div><span>h</span><li>i</li>'|striptags }}`), 'a b c def gh i'));
+  // Jinjava reads the text as HTML a second time (Jsoup.clean): entities are
+  // decoded, an escaped tag is dropped, and & < > come out escaped. HubSpot
+  // gives the same (f_striptags_entities, f_striptags_text, f_striptags_unclosed).
+  test('striptags knows every HTML5 entity, and markup that is not a tag', () => {
+    // f_striptags_html5_entities and f_striptags_markup, as HubSpot gives them.
+    const st = (s: string) => r('{{ s|striptags }}', { s });
+    assert.equal(st('&rarr; &hearts;&Scaron;&amp;dagger;&#150;'), '→ ♥Š†–');
+    assert.equal(st('&ensp;x'), '\u2002x'); // not whitespace to Java
+    assert.equal(st('&copy2026 &notit; &rarrx'), '©2026 ¬it; &amp;rarrx');
+    assert.equal(st('<!DOCTYPE html><p>x</p><?php y ?></3>z</><![CDATA[q]]>'), 'xz');
+    assert.equal(st('<a title="x>y">t</a> u<a'), 't u');
+    // f_striptags_nbsp_controls and f_striptags_rawtext, as HubSpot gives them.
+    assert.equal(st('a&amp;nbsp;&amp;nbsp;b|a&nbsp;&nbsp;b|n&#0;o|c&#1;d'), 'a\u00a0\u00a0b|a b|no|c&#x1;d');
+    assert.equal(st('<script>a</script>b</script>c|<iframe>x</iframe>y|<!--a--!>b-->c'), 'bc|y|b--&gt;c');
+    assert.equal(st('<a href=x="y>z">w'), 'z"&gt;w');
+  });
+  test('striptags decodes entities, drops escaped tags, and escapes & < >', () => {
+    assert.equal(r(`{{ '<p>&quot;q&quot; &amp; x&nbsp;y &rsquo; &lt;i&gt;gone&lt;/i&gt;</p>'|striptags }}`), '"q" &amp; x y ’ gone');
+    assert.equal(r(`{{ 'a < b'|striptags }}|{{ '&amp;lt;b&amp;gt;'|striptags }}|{{ '<script>x</script>t'|striptags }}|{{ 'a <!-- open'|striptags }}`), 'a &lt; b|&lt;b&gt;|t|a');
+  });
   test('wordcount', () => assert.equal(r('{{ "one two  three"|wordcount }}'), '3'));
   test('format', () => assert.equal(r('{{ "%s is %d"|format("x", 4) }}'), 'x is 4'));
   test('indent', () => assert.equal(r('{{ "a\nb"|indent(2) }}'), 'a\n  b'));
@@ -27,7 +52,43 @@ describe('string filters', () => {
 
 describe('escaping', () => {
   test('escape / safe', () => assert.equal(r('{{ "<a>"|escape }}'), '&lt;a&gt;'));
+  // Unlike Jinja2, a value marked safe is escaped too, and escaping twice
+  // escapes twice (the f_escape_safe oracle case, on Jinjava and a portal).
+  test('escape escapes safe values, and escapes again', () =>
+    assert.equal(r('{{ "<b>"|safe|escape }}|{{ "<b>"|safe|e }}|{{ "<b>"|escape|escape }}'), '&lt;b&gt;|&lt;b&gt;|&amp;lt;b&amp;gt;'));
+  // escape marks its result safe only when the value was, and macro and
+  // caller() output is plain text, so autoescape escapes them (ae_* oracle
+  // cases; Jinjava and HubSpot agree).
+  test('truncatehtml, escape_html and escape_attr keep safe only when the value had it', () => {
+    // ae_html_filters (Jinjava and HubSpot); ae_escape_html_attr and f_escape_attr_chars (HubSpot).
+    assert.equal(r("{% autoescape %}[{{ '<i>xyzxyz</i>'|truncatehtml(3) }}][{{ '<i>xyzxyz</i>'|safe|truncatehtml(3) }}]{% endautoescape %}"), '[&lt;i&gt;...&lt;/i&gt;][<i>...</i>]');
+    assert.equal(r("{% autoescape %}[{{ '<b>'|escape_html }}][{{ '<b>'|escape_attr }}]{% endautoescape %}"), '[&amp;lt;b&amp;gt;][&amp;lt;b&gt;]');
+    assert.equal(r(`{{ '<b> & "q" \\'s\\' >'|escape_attr }}`), '&lt;b> &amp; &#34;q&#34; &#39;s&#39; >');
+  });
+  // Jinjava never registers its CloseHtmlFilter: on HubSpot closehtml prints nothing (f_closehtml).
+  test('closehtml prints nothing, with a warning', () => {
+    const res = env.fromString("[{{ '<b>x'|closehtml }}]").renderWithDetails();
+    assert.equal(res.output, '[]');
+    assert.match(res.warnings[0].message, /isn't a filter on HubSpot/);
+  });
+  test('autoescape escapes |escape on plain text, and macro output', () => {
+    assert.equal(r("{% autoescape %}[{{ '<b>'|escape }}][{{ '<b>'|forceescape }}][{{ '<b>'|safe|escape }}]{% endautoescape %}"), '[&amp;lt;b&amp;gt;][&amp;lt;b&amp;gt;][&lt;b&gt;]');
+    assert.equal(r("{% macro m() %}<i>x</i>{% endmacro %}{% autoescape %}[{{ m() }}][{{ m()|safe }}]{% endautoescape %}[{{ m() }}]"), '[&lt;i&gt;x&lt;/i&gt;][<i>x</i>][<i>x</i>]');
+    assert.equal(r("{% macro w() %}<p>{{ caller() }}</p>{% endmacro %}{% autoescape %}{% call w() %}<u>{% endcall %}{% endautoescape %}"), '&lt;p&gt;&amp;lt;u&amp;gt;&lt;/p&gt;');
+  });
   test('urlencode (Java URLEncoder rules)', () => assert.equal(r('{{ "a b&c/d"|urlencode }} {{ {"q": "x y"}|urlencode }}'), 'a+b%26c%2Fd q=x+y'));
+  // As a portal renders it (the escape_url_* cases in oracle/hubspot-cases.json).
+  test('escape_url normalises an http(s) URL as a URL parser does, with & as &amp;', () =>
+    assert.equal(r(`{{ "https://www.example.com/a/b?x=1&y=2#f"|escape_url }}|{{ "http://example.com"|escape_url }}|{{ "HTTPS://EXAMPLE.COM/A"|escape_url }}|{{ "https:/x"|escape_url }}|{{ "https://example.com/a b"|escape_url }}|{{ "https://example.com/it's"|escape_url }}|{{ "https://example.com/?q=<b>"|escape_url }}`),
+      "https://www.example.com/a/b?x=1&amp;y=2#f|http://example.com/|https://example.com/A|https://x/|https://example.com/a%20b|https://example.com/it's|https://example.com/?q=%3Cb%3E"));
+  test('escape_url keeps a /, # or ? path as written, mailto (unless it has a space) and tel (without spaces)', () =>
+    assert.equal(r('{{ "/a b"|escape_url }}|{{ "#x"|escape_url }}|{{ "?q=1&r=2"|escape_url }}|{{ "//example.com/x"|escape_url }}|{{ "MAILTO:A@EXAMPLE.COM"|escape_url }}|{{ "mailto:a b@example.com"|escape_url }}|{{ "tel:+1 555"|escape_url }}'),
+      '/a b|#x|?q=1&amp;r=2|//example.com/x|MAILTO:A@EXAMPLE.COM||tel:+1555'));
+  test('escape_url can\'t end an attribute: quotes and angle brackets are encoded in every form', () =>
+    assert.equal(r(`{{ 'tel:1"><b>x'|escape_url }}|{{ 'mailto:a"><b>@x'|escape_url }}|{{ '/p"q<r>'|escape_url }}`), 'tel:1%22%3E%3Cb%3Ex|mailto:a%22%3E%3Cb%3E@x|/p%22q%3Cr%3E'));
+  test('escape_url gives nothing for anything else', () =>
+    assert.equal(r('[{{ "page.html"|escape_url }}][{{ "./x"|escape_url }}][{{ "javascript:alert(1)"|escape_url }}][{{ "ftp://example.com/x"|escape_url }}][{{ 12|escape_url }}][{{ none|escape_url }}][{{ "not a url"|escape_url }}]'),
+      '[][][][][][][]'));
   test('xmlattr (Jinjava joins with newlines and keeps nulls)', () => assert.equal(r('<a{{ {"href": "/x", "skip": none}|xmlattr }}>'), '<a href="/x"\nskip="">'));
   test('xmlattr reads its argument as Java does', () => assert.equal(r("<a{{ {'x': 1}|xmlattr('no') }}>|<a{{ {'x': 1}|xmlattr('yes') }}>"), '<ax="1">|<a x="1">'));
   test('tojson / fromjson', () => assert.equal(r('{{ {"a": [1, "b"]}|tojson }} {{ (\'{"x": 2}\'|fromjson).x }}'), '{"a":[1,"b"]} 2'));
@@ -74,6 +135,16 @@ describe('sequences', () => {
   test('unique / sum', () => assert.equal(r('{{ [1,2,2,3]|unique }} {{ [1,2,3]|sum }} {{ [1.5, 2.5]|sum }}'), '[1, 2, 3] 6 4.0'));
   test('set operations', () => assert.equal(r('{{ [1,2]|union([2,3]) }} {{ [1,2]|intersect([2,3]) }} {{ [1,2]|difference([2,3]) }} {{ [1,2]|symmetric_difference([2,3]) }}'), '[1, 2, 3] [2] [1] [1, 3]'));
   test('dictsort', () => assert.equal(r('{% for k, v in {"b": 1, "a": 2}|dictsort %}{{ k }}{% endfor %}'), 'ab'));
+  test('sort(reverse=true) keeps tied items in input order (#118)', () => {
+    const rows = [{ id: 1, d: 'b' }, { id: 2, d: 'b' }, { id: 3, d: 'a' }, { id: 4, d: 'b' }];
+    assert.equal(r('{% for x in rows|sort(true, false, "d") %}{{ x.id }}{% endfor %}', { rows }), '1243');
+    assert.equal(r('{% for x in rows|sort(false, false, "d") %}{{ x.id }}{% endfor %}', { rows }), '3124');
+  });
+  test('dictsort has no reverse argument, as in Jinjava; by is case-insensitive', () => {
+    const res = env.fromString('{% for k, v in {"b": 1, "a": 1, "c": 0}|dictsort(false, "VALUE", true) %}{{ k }}{% endfor %}').renderWithDetails({});
+    assert.equal(res.output, 'cba');
+    assert.match(res.warnings[0].message, /dictsort has no reverse argument/);
+  });
   test('reverse', () => assert.equal(r('{{ "abc"|reverse }} {{ [1,2]|reverse }}'), 'cba [2, 1]'));
 });
 

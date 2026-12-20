@@ -12,6 +12,7 @@ import {
   dbl, isFloat, isNum, JDouble, MapEntry, ZonedDate, withZoneOf, javaTypeOf, TO_JSON, isJavaBean, beanPropertyName,
 } from './runtime.ts';
 import { ExpressionAbort } from './errors.ts';
+import { decodeEntities } from './entities.ts';
 import { re2Regex, javaReplacement } from './java.ts';
 import { ipaddr } from './ipaddr.ts';
 import { toDate, strftime, formatStyled, ROOT_LOCALE, parseWithPattern, strftimeToJava, addTime, diffTime, TIME_UNITS, zoneId, datePart, ownZone, addTimeIn, intlZone } from './dates.ts';
@@ -27,7 +28,7 @@ type Kw = Record<string, unknown>;
  * built-in implementation is registered).
  */
 export const POSITIONAL_KWARG_FILTERS: ReadonlySet<string> = new Set((
-  'abs add attr batch bool capitalize center closehtml count cut date datetimeformat dictsort divisible e escape ' +
+  'abs add attr batch bool capitalize center count cut date datetimeformat dictsort divisible e escape ' +
   'escape_jinjava escapejs escapejson filesizeformat first float forceescape format_number fromjson fromyaml groupby int ipaddr ' +
   'ipv4 ipv6 join last length list log lower md5 pprint random regex_replace render replace reverse root ' +
   'round safe shuffle slice sort split string striptags strtodate strtotime title tojson toyaml trim truncate ' +
@@ -181,65 +182,141 @@ function roundDecimal(s: string, p: number, method: string): string {
   return `${neg ? '-' : ''}${head}.${digits.slice(digits.length - p)}`;
 }
 
-/**
- * Remove every `open ... close` span, as s.replace(/open[\s\S]*?close/g, '')
- * would (or /<[^>]*>/g, for "<" and ">"), but in linear time: a regex retries
- * from every opener when there's no closer, which is quadratic.
- */
-function removeSpans(s: string, open: string, close: string): string {
-  let out = '';
-  let i = 0;
-  for (;;) {
-    const start = s.indexOf(open, i);
-    if (start === -1) break;
-    const end = s.indexOf(close, start + open.length);
-    if (end === -1) break; // no closer after this opener, so none after any later one either
-    out += s.slice(i, start);
-    i = end + close.length;
-  }
-  return out + s.slice(i);
-}
-
 /** Jsoup's block-level tags, whose text Jinjava's striptags (Jsoup's text()) sets apart with spaces. */
 const JSOUP_BLOCK_TAGS = new Set(('html head body frameset script noscript style meta link title frame noframes section nav aside hgroup header footer ' +
   'p h1 h2 h3 h4 h5 h6 ul ol pre div blockquote hr address figure figcaption form fieldset ins del dl dt dd li table caption thead tfoot ' +
   'tbody colgroup col tr th td video audio canvas details menu plaintext template article main svg math center dir applet marquee listing').split(' '));
 
 /**
+ * Where the tag that starts at `i` (just after its name) ends: the index
+ * after its ">", or the end of `t` when it has none. This is jsoup's
+ * attribute state machine: "=" starts a value only after an attribute name,
+ * a quoted value may hold ">", and an unquoted one runs to whitespace or
+ * ">" (f_striptags_rawtext: <a href=x="y>z"> ends at the first ">").
+ */
+function tagEnd(t: string, i: number): number {
+  const n = t.length;
+  const ws = (c: string) => c === ' ' || c === '\t' || c === '\n' || c === '\f' || c === '\r';
+  for (;;) {
+    while (i < n && (ws(t[i]) || t[i] === '/')) i++; // before an attribute name
+    if (i >= n) return n;
+    if (t[i] === '>') return i + 1;
+    i++; // the name's first character, which may be "=" or a quote
+    while (i < n && !ws(t[i]) && t[i] !== '/' && t[i] !== '>' && t[i] !== '=') i++;
+    while (i < n && ws(t[i])) i++; // after the name
+    if (t[i] !== '=') continue;
+    i++;
+    while (i < n && ws(t[i])) i++; // before the value
+    const q = t[i];
+    if (q === '"' || q === "'") {
+      const close = t.indexOf(q, i + 1);
+      if (close === -1) return n;
+      i = close + 1;
+    } else {
+      while (i < n && !ws(t[i]) && t[i] !== '>') i++;
+    }
+  }
+}
+
+/**
+ * Jsoup.parse(html).text(): tags out, entities decoded, whitespace collapsed.
  * A space goes before a block tag or <br>, and after a closing block tag
  * when text follows it (f_striptags_blocks): "a<br>b<p>c</p>d" gives
  * "a b c d", but "<b>e</b>f" gives "ef". A closing tag that wasn't opened
  * is ignored, as Jsoup ignores it (f_striptags_stray_close).
+ *
+ * As in jsoup's tokenizer (f_striptags_markup): "<" starts a tag only before
+ * a letter, "</" before a letter; "<!" and "<?" start a comment that runs to
+ * ">" ("<!DOCTYPE html>", and on HubSpot "<![CDATA[y]]>" too, though
+ * open-source Jinjava keeps the y), and "</" before anything else is
+ * dropped up to ">". A tag, comment or "<!--" that isn't
+ * closed runs to the end. Any other "<" is text. Script and style contents
+ * aren't text. Every step moves forward, so this is linear.
  */
-const TAG_HEAD = /<(\/?)([a-zA-Z][\w-]*)/y;
-function striptags(s: string): string {
-  const t = removeSpans(s, '<!--', '-->');
+/** Elements whose contents jsoup reads as raw text, which HubSpot's striptags drops (f_striptags_rawtext). */
+const RAW_TEXT = new Set(['script', 'style', 'iframe', 'xmp', 'noembed', 'noframes']);
+
+function jsoupText(t: string, blocks = true): string {
+  let lower: string | null = null;
   const open = new Map<string, number>();
   let out = '';
+  let text = '';
+  const flush = () => { out += decodeEntities(text, true); text = ''; };
+  const n = t.length;
   let i = 0;
   for (;;) {
     const start = t.indexOf('<', i);
     if (start === -1) break;
-    const end = t.indexOf('>', start + 1);
-    if (end === -1) break;
-    out += t.slice(i, start);
-    TAG_HEAD.lastIndex = start;
-    const m = TAG_HEAD.exec(t);
-    if (m && m.index === start && TAG_HEAD.lastIndex <= end + 1) {
-      const name = m[2].toLowerCase();
+    text += t.slice(i, start);
+    const c = t[start + 1] ?? '';
+    const close = c === '/';
+    const nameAt = close ? start + 2 : start + 1;
+    if (/[a-zA-Z]/.test(t[nameAt] ?? '')) {
+      flush();
+      let j = nameAt;
+      while (j < n && !/[\s/>]/.test(t[j])) j++;
+      const name = t.slice(nameAt, j).toLowerCase();
+      i = tagEnd(t, j);
+      if (!close && RAW_TEXT.has(name)) {
+        lower ??= t.toLowerCase();
+        const end = lower.indexOf(`</${name}`, i);
+        i = end === -1 ? n : t.indexOf('>', end) + 1 || n;
+        // Its closing tag went with the contents, so it isn't counted as open.
+        if (blocks && JSOUP_BLOCK_TAGS.has(name)) out += ' ';
+        continue;
+      }
+      if (!blocks) continue;
       if (name === 'br') out += ' ';
       else if (JSOUP_BLOCK_TAGS.has(name)) {
-        const n = open.get(name) ?? 0;
-        if (!m[1]) { out += ' '; open.set(name, n + 1); }
-        else if (n > 0) {
-          open.set(name, n - 1);
-          if (end + 1 < t.length && t[end + 1] !== '<') out += ' ';
+        const k = open.get(name) ?? 0;
+        if (!close) { out += ' '; open.set(name, k + 1); }
+        else if (k > 0) {
+          open.set(name, k - 1);
+          if (i < n && t[i] !== '<') out += ' ';
         }
       }
+      continue;
     }
-    i = end + 1;
+    if (t.startsWith('<!--', start)) {
+      // <!--> and <!---> are empty comments.
+      const from = t.startsWith('<!-->', start) ? start + 5 : t.startsWith('<!--->', start) ? start + 6 : -1;
+      if (from !== -1) { i = from; continue; }
+      // A comment ends at "-->" or "--!>", whichever comes first.
+      const a = t.indexOf('-->', start + 4), b = t.indexOf('--!>', start + 4);
+      i = a === -1 && b === -1 ? n : b === -1 || (a !== -1 && a < b) ? a + 3 : b + 4;
+      continue;
+    }
+    if (c === '!' || c === '?' || (close && nameAt < n)) {
+      // A bogus comment: up to ">" ("</>" is just dropped).
+      const end = t.indexOf('>', start + 1);
+      i = end === -1 ? n : end + 1;
+      continue;
+    }
+    text += '<';
+    i = start + 1;
   }
-  return (out + t.slice(i)).replace(/\s+/g, ' ').trim();
+  text += t.slice(i);
+  flush();
+  // jsoup's whitespace, not JavaScript's \s (which includes &ensp; and the like).
+  return out.replace(/[ \t\n\f\r]+/g, ' ').replace(/^ | $/g, '');
+}
+
+/**
+ * Jinjava's striptags: Jsoup.parse(html).text(), then Jsoup.clean() on that
+ * text, which reads it as HTML again. So an escaped tag (&lt;b&gt;) is
+ * decoded and then dropped, entities are decoded twice, and the result is
+ * escaped again: & < > as entities, a no-break space as a space
+ * (f_striptags_entities, f_striptags_text; HubSpot gives the same).
+ */
+function striptags(s: string): string {
+  // Only a no-break space from the first reading becomes a space; one that
+  // the second reading decodes (&amp;nbsp;) stays (f_striptags_nbsp_controls).
+  const again = jsoupText(jsoupText(s).replace(/\u00a0/g, ' '), false);
+  // Control characters come out as references, and NUL goes; Java's \s and
+  // trim(), not JavaScript's.
+  return again.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\0/g, '')
+    .replace(/[\x01-\x08\x0b\x0e-\x1f]/g, (c) => `&#x${c.charCodeAt(0).toString(16)};`)
+    .replace(/[ \t\n\x0b\f\r]{2,}/g, ' ').replace(/^[\x00-\x20]+|[\x00-\x20]+$/g, '');
 }
 
 function unescapeHtml(s: string): string {
@@ -336,20 +413,6 @@ export function truncateHtml(html: string, len: number, end = '...', breakword =
   }
   for (let i = open.length - 1; i >= 0; i--) out += `</${open[i]}>`;
   return out;
-}
-
-export function closeHtml(html: string): string {
-  const open: string[] = [];
-  // No tag can end after the last ">"; without this cut the regex rescans to the
-  // end of the string from every "<" when there's no ">" (quadratic).
-  const tagged = html.slice(0, html.lastIndexOf('>') + 1);
-  for (const m of tagged.matchAll(/<\s*(\/)?\s*([a-zA-Z0-9-]+)[^>]*?(\/)?>/g)) {
-    const name = m[2].toLowerCase();
-    if (VOID_TAGS.has(name) || m[3]) continue;
-    if (m[1]) { const idx = open.lastIndexOf(name); if (idx >= 0) open.splice(idx, 1); }
-    else open.push(name);
-  }
-  return html + open.reverse().map((t) => `</${t}>`).join('');
 }
 
 /** Jinjava's helper: walk back from `pointer` to just after the previous whitespace. */
@@ -651,13 +714,49 @@ function toJson(v: unknown): string {
   return enc(v) ?? 'null';
 }
 
+/** URL schemes `escape_url` leaves readable. */
+/**
+ * escape_url as a portal renders it (the escape_url_* cases): an http(s) URL
+ * is normalised as a URL parser does it (lower-case host, punycode, "%20" for
+ * a space, a "/" path when there's none); a mailto: URL is kept, but nothing
+ * if it has a space; a tel: URL loses its spaces; a "/", "#" or "?" path is
+ * kept as written. Anything else (another scheme, a relative "x/y" or "./x",
+ * a number, none) gives "". In what it returns, "&" is "&amp;".
+ */
+function escapeUrl(v: unknown): string {
+  if (typeof v !== 'string' && !(v instanceof SafeString)) return '';
+  const raw = toStr(v).trim();
+  const scheme = /^([A-Za-z][A-Za-z0-9+.-]*):/.exec(raw)?.[1].toLowerCase();
+  let out: string;
+  if (scheme === 'http' || scheme === 'https') {
+    try { out = new URL(raw).href; } catch { return ''; }
+  } else if (scheme === 'mailto') {
+    if (/\s/.test(raw)) return '';
+    out = raw;
+  } else if (scheme === 'tel') {
+    out = raw.replace(/\s+/g, '');
+  } else if (scheme === undefined && /^[/#?]/.test(raw)) {
+    out = raw; // kept as written on a portal, a space too
+  } else return '';
+  // A quote or angle bracket, which no case showed outside an http(s) URL
+  // (where they're percent-encoded), is encoded the same way here, so the
+  // result can't end the attribute it's printed in.
+  return out.replace(/["<>]/g, (c) => encodeURIComponent(c)).replace(/&/g, '&amp;');
+}
+
 export const defaultFilters: Record<string, Filter> = {
   // ---- strings ----------------------------------------------------------
   upper: (v) => keepSafe(v, toStr(v).toUpperCase()),
   lower: (v) => keepSafe(v, toStr(v).toLowerCase()),
   capitalize: (v) => { const s = toStr(v); return keepSafe(v, s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()); },
   title: (v) => keepSafe(v, toStr(v).replace(/[A-Za-z0-9À-￿']+/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())),
-  trim: (v, a, kw) => {
+  trim: (v, a, kw, ctx) => {
+    // Jinjava reads the value with Objects.toString, so none (or an undefined
+    // variable) trims to the text "null", which prints and is truthy (trim_none).
+    if (v === null || isUndefined(v)) {
+      ctx.warn('trim: the value is empty (none or undefined), and on HubSpot none|trim gives the text "null", which prints and counts as true in an if. Test the value itself before trimming it ({% if value and value|trim %})');
+      v = 'null';
+    }
     const chars = arg(a, kw, 0, 'chars', null);
     if (chars === null) return keepSafe(v, toStr(v).trim());
     const set = toStr(chars).replace(/[\]\\^-]/g, '\\$&');
@@ -717,8 +816,14 @@ export const defaultFilters: Record<string, Filter> = {
     if (!isString(v)) return v;
     return keepSafe(v, truncate(str(v), num(arg(a, kw, 0, 'length', 255)), javaBool(arg(a, kw, 1, 'killwords', false)), toStr(arg(a, kw, 2, 'end', '...'))));
   },
-  truncatehtml: (v, a, kw) => new SafeString(truncateHtml(toStr(v), num(arg(a, kw, 0, 'length', 255)), toStr(arg(a, kw, 1, 'end', '...')), isTruthy(arg(a, kw, 2, 'breakword', false)))),
-  closehtml: (v) => new SafeString(closeHtml(toStr(v))),
+  // Safe only when the value was (ae_html_filters, on Jinjava and HubSpot).
+  truncatehtml: (v, a, kw) => keepSafe(v, truncateHtml(toStr(v), num(arg(a, kw, 0, 'length', 255)), toStr(arg(a, kw, 1, 'end', '...')), isTruthy(arg(a, kw, 2, 'breakword', false)))),
+  // Jinjava has a CloseHtmlFilter but never registers it, so on HubSpot
+  // closehtml is an unknown filter and prints nothing (f_closehtml).
+  closehtml: (_v, _a, _kw, ctx) => {
+    ctx.warn('"closehtml" isn\'t a filter on HubSpot (Jinjava never registers it), so it prints nothing. Close the tags in the template, or use truncatehtml, which closes the tags it cuts');
+    return undef('closehtml');
+  },
   striptags: (v) => striptags(toStr(v)),
   wordcount: (v) => (toStr(v).match(/\S+/g) ?? []).length,
   wordwrap: (v, a, kw) => wordwrap(toStr(v), javaInt(arg(a, kw, 0, 'width', 79), 79), isTruthy(arg(a, kw, 1, 'break_long_words', true)), toStr(arg(a, kw, 2, 'wrapstring', '\n'))),
@@ -744,11 +849,18 @@ export const defaultFilters: Record<string, Filter> = {
 
   // ---- escaping ---------------------------------------------------------
   safe: (v) => markSafe(v),
-  escape: (v) => (v instanceof SafeString ? v : new SafeString(escapeHtml(toStr(v)))),
-  e: (v) => (v instanceof SafeString ? v : new SafeString(escapeHtml(toStr(v)))),
-  escape_html: (v) => new SafeString(escapeHtml(toStr(v))),
-  forceescape: (v) => new SafeString(escapeHtml(toStr(v))),
-  escape_attr: (v) => new SafeString(escapeHtml(toStr(v))),
+  // escape escapes a value even when it's marked safe, and escapes it again
+  // when it's already escaped (Jinjava and HubSpot both do). The result is
+  // marked safe only when the value was, so inside {% autoescape %} plain
+  // text is escaped twice (ae_escape_filters).
+  escape: (v) => keepSafe(v, escapeHtml(toStr(v))),
+  e: (v) => keepSafe(v, escapeHtml(toStr(v))),
+  // HubSpot's escape_html and escape_attr also keep "safe" only when the value
+  // had it; escape_attr leaves ">" alone and writes quotes as &#34; and &#39;
+  // (ae_escape_html_attr, f_escape_attr_chars, both HubSpot-only).
+  escape_html: (v) => keepSafe(v, escapeHtml(toStr(v))),
+  forceescape: (v) => keepSafe(v, escapeHtml(toStr(v))),
+  escape_attr: (v) => keepSafe(v, toStr(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&#34;').replace(/'/g, '&#39;')),
   escapejs: (v) => escapeJs(toStr(v)),
   escape_js: (v) => escapeJsHex(toStr(v)),
   escapejson: (v) => escapeJson(toStr(v)),
@@ -759,7 +871,7 @@ export const defaultFilters: Record<string, Filter> = {
     if (isDict(v)) return dictKeys(v).map((k) => `${javaUrlEncode(k)}=${javaUrlEncode(toStr(dictGet(v, k)))}`).join('&');
     return javaUrlEncode(toStr(v));
   },
-  escape_url: (v) => encodeURIComponent(fixSurrogates(toStr(v))),
+  escape_url: (v) => escapeUrl(v),
   urldecode: (v) => { try { return decodeURIComponent(toStr(v).replace(/\+/g, ' ')); } catch { return toStr(v); } },
   xmlattr: (v, a, kw, ctx) => {
     const autospace = javaBool(arg(a, kw, 0, 'autospace', true));
@@ -934,17 +1046,23 @@ export const defaultFilters: Record<string, Filter> = {
     const attr = arg(a, kw, 2, 'attribute', null);
     const key = sortKey(cs);
     const items = [...toList(v)];
-    items.sort((x, y) => compare(key(attr !== null ? getPath(x, attr) : x), key(attr !== null ? getPath(y, attr) : y)));
-    return reverse ? items.reverse() : items;
+    // Negate the comparison rather than reversing the result: Jinjava's sort
+    // stays stable with reverse=true, so tied items keep their input order.
+    const dir = reverse ? -1 : 1;
+    items.sort((x, y) => dir * compare(key(attr !== null ? getPath(x, attr) : x), key(attr !== null ? getPath(y, attr) : y)));
+    return items;
   },
-  dictsort: (v, a, kw) => {
+  dictsort: (v, a, kw, ctx) => {
     const cs = isTruthy(arg(a, kw, 0, 'case_sensitive', false));
-    const by = toStr(arg(a, kw, 1, 'by', 'key'));
-    const reverse = isTruthy(arg(a, kw, 2, 'reverse', false));
+    const byValue = toStr(arg(a, kw, 1, 'by', 'key')).toLowerCase() === 'value';
+    // Jinjava's dictsort has no reverse argument: a third argument is ignored.
+    if (isTruthy(arg(a, kw, 2, 'reverse', false))) {
+      ctx.warn('dictsort: HubL\'s dictsort has no reverse argument, so the pairs stay in ascending order. Add |reverse after it to reverse them');
+    }
     const key = sortKey(cs);
     const items = dictKeys(v).map((k) => [k, dictGet(v, k)] as [string, unknown]);
-    items.sort((x, y) => compare(key(by === 'value' ? x[1] : x[0]), key(by === 'value' ? y[1] : y[0])));
-    return reverse ? items.reverse() : items;
+    items.sort((x, y) => compare(key(byValue ? x[1] : x[0]), key(byValue ? y[1] : y[0])));
+    return items;
   },
   unique: (v, a, kw) => {
     const attr = arg(a, kw, 0, 'attr', arg(a, kw, 0, 'attribute', null));

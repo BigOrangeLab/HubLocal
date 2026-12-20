@@ -69,3 +69,20 @@ test('sanitize_html: hidden javascript: URLs, CSS string escapes, stray "=" and 
   assert.equal(r(`{{ '<div style="font-family:\\'a\\\\\\'">x</div>'|sanitize_html }}`), `<div style="font-family:'a'">x</div>`);
   assert.equal(r(`{{ '<a =x href="https://e.com">e</a>|<a href="https://e.com"'|sanitize_html }}`), '<a href="https://e.com">e</a>|');
 });
+
+// HubSpot's rich text editor writes this call into content; a published page
+// printed nothing where it stood (and added @font-face rules to its head).
+test('include_custom_fonts prints nothing and warns once per render', () => {
+  const call = '{{ include_custom_fonts({"Example Sans":["Bold","Light Italic"]}) }}';
+  const r = render(`<h2>A</h2>${call}<p>B</p>${call}|{{ include_custom_fonts() }}`);
+  assert.equal(r.output, '<h2>A</h2><p>B</p>|');
+  assert.equal(r.warnings.length, 2);
+  assert.match(r.warnings[0].message, /include_custom_fonts\("Example Sans"\): HubSpot adds @font-face rules/);
+  assert.match(r.warnings[1].message, /include_custom_fonts\(\): it takes a dict of font names/);
+  assert.equal(r.extras.size, 0);
+  assert.match(render('{{ include_custom_fonts("Example Sans") }}').warnings[0].message, /include_custom_fonts\("Example Sans"\): it takes a dict/);
+  // As it arrives on a page: inside rich text, printed by {{ }} and rendered again.
+  const rt = render(`{% set html = '<h2>Why?</h2>${call}' %}{{ html }}`);
+  assert.equal(rt.output, '<h2>Why?</h2>');
+  assert.equal(rt.warnings.length, 1);
+});

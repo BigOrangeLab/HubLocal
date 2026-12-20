@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import type { Expr, Node, TemplateAST, MacroParam } from './ast.ts';
-import { parse, type ExtensionTagSpec } from './parser.ts';
+import { parse, ExprParser, type ExtensionTagSpec } from './parser.ts';
+import { tokenize } from './lexer.ts';
 import { TemplateError, TemplateNotFoundError, ExpressionAbort, type RenderWarning } from './errors.ts';
 import { replaceLoneSurrogates } from './java.ts';
 import {
-  Undefined, undef, isUndefined, SafeString, Kwargs, MACRO, type Callable,
+  isNone,
+  Undefined, undef, isUndefined, SafeString, Kwargs, MACRO, LIST_ATTRS, type Callable,
   isTruthy, toStr, toNumber, elEquals, elContains, compare, toList, contains, isDict, dictGet, dictKeys, setOwn, hasOwn,
   builtinMethod, ATTR_FALLBACK, escapeHtml, markSafe, splitKwargs, isString, str, length,
   MapEntry, JDouble, dbl, isNum, isFloat, isJavaBean, beanPropertyName,
@@ -100,6 +102,12 @@ export class RenderContext {
   /** Free-form storage for extensions (e.g. collected require_css calls). */
   readonly extras = new Map<string, unknown>();
   blocks = new Map<string, Array<{ node: Extract<Node, { type: 'Block' }>; template: string }>>();
+  /**
+   * Block chains that have already rendered. Jinjava uses the first definition
+   * of a block reached in render order, so code that adds definitions while
+   * rendering (HubL's global_partial) needs to know which came too late.
+   */
+  readonly reachedBlocks = new WeakSet<object>();
   /** The template being rendered: the page, whatever it includes or extends. */
   readonly page: string;
   /** The template being run right now (an include, a parent template, ...). */
@@ -112,6 +120,18 @@ export class RenderContext {
   depth = 0;
   line = 0;
   ifChanged = new WeakMap<object, string>();
+  /**
+   * The top-level scope of the imported file whose code is running (an
+   * `import`/`from` file, or a macro from one), or null for the page's own
+   * files. Jinjava tracks this as the import resource path: a macro from
+   * another file brings that file's top-level variables with it when called.
+   */
+  importScope: Scope | null = null;
+  /**
+   * Printed text that is never rendered again (see Renderer.output), such as
+   * the send-time tokens HubSpot defers (`{{deal.amount}}`).
+   */
+  readonly deferredText = new Set<string>();
   /** The for loops being rendered, innermost last, for break and continue (shared by macros and |render). */
   readonly loops: Array<{ skipRest: boolean; stop: boolean }> = [];
 
@@ -177,6 +197,19 @@ export class RenderContext {
     }
   }
 
+  /** Parse one expression from source text (`{"a": b|upper}`). Throws TemplateSyntaxError if it isn't one. */
+  parseExpression(src: string): Expr {
+    const p = new ExprParser(tokenize(src, this.line, this.template), this.line, this.template);
+    const e = p.parseExpr();
+    p.expectEnd();
+    return e;
+  }
+
+  /** Evaluate an expression in the current scope, as `{{ }}` would, but keep the value instead of printing it. */
+  evalExpression(e: Expr): unknown {
+    return new Renderer(this).eval(e);
+  }
+
   /** Render a template string with the current scope (used by the `render` filter and HubL modules). */
   renderString(src: string, name = '<string>', vars?: Record<string, unknown>): string {
     const max = this.env.options.maxDepth ?? 50;
@@ -240,8 +273,12 @@ function asExpressionError(e: unknown, what: string): unknown {
   return new ExpressionAbort(`${what} failed: ${msg}`);
 }
 
-/** break/continue outside a loop: an ordinary error to macro calls and filters, page-fatal at the top. */
-class NotInLoop extends Error {}
+/**
+ * An error Jinjava raises when a tag runs (break or continue outside a loop,
+ * a cycle value with unbalanced quotes): an ordinary error to macro calls and
+ * filters, so only that call renders nothing, but page-fatal at the top.
+ */
+class FatalWhenRun extends Error {}
 
 /** Thrown when a template HubSpot can't render at all is reached; see TemplateAST.fatal. */
 class PageFatal extends Error {
@@ -318,6 +355,7 @@ export class Renderer {
   renderBlock(name: string, level: number, out: string[]): void {
     const chain = this.ctx.blocks.get(name);
     if (!chain || level >= chain.length) return;
+    this.ctx.reachedBlocks.add(chain);
     const { node, template } = chain[level];
     const prevTemplate = this.ctx.template;
     this.ctx.template = template;
@@ -357,10 +395,35 @@ export class Renderer {
     return out.join('');
   }
 
-  output(value: unknown, out: string[]): void {
-    if (value instanceof SafeString) { out.push(value.value); return; }
-    const s = toStr(value);
-    out.push(this.ctx.autoescape ? escapeHtml(s) : s);
+  /**
+   * Print a value. `image` is the source of the `{{ ... }}` being printed: as
+   * in Jinjava (nested interpretation), text that contains `{{` or `{%` is
+   * rendered again as HubL, in the current scope, unless it is that same
+   * source. Autoescaping applies afterwards.
+   */
+  output(value: unknown, out: string[], image?: string): void {
+    const safe = value instanceof SafeString;
+    let s = safe ? (value as SafeString).value : toStr(value);
+    if (image !== undefined && s !== image && (s.includes('{{') || s.includes('{%')) && !this.ctx.deferredText.has(s)) s = this.renderNested(s);
+    out.push(safe || !this.ctx.autoescape ? s : escapeHtml(s));
+  }
+
+  /** Render text printed by `{{ }}` again. If it can't be rendered, it is printed as it is, as Jinjava does. */
+  renderNested(s: string): string {
+    const ctx = this.ctx;
+    const line = ctx.line;
+    const from = ctx.warnings.length;
+    try {
+      return ctx.renderAST(ctx.env.parseString(s, ctx.template), ctx.template);
+    } catch (e) {
+      if (e instanceof PageFatal || (ctx.env.options.strict && e instanceof TemplateError)) throw e;
+      ctx.warn(`The printed value contains "{{" or "{%", so HubL rendered it again, and that failed (${(e as Error).message}); it is printed as it is`, line);
+      return s;
+    } finally {
+      // Warnings from the printed text point at the {{ }} that printed it.
+      for (const w of ctx.warnings.slice(from)) w.line = line;
+      ctx.line = line;
+    }
   }
 
   renderNode(n: Node, out: string[]): void {
@@ -379,7 +442,7 @@ export class Renderer {
 
       case 'Output':
         if (n.warn) this.ctx.warn(n.warn);
-        this.output(this.eval(n.expr), out);
+        this.output(this.eval(n.expr), out, n.image);
         return;
 
       case 'If': {
@@ -413,7 +476,7 @@ export class Renderer {
         const loop = this.ctx.loops[this.ctx.loops.length - 1];
         // Jinjava checks for an enclosing loop when the tag renders. Without one, the
         // error fails the macro call or |render it's in, or else the whole page.
-        if (!loop) throw new NotInLoop(`"${n.type.toLowerCase()}" is only allowed inside a for loop`);
+        if (!loop) throw new FatalWhenRun(`"${n.type.toLowerCase()}" is only allowed inside a for loop`);
         loop.skipRest = true;
         if (n.type === 'Break') loop.stop = true;
         return;
@@ -483,7 +546,11 @@ export class Renderer {
 
       case 'Import': {
         const mod = this.importTemplate(toStr(this.eval(n.template)));
-        if (mod) this.scope.set(n.alias, mod);
+        if (!mod) return;
+        // A bare {% import 'file' %} adds the file's macros and top-level
+        // variables to the current scope, as Jinjava's ImportTag does.
+        if (n.alias === null) for (const [k, v] of Object.entries(mod)) this.scope.set(k, v);
+        else this.scope.set(n.alias, mod);
         return;
       }
 
@@ -508,11 +575,26 @@ export class Renderer {
       case 'Cycle': {
         const loop = this.ctx.resolve('loop') as { index0?: number } | Undefined;
         const idx = loop && !(loop instanceof Undefined) && typeof loop.index0 === 'number' ? loop.index0 : 0;
-        const vals = n.values.length === 1 ? toList(this.eval(n.values[0])) : n.values.map((v) => this.eval(v));
-        const v = vals.length ? vals[idx % vals.length] : '';
-        // `cycle ... as c` stores the whole list, as Jinjava does, and prints nothing.
-        if (n.alias) this.scope.set(n.alias, vals);
-        else this.output(v, out);
+        // `cycle ... as c` stores the values as text, as Jinjava does, and prints nothing.
+        if (n.alias !== null) { this.scope.set(n.alias, n.items.map((it) => this.cycleText(it))); return; }
+        if (n.items.length === 1) {
+          // One value: a variable holding a list to cycle through, or else text.
+          const found = this.cycleLookup(n.items[0]);
+          if (found === null) { out.push(this.cycleText(n.items[0])); return; }
+          if (!Array.isArray(found) || !found.length) throw new FatalWhenRun(`"cycle ${n.items[0]}": with one value, cycle wants a list to go through, and ${n.items[0]} ${Array.isArray(found) ? 'is empty' : 'isn\'t a list'}`);
+          // Jinjava takes the item as a Java String: none prints "null", and
+          // anything else that isn't a plain string fails (cycle_values_list_items).
+          const item = found[idx % found.length];
+          if (item === null || isUndefined(item)) { out.push('null'); return; }
+          if (typeof item !== 'string') throw new FatalWhenRun(`"cycle ${n.items[0]}": the list must hold strings, and item ${idx % found.length} is ${toStr(item)}`);
+          out.push(item);
+          return;
+        }
+        if (!n.items.length) throw new FatalWhenRun('"cycle" has no values');
+        // Every value is read, as Jinjava does, so a bad one fails even when it isn't the one printed.
+        const vals = n.items.map((it) => this.cycleText(it));
+        // A tag's output, so autoescape doesn't touch it (cycle_values_autoescape).
+        out.push(vals[idx % vals.length]);
         return;
       }
 
@@ -611,25 +693,47 @@ export class Renderer {
     this.scope.set(target, value);
   }
 
+  /**
+   * A macro, run as Jinjava's MacroFunction runs it. The body runs in a child
+   * of the scope the macro is *called* from, so it sees the caller's variables
+   * (a loop variable, `module` inside a module, ...). A macro from another file
+   * (`import`/`from`) also brings that file's top-level variables, which win
+   * over the caller's. Then come the parameters; one with no value and no
+   * default isn't set, so a caller's variable of that name shows through.
+   */
   makeMacro(name: string, params: MacroParam[], body: Node[], defScope: Scope): Callable {
+    const defImport = this.ctx.importScope;
     const fn: Callable = (...raw: unknown[]) => {
       const { args, kwargs } = splitKwargs(raw);
-      const scope = defScope.child();
-      const extraKw: Record<string, unknown> = { ...kwargs };
-      params.forEach((p, i) => {
-        if (i < args.length) scope.set(p.name, args[i]);
-        else if (Object.prototype.hasOwnProperty.call(kwargs, p.name)) scope.set(p.name, kwargs[p.name]);
-        else if (p.default) scope.set(p.name, this.withScope(scope, () => this.eval(p.default!)));
-        else scope.set(p.name, undef(p.name));
-        delete extraKw[p.name];
-      });
-      if ('caller' in extraKw) { scope.set('caller', extraKw.caller); delete extraKw.caller; }
-      scope.set('varargs', args.slice(params.length));
-      scope.set('kwargs', extraKw);
-      const prevBlocks = this.ctx.blocks;
-      return this.guardDepth(() => this.withScope(scope, () => {
-        try { return new SafeString(this.renderToString(body)); } finally { this.ctx.blocks = prevBlocks; }
-      }));
+      const scope = this.scope.child();
+      const prevImport = this.ctx.importScope;
+      if (defImport !== prevImport) {
+        for (const [k, v] of defScope.vars) {
+          const seen = this.scope.lookup(k);
+          if (!(seen.found && seen.value === v)) scope.set(k, v);
+        }
+        if (defImport) this.ctx.importScope = defImport;
+      }
+      try {
+        const extraKw: Record<string, unknown> = { ...kwargs };
+        params.forEach((p, i) => {
+          if (i < args.length) scope.set(p.name, args[i]);
+          else if (Object.prototype.hasOwnProperty.call(kwargs, p.name)) scope.set(p.name, kwargs[p.name]);
+          else if (p.default) scope.set(p.name, this.withScope(scope, () => this.eval(p.default!)));
+          delete extraKw[p.name];
+        });
+        if ('caller' in extraKw) { scope.set('caller', extraKw.caller); delete extraKw.caller; }
+        scope.set('varargs', args.slice(params.length));
+        scope.set('kwargs', extraKw);
+        const prevBlocks = this.ctx.blocks;
+        return this.guardDepth(() => this.withScope(scope, () => {
+          // A plain string, as in Jinjava: inside {% autoescape %}, {{ m() }}
+          // and {{ caller() }} are escaped (ae_macro_output, ae_caller_and_set).
+          try { return this.renderToString(body); } finally { this.ctx.blocks = prevBlocks; }
+        }));
+      } finally {
+        this.ctx.importScope = prevImport;
+      }
     };
     fn[MACRO] = true;
     Object.defineProperty(fn, 'name', { value: name });
@@ -642,13 +746,18 @@ export class Renderer {
       if (e instanceof TemplateNotFoundError) { this.ctx.warn(`Template not found: "${name}"`); return null; }
       throw e;
     }
-    const scope = new Scope();
+    // The imported file's code can read the importer's variables; what it sets
+    // stays in its own scope, which is what the import hands back.
+    const scope = this.scope.child();
     const prevBlocks = this.ctx.blocks;
+    const prevImport = this.ctx.importScope;
     this.ctx.blocks = new Map();
+    this.ctx.importScope = scope;
     try {
       this.guardDepth(() => this.withScope(scope, () => this.renderTemplate(ast, [])));
     } finally {
       this.ctx.blocks = prevBlocks;
+      this.ctx.importScope = prevImport;
     }
     return Object.fromEntries(scope.vars);
   }
@@ -774,6 +883,40 @@ export class Renderer {
     return undef('');
   }
 
+  /**
+   * A cycle value's variable, as Jinjava's retraceVariable finds it: a name,
+   * then attributes or list indexes after dots (d.k, l.0). null when it isn't
+   * there or is none.
+   */
+  cycleLookup(raw: string): unknown {
+    const [name, ...chain] = raw.split('.');
+    let v: unknown = this.ctx.resolve(name);
+    for (const part of chain) {
+      if (isNone(v)) return null;
+      v = Array.isArray(v) && /^\d+$/.test(part) ? (Number(part) < v.length ? v[Number(part)] : null) : this.getAttr(v, part);
+    }
+    return isNone(v) ? null : v;
+  }
+
+  /**
+   * A cycle value as text (Jinjava's resolveString): quoted text without its
+   * quotes, else the variable's value, else the value as written. A value
+   * that opens a quote it doesn't close fails, and blanks the page.
+   */
+  cycleText(raw: string): string {
+    if (!raw.trim()) return '';
+    const q = raw[0];
+    if (q === '"' || q === "'") {
+      if (!raw.endsWith(q)) throw new FatalWhenRun(`"cycle" value ${raw} has unbalanced quotes (Unbalanced quotes)`);
+      // Jinjava's isExpressionQuoted: the same quote unescaped inside ('a'b'c'),
+      // or a lone quote, leaves the value as written.
+      if (raw.length === 1 || /^(?:[^\\]|\\.)*$/s.test(raw.slice(1, -1)) === false || raw.slice(1, -1).replace(/\\./gs, '').includes(q)) return raw.trim();
+      return raw.slice(1, -1).replace(/\\"/g, '"').replace(/\\'/g, "'").replace(/\\\\/g, '\\');
+    }
+    const v = this.cycleLookup(raw);
+    return v === null ? raw : toStr(v);
+  }
+
   /** `forCall` is true when the attribute is about to be called, e.g. `list.append(x)`. */
   getAttr(obj: unknown, name: string, forCall = false): unknown {
     if (isUndefined(obj) || obj === null) return undef(name);
@@ -794,6 +937,10 @@ export class Renderer {
         if (typeof v === 'function' && !(v as Callable)[MACRO]) return (v as Function).bind(obj);
         return v;
       }
+    }
+    if (Array.isArray(obj)) {
+      const extra = (obj as { [LIST_ATTRS]?: Record<string, unknown> })[LIST_ATTRS];
+      if (extra && hasOwn(extra, name)) return extra[name];
     }
     const fallback = (obj as { [ATTR_FALLBACK]?: unknown })[ATTR_FALLBACK];
     if (typeof fallback === 'function') return fallback(name);
@@ -915,7 +1062,7 @@ export class Template {
     try {
       new Renderer(ctx).renderTemplate(this.ast, out);
     } catch (e) {
-      if (e instanceof NotInLoop) {
+      if (e instanceof FatalWhenRun) {
         ctx.warn(`${e.message}. HubSpot renders nothing at all for a page with this error`);
         return { output: '', warnings: ctx.warnings, extras: ctx.extras };
       }
@@ -941,6 +1088,8 @@ export class Environment {
   readonly tags = new Map<string, ExtensionTag>();
   /** Run on a page's finished output, in order (for content that depends on the whole page). */
   readonly finishers: Array<(output: string, ctx: RenderContext) => string> = [];
+  /** Run on each template as it's parsed, in order (see addTemplateTransform). */
+  readonly templateTransforms: Array<(ast: TemplateAST, from: 'file' | 'string') => TemplateAST> = [];
   globals: Record<string, unknown> = {};
   loader?: Loader;
   private cache = new Map<string, TemplateAST>();
@@ -960,6 +1109,15 @@ export class Environment {
   addLazyGlobal(name: string, compute: (ctx: RenderContext) => unknown): this { this.globals[name] = new LazyGlobal(compute); return this; }
   addFinisher(fn: (output: string, ctx: RenderContext) => string): this { this.finishers.push(fn); return this; }
   addTag(name: string, tag: ExtensionTag): this { this.tags.set(name, tag); this.cache.clear(); return this; }
+  /** Change each template's AST after parsing, for a page, an include, an extended or imported template alike. */
+  /** `from` says whether the template came from a file (the loader) or a string (fromString, |render, a printed value rendered again). */
+  addTemplateTransform(fn: (ast: TemplateAST, from: 'file' | 'string') => TemplateAST): this { this.templateTransforms.push(fn); this.cache.clear(); return this; }
+
+  private transform<T extends TemplateAST>(ast: T, from: 'file' | 'string'): T {
+    let out: TemplateAST = ast;
+    for (const fn of this.templateTransforms) out = fn(out, from);
+    return out as T;
+  }
 
   private parseOpts() {
     const extensionTags = new Map<string, ExtensionTagSpec>();
@@ -968,7 +1126,7 @@ export class Environment {
   }
 
   parseString(src: string, name = '<string>'): TemplateAST {
-    return parse(src, name, this.parseOpts());
+    return this.transform(parse(src, name, this.parseOpts()), 'string');
   }
 
   fromString(src: string, name = '<string>'): Template {
@@ -985,7 +1143,7 @@ export class Environment {
     if (!resolved) throw new TemplateNotFoundError(`Template not found: "${name}"`, undefined, from);
     const cached = this.cache.get(resolved.name);
     if (cached && (!resolved.mtime || (cached as TemplateAST & { mtime?: number }).mtime === resolved.mtime)) return cached;
-    const ast = parse(resolved.load(), resolved.name, this.parseOpts()) as TemplateAST & { mtime?: number };
+    const ast = this.transform(parse(resolved.load(), resolved.name, this.parseOpts()) as TemplateAST & { mtime?: number }, 'file');
     ast.mtime = resolved.mtime;
     this.cache.set(resolved.name, ast);
     return ast;

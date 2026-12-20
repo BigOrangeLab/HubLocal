@@ -193,12 +193,17 @@ export class ExprParser {
   }
 
   parseFilters(expr: Expr): Expr {
+    let filtered = false;
     for (;;) {
       if (this.skipOp('|')) {
         const name = this.expectName();
         const { args, kwargs } = this.isOp('(') ? this.parseCallArgs() : { args: [], kwargs: [] };
         expr = { type: 'Filter', value: expr, name, args, kwargs };
+        filtered = true;
       } else if (this.isName('is')) {
+        // Jinjava can't parse a test straight after a filter (x|lower is string
+        // is a syntax error, so an if takes its else branch); (x|lower) is fine.
+        if (filtered) this.err('A test can\'t follow a filter: HubSpot fails to parse "x|filter is test" (an if takes its else branch). Put the filtered value in parentheses, (x|filter) is test, or set it into a variable first');
         this.i++;
         const negated = this.skipName('not');
         let name = this.expectName();
@@ -355,12 +360,33 @@ export class ExprParser {
     if (!this.skipOp('(')) return params;
     while (!this.isOp(')')) {
       const name = this.expectName();
-      const def = this.skipOp('=') ? this.parseExpr() : null;
+      const def = this.skipOp('=') ? this.parseDefault() : null;
       params.push({ name, default: def });
       if (!this.skipOp(',')) break;
     }
     this.expectOp(')');
     return params;
+  }
+
+  /**
+   * A macro parameter's default. Jinjava parses each default on its own, so a
+   * syntax error in one leaves that default empty (an Error node, which warns)
+   * and the other parameters still work: skip to the next top-level , or ).
+   */
+  parseDefault(): Expr {
+    const start = this.i;
+    try { return this.parseExpr(); } catch (e) {
+      if (!(e instanceof TemplateSyntaxError)) throw e;
+      this.i = start;
+      let depth = 0;
+      for (let t = this.peek(); t; t = this.peek()) {
+        if (t.type === 'op' && '([{'.includes(t.value)) depth++;
+        else if (t.type === 'op' && ')]}'.includes(t.value)) { if (depth === 0) break; depth--; }
+        else if (depth === 0 && this.isOp(',')) break;
+        this.i++;
+      }
+      return { type: 'Error', message: e.message };
+    }
   }
 
   /** `tag "a" b=1 c` style arguments, used for extension tags like HubL's module tag. */
@@ -383,21 +409,27 @@ export class ExprParser {
 
 type TagSeg = Extract<Segment, { kind: 'tag' }>;
 
-/** Statement parser over the lexed segment list. */
-/** How many parts Jinjava's HelperStringTokenizer splits a tag's text into: whitespace outside quotes separates them. */
-function helperCount(text: string): number {
-  let count = 0, inToken = false, quote = '', escaped = false;
+/**
+ * Jinjava's HelperStringTokenizer: split on whitespace (and commas, with
+ * `commas`) outside quotes; a backslash escapes a quote. Empty parts are
+ * skipped.
+ */
+function helperTokens(text: string, commas = false): string[] {
+  const out: string[] = [];
+  let cur = '', quote = '', escaped = false;
   for (const c of text) {
     if ((c === '"' || c === "'") && !escaped) {
       if (!quote) quote = c; else if (quote === c) quote = '';
     }
     escaped = c === '\\' && !escaped;
-    if (/\s/.test(c) && !quote) { inToken = false; continue; }
-    if (!inToken) { count++; inToken = true; }
+    if (!quote && (/\s/.test(c) || (commas && c === ','))) { if (cur) out.push(cur); cur = ''; continue; }
+    cur += c;
   }
-  return count;
+  if (cur) out.push(cur);
+  return out;
 }
 
+/** Statement parser over the lexed segment list. */
 export class Parser {
   segs: Segment[];
   i = 0;
@@ -481,7 +513,7 @@ export class Parser {
         p.expectEnd();
         return e;
       });
-      return { type: 'Output', expr, line: seg.line, warn };
+      return { type: 'Output', expr, line: seg.line, warn, image: seg.source };
     }
     return this.parseTag(seg);
   }
@@ -602,8 +634,8 @@ export class Parser {
 
       case 'import': {
         const template = p.parseExpr();
-        p.expectName('as');
-        const alias = p.expectName();
+        // With no "as", Jinjava puts the file's macros and variables in the current scope.
+        const alias = p.skipName('as') ? p.expectName() : null;
         p.skipName('with') || p.skipName('without');
         p.skipName('context');
         return { type: 'Import', template, alias, line };
@@ -651,15 +683,15 @@ export class Parser {
         // Jinjava splits the tag's text on whitespace (outside quotes) and wants
         // one part ('a','b') or three ('a','b' as x). So {% cycle 'a', 'b' %},
         // with a space after the comma, is a syntax error that blanks the page.
-        const helpers = helperCount(seg.source.replace(/^\{%[-+]?\s*cycle\b/, '').replace(/[-+]?%\}$/, ''));
-        if (helpers !== 1 && helpers !== 3) {
+        const helpers = helperTokens(seg.source.replace(/^\{%[-+]?\s*cycle\b/, '').replace(/[-+]?%\}$/, ''));
+        if (helpers.length !== 1 && helpers.length !== 3) {
           this.fatal.push({ message: `"cycle" values must be separated by commas without spaces, as in {% cycle 'odd','even' %}`, line });
         }
-        const values: Expr[] = [p.parseExpr()];
-        while (p.skipOp(',')) values.push(p.parseExpr());
-        const alias = p.skipName('as') ? p.expectName() : null;
-        p.expectEnd();
-        return { type: 'Cycle', values, alias, line };
+        // The values aren't expressions: each is quoted text or a variable
+        // name, read when the tag runs (cycle_values_* oracle cases). Jinjava
+        // doesn't check the word before the alias.
+        const items = helpers.length ? helperTokens(helpers[0], true) : [];
+        return { type: 'Cycle', items, alias: helpers.length === 3 ? helpers[2] : null, line };
       }
 
       case 'autoescape': {

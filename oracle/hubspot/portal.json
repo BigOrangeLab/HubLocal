@@ -4,6 +4,7 @@
  "folder": "hublocal-conformance",
  "timeZone": "US/Eastern",
  "site": {
+  "hublet": "na2",
   "language": "sr-me",
   "menus": {
    "default": [

@@ -1,0 +1,15 @@
+{# A blog listing template. Render with:
+   hublocal render templates/blog-listing.html --blog default --blog-path tag/engines #}
+<h1>{{ group.public_title }}{% if topic %}: {{ tag.name }}{% endif %}{% if blog_author %}: {{ blog_author.display_name }}{% endif %}</h1>
+{% for post in contents %}
+<article>
+  <h2><a href="{{ post.absolute_url }}">{{ post.name }}</a></h2>
+  <p>{{ post.blog_post_author.display_name }}, {{ post.publish_date|datetimeformat('%B %e, %Y') }}{% for t in post.topic_list %} · <a href="{{ blog_tag_url(group.id, t.slug) }}">{{ t.name }}</a>{% endfor %}</p>
+  {{ post.post_list_content }}
+</article>
+{% endfor %}
+<nav>
+  {% if last_page_num %}<a href="{{ blog_page_link(last_page_num) }}">Newer</a>{% endif %}
+  Page {{ current_page_num }} of {{ contents.total_page_count }}
+  {% if next_page_num %}<a href="{{ blog_page_link(next_page_num) }}">Older</a>{% endif %}
+</nav>

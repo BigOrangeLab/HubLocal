@@ -3,9 +3,10 @@
 //
 // hublocal command-line interface.
 //
-//   hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict]
-//                    [--hubdb-table TABLE [--hubdb-path PATH]]
-//   hublocal serve [--root DIR] [--port N] [--host HOST] [--routes FILE] [--no-reload] [--no-overlay] [render options]
+//   hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict] [--raw-html]
+//                    [--hubdb-table TABLE [--hubdb-path PATH]] [--blog BLOG [--blog-path PATH]]
+//   hublocal render --page ID|PATH [<template>] [render options]
+//   hublocal serve [--root DIR] [--port N] [--host HOST] [--routes FILE] [--pages] [--no-reload] [--no-overlay] [render options]
 //   hublocal hubdb list [--db FILE]
 //   hublocal hubdb import <file.json|file.csv> [--db FILE] [--name NAME] [--id ID] [--replace] [--type col=TYPE ...]
 //   hublocal hubdb query <table> [query] [--db FILE]
@@ -17,6 +18,9 @@
 //   hublocal content list [--db FILE]
 //   hublocal content import <file.json> [--db FILE] [--replace]
 //   hublocal content pull [--db FILE] [--account NAME] [--out FILE]
+//   hublocal blog list [--db FILE]
+//   hublocal blog import <file.json> [--db FILE] [--replace]
+//   hublocal blog pull [--db FILE] [--account NAME] [--out FILE]
 
 import { parseArgs } from 'node:util';
 import { readFileSync, existsSync, writeFileSync, realpathSync, statSync } from 'node:fs';
@@ -30,17 +34,22 @@ import { importCrmJson, fetchCrm, DEFAULT_CRM_TYPES } from '../providers/crm-imp
 import { applyCrmQuery, parseCrmQuery } from '../providers/crm-query.ts';
 import { SqliteContent } from '../providers/content-sqlite.ts';
 import { importContentJson, fetchContent } from '../providers/content-import.ts';
+import { SqliteBlog } from '../providers/blog-sqlite.ts';
+import { importBlogJson, fetchBlog } from '../providers/blog-import.ts';
+import { BlogIndex, resolveBlogPage } from '../hubl/blog.ts';
 import { TemplateError } from '../core/errors.ts';
 import { checkSiteConfig, type SiteConfig } from '../hubl/site.ts';
 import { createDevServer, checkRoutes, type Route } from '../server/index.ts';
 import { resolveDynamicPage } from '../hubl/dynamic-pages.ts';
+import { findPage, outsideThemeProblem, pageHubDbTable, pageTemplate, type FoundPage } from '../hubl/page.ts';
 
 const HELP = `hublocal — render HubL templates locally
 
 Usage:
-  hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict]
+  hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict] [--raw-html]
                   [--hubdb-table TABLE [--hubdb-path PATH]]
-  hublocal serve [--root DIR] [--port N] [--host HOST] [--routes FILE] [--no-reload] [--no-overlay] [render options]
+  hublocal render --page ID|PATH [<template>] [render options]
+  hublocal serve [--root DIR] [--port N] [--host HOST] [--routes FILE] [--pages] [--no-reload] [--no-overlay] [render options]
   hublocal hubdb list [--db FILE]
   hublocal hubdb import <file.json|file.csv> [--db FILE] [--name NAME] [--id ID] [--replace] [--type col=TYPE]...
   hublocal hubdb query <table> [query] [--db FILE]
@@ -52,6 +61,9 @@ Usage:
   hublocal content list [--db FILE]
   hublocal content import <file.json> [--db FILE] [--replace]
   hublocal content pull [--db FILE] [--account NAME] [--out FILE]
+  hublocal blog list [--db FILE]
+  hublocal blog import <file.json> [--db FILE] [--replace]
+  hublocal blog pull [--db FILE] [--account NAME] [--out FILE]
 
 Options:
   --root DIR      Theme / design-manager root for includes (default: the template's folder).
@@ -66,9 +78,18 @@ Options:
   --theme-settings FILE  JSON file of theme settings, laid over the defaults in fields.json
                   for the theme variable (a theme is a folder with theme.json, inside --root)
   --strict        Fail on the first warning
+  --raw-html      Print the template's markup as it renders, not written out again as a
+                  published HubSpot page has it (lower-case names, quoted attributes, ...)
   --hubdb-table TABLE  render: render as a HubDB dynamic page of TABLE (name or id)
   --hubdb-path PATH    render: the row's path ("ada", or "parent/child" for a child table's row);
                   without it, the listing page
+  --page ID|PATH  render: a page pulled with "content pull", by id or URL path ("/about",
+                  "/events/boston" for a dynamic page's row), with the values saved in its
+                  editor. Its template is its templatePath under --root, unless you name one
+  --pages         serve: render pulled pages at their own URL paths
+  --blog BLOG     render: render as a page of this blog (an id, or "default")
+  --blog-path PATH  render: the path under the blog: a post's slug, "tag/news",
+                  "author/ada", "page/2", "archive/2026/11" or "all"; without it, the listing
   --port N        serve: port to listen on (default: 3000)
   --host HOST     serve: address to listen on (default: 127.0.0.1, this computer only)
   --routes FILE   serve: JSON of URL paths to templates, such as {"/": "templates/home.html"}
@@ -78,8 +99,8 @@ Options:
   --type col=T    Column type for CSV import, e.g. --type category=SELECT
   --id ID         Table id to use when the file has none (hs hubdb fetch files don't)
   --all           hubdb pull: every table in the account
-  --account NAME  hubdb pull, crm pull, content pull: use this HubSpot CLI account ("hs api"), not a token
-  --out FILE      crm pull, content pull: write a snapshot file (for crm/content import) instead of the database
+  --account NAME  hubdb pull, crm pull, content pull, blog pull: use this HubSpot CLI account ("hs api"), not a token
+  --out FILE      crm pull, content pull, blog pull: write a snapshot file (for crm/content/blog import) instead of the database
 
 serve renders a template for each URL: a route from --routes, else
 templates/<path>.html, <path>.html or <path>/index.html ("/" is home.html or
@@ -93,6 +114,8 @@ private app token with the hubdb scope) or, with --account, the HubSpot CLI's lo
 crm pull copies records, property definitions and associations (read-only) for
 the types named (default: ${DEFAULT_CRM_TYPES.join(', ')}). The token needs the
 matching crm.objects.*.read and crm.schemas.*.read scopes.
+blog pull copies blogs, published and draft posts, authors and tags (read-only);
+the token needs the content scope.
 `;
 
 const DEFAULT_DB = 'hublocal.sqlite';
@@ -151,8 +174,13 @@ async function main(argv: string[]): Promise<void> {
       routes: { type: 'string' },
       'hubdb-table': { type: 'string' },
       'hubdb-path': { type: 'string' },
+      page: { type: 'string' },
+      pages: { type: 'boolean', default: false },
+      blog: { type: 'string' },
+      'blog-path': { type: 'string' },
       'no-reload': { type: 'boolean', default: false },
       'no-overlay': { type: 'boolean', default: false },
+      'raw-html': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
@@ -161,7 +189,7 @@ async function main(argv: string[]): Promise<void> {
   const dbPath = values.db ?? DEFAULT_DB;
   // Rendering and querying only read the database: never create one, or write a schema into some other file.
   const openExisting = (): SqliteHubDb => {
-    if (!existsSync(dbPath)) fail(`no database at ${dbPath}; create one with "hublocal hubdb import", "hublocal hubdb pull", "hublocal crm import" or "hublocal crm pull", or pass --db`);
+    if (!existsSync(dbPath)) fail(`no database at ${dbPath}; create one with "hublocal hubdb import", "hublocal hubdb pull", "hublocal crm import", "hublocal crm pull" or "hublocal blog import", or pass --db`);
     return new SqliteHubDb(dbPath, { readOnly: true });
   };
 
@@ -170,32 +198,55 @@ async function main(argv: string[]): Promise<void> {
     if (!values.site) return {};
     try { return checkSiteConfig(JSON.parse(readFileSync(values.site, 'utf8'))); } catch (e) { fail(`--site ${values.site}: ${(e as Error).message}`); }
   };
+  /** The page --page names, from the database. */
+  let found: FoundPage | null = null;
   /** Environment options from the flags and the site config (flags win). */
   const envOptions = () => {
     const hubdb = values.db !== undefined || existsSync(dbPath) ? openExisting() : undefined;
     const crm = hubdb ? new SqliteCrm(dbPath, { readOnly: true }) : undefined;
     const content = hubdb ? new SqliteContent(dbPath, { readOnly: true }) : undefined;
+    const blog = hubdb ? new SqliteBlog(dbPath, { readOnly: true }) : undefined;
     const site = readSite();
-    if (values['hubdb-path'] !== undefined && values['hubdb-table'] === undefined) fail('--hubdb-path needs --hubdb-table');
-    if (values['hubdb-table'] !== undefined) {
+    if (values.page !== undefined) {
+      if (!content) fail('--page needs a database with pulled pages: pass --db, or run "hublocal content pull"');
+      found = findPage(content, values.page);
+      if (!found) fail(`--page ${values.page}: no page with that id or URL path in ${dbPath}; "hublocal content list" shows the pages there`);
+      for (const o of found.others) process.stderr.write(`warning: --page ${values.page}: page ${String(o.id)} has the same path; using page ${String(found.page.id)} (${String(found.page.currentState ?? found.page.state ?? '')}). Give an id to pick another\n`);
+    }
+    // A dynamic page's own table, unless --hubdb-table names one.
+    const pageTable = found ? pageHubDbTable(found.page) : null;
+    if (values['hubdb-path'] !== undefined && values['hubdb-table'] === undefined && !pageTable) fail(found ? `--hubdb-path needs --hubdb-table: page ${String(found.page.id)} isn't a HubDB dynamic page` : '--hubdb-path needs --hubdb-table');
+    if (found && found.rowPath.length && values['hubdb-path'] !== undefined) fail(`--page ${values.page} already names a row of a dynamic page; leave out --hubdb-path`);
+    const table = values['hubdb-table'] ?? pageTable ?? undefined;
+    if (table !== undefined) {
       // As in routes: a table id, or the name (an id wins when both match).
-      site.dynamicPage = { table: values['hubdb-table'], path: values['hubdb-path'] ?? '' };
-      if (!hubdb) fail('--hubdb-table needs a database: pass --db, or create hublocal.sqlite');
-      try { resolveDynamicPage(hubdb, site.dynamicPage); } catch (e) { fail(`--hubdb-table ${values['hubdb-table']}${values['hubdb-path'] ? ` --hubdb-path ${values['hubdb-path']}` : ''}: ${(e as Error).message} (HubSpot would show its 404 page)`); }
+      site.dynamicPage = { table, path: values['hubdb-path'] ?? found?.rowPath ?? '' };
+      const what = values['hubdb-table'] !== undefined ? `--hubdb-table ${table}${values['hubdb-path'] ? ` --hubdb-path ${values['hubdb-path']}` : ''}` : `--page ${values.page}`;
+      if (!hubdb) fail(`${what} needs a database: pass --db, or create hublocal.sqlite`);
+      try { resolveDynamicPage(hubdb, site.dynamicPage); } catch (e) { fail(`${what}: ${(e as Error).message} (HubSpot would show its 404 page)`); }
     }
     const timeZone = values.timezone ?? site.timeZone;
     if (timeZone) { try { new Intl.DateTimeFormat('en-US', { timeZone }); } catch { fail(`${values.timezone ? '--timezone' : `timeZone in ${values.site}`} ${timeZone} isn't a time zone; use an IANA id such as America/New_York`); } }
+    if (values['blog-path'] !== undefined && values.blog === undefined) fail('--blog-path needs --blog (a blog id, or "default")');
+    if (values.blog !== undefined && (found || table !== undefined)) fail(`--blog renders a blog page, so it can't go with ${found ? '--page' : '--hubdb-table'}`);
+    if (values.blog !== undefined) {
+      site.blogPage = { blog: values.blog, path: values['blog-path'] ?? '' };
+      if (!blog) fail('--blog needs a database: pass --db, or create hublocal.sqlite');
+      try { resolveBlogPage(new BlogIndex(blog, { scheme: 'https', domain: 'localhost', timeZone }), site.blogPage); } catch (e) { fail(`--blog ${values.blog}${values['blog-path'] ? ` --blog-path ${values['blog-path']}` : ''}: ${(e as Error).message} (HubSpot would show its 404 page)`); }
+    }
     let themeSettings: Record<string, unknown> | undefined = site.themeSettings;
     if (values['theme-settings']) {
       try { themeSettings = JSON.parse(readFileSync(values['theme-settings'], 'utf8')); } catch (e) { fail(`--theme-settings ${values['theme-settings']}: ${(e as Error).message}`); }
       if (typeof themeSettings !== 'object' || themeSettings === null || Array.isArray(themeSettings)) fail(`--theme-settings ${values['theme-settings']} should hold a JSON object, such as {"colors": {"primary": {"color": "#336699"}}}`);
     }
-    return { strict: values.strict, locale: values.locale ?? site.locale, currency: values.currency ?? site.currency, timeZone, themeSettings, site, providers: { hubdb, crm, content } };
+    return { strict: values.strict, locale: values.locale ?? site.locale, currency: values.currency ?? site.currency, timeZone, themeSettings, site, page: found?.page, providers: { hubdb, crm, content, blog }, normalizeHtml: !values['raw-html'] };
   };
 
   if (cmd === 'serve') {
     if (sub) fail(`serve takes no folder; use --root ${sub}`);
     if (values['hubdb-table'] !== undefined || values['hubdb-path'] !== undefined) fail('--hubdb-table and --hubdb-path are for render; in serve, add "hubdbTable" to a route in --routes');
+    if (values.page !== undefined) fail('--page is for render; in serve, add "page" to a route in --routes, or pass --pages to serve every pulled page at its own path');
+    if (values.blog !== undefined || values['blog-path'] !== undefined) fail('--blog and --blog-path are for render; in serve, add "blog" to a route in --routes');
     const root = resolve(values.root ?? '.');
     if (!existsSync(root)) fail(`no such folder: ${root}`);
     const port = values.port === undefined ? 3000 : Number(values.port);
@@ -220,8 +271,9 @@ async function main(argv: string[]): Promise<void> {
       if (!values.site) return {};
       try { return checkSiteConfig(JSON.parse(readFileSync(values.site, 'utf8'))); } catch (e) { process.stderr.write(`warning: --site ${values.site}: ${(e as Error).message}\n`); return {}; }
     };
+    if (values.pages && !env.providers.content) fail('--pages needs a database with pulled pages: pass --db, or run "hublocal content pull"');
     const dev = createDevServer({
-      root, routes, env, site: siteNow,
+      root, routes, env, site: siteNow, pages: values.pages,
       context: values.context ? () => readJson(values.context!, '--context') : undefined,
       reload: !values['no-reload'], overlay: !values['no-overlay'],
       watchFiles: [values.site, values.context, values.routes, values.db ?? (existsSync(dbPath) ? dbPath : undefined)].filter((f): f is string => !!f).map((f) => resolve(f)),
@@ -238,10 +290,23 @@ async function main(argv: string[]): Promise<void> {
   }
 
   if (cmd === 'render') {
-    if (!sub) fail('render needs a template path');
-    let file = resolve(sub);
-    if (!existsSync(file) && values.root && existsSync(resolve(values.root, sub))) file = resolve(values.root, sub);
-    if (!existsSync(file)) fail(`no such file: ${sub}${values.root ? ` (also looked under ${values.root})` : ''}`);
+    const opts = envOptions();
+    let tpl: string | undefined = sub;
+    if (!tpl && opts.page) {
+      tpl = pageTemplate(opts.page) ?? undefined;
+      if (!tpl) fail(`--page ${values.page}: the page has no templatePath; name the template to render it with`);
+      if (!values.root) fail(`--page ${values.page}: give --root, the design manager's top level, where the page's template ${tpl} is`);
+      if (!existsSync(resolve(values.root, tpl))) {
+        // A page built on a theme from outside the portal's files (@hubspot/growth, a marketplace theme).
+        const outside = outsideThemeProblem(tpl);
+        if (outside) fail(`--page ${values.page}: ${outside} (--root ${values.root})`);
+        fail(`--page ${values.page}: the page's template ${tpl} isn't under --root ${values.root}; --root should be the design manager's top level (the folder "hs fetch" wrote), or name the template to use`);
+      }
+    }
+    if (!tpl) fail('render needs a template path, or --page');
+    let file = resolve(tpl);
+    if (!existsSync(file) && values.root && existsSync(resolve(values.root, tpl))) file = resolve(values.root, tpl);
+    if (!existsSync(file)) fail(`no such file: ${tpl}${values.root ? ` (also looked under ${values.root})` : ''}`);
     // Compare real paths: on macOS /var is a link to /private/var, and the
     // working directory comes back resolved while --root may not be. Only the
     // folder is resolved: a template that is itself a link keeps its name, and
@@ -249,7 +314,7 @@ async function main(argv: string[]): Promise<void> {
     file = join(realpathSync(dirname(file)), basename(file));
     if (values.root && !isDir(values.root)) fail(`no such directory: --root ${values.root}`);
     const root = realpathSync(resolve(values.root ?? dirname(file)));
-    const env = createHublEnvironment({ root, ...envOptions() });
+    const env = createHublEnvironment({ root, ...opts });
     const vars = values.context ? JSON.parse(readFileSync(values.context, 'utf8')) : {};
     const name = relative(root, file).split('\\').join('/');
     if (name.startsWith('..') || isAbsolute(name)) fail(`template must be inside --root (${root})`);
@@ -423,6 +488,50 @@ async function main(argv: string[]): Promise<void> {
       }
     }
     fail(`unknown content command "${sub ?? ''}"; try list, import or pull`);
+  }
+
+  if (cmd === 'blog') {
+    switch (sub) {
+      case 'list': {
+        if (!existsSync(dbPath)) fail(`no database at ${dbPath}; create one with "hublocal blog import" or "hublocal blog pull", or pass --db`);
+        const db = new SqliteBlog(dbPath, { readOnly: true });
+        const blogs = db.list('blog');
+        if (!blogs.length) process.stderr.write(`no blogs in ${dbPath}; load some with "hublocal blog import" or "hublocal blog pull"\n`);
+        const posts = db.list('post');
+        for (const b of blogs) process.stdout.write(`${b.id}\t${String(b.data.slug ?? '')}\t${String(b.data.name ?? '')}\t${posts.filter((p) => String(p.data.contentGroupId) === b.id).length} posts\n`);
+        process.stdout.write(`${db.list('author').length} authors, ${db.list('tag').length} tags\n`);
+        return;
+      }
+      case 'import': {
+        const file = rest[0];
+        if (!file) fail('blog import needs a snapshot file');
+        let data: unknown;
+        try { data = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { fail(`blog import ${file}: ${(e as Error).message}`); }
+        let res;
+        try { res = importBlogJson(new SqliteBlog(dbPath), data, { replace: values.replace }); } catch (e) { fail(`blog import ${file}: ${(e as Error).message}`); }
+        process.stdout.write(`Imported ${res.blogs} blogs, ${res.posts} posts, ${res.authors} authors and ${res.tags} tags into ${dbPath}\n`);
+        return;
+      }
+      case 'pull': {
+        let get: ApiGet;
+        if (values.account) get = hsCliApi(values.account);
+        else {
+          const token = process.env.HUBSPOT_ACCESS_TOKEN;
+          if (!token) fail('set HUBSPOT_ACCESS_TOKEN to a service key or private app token with the content scope, or pass --account <name> to use the HubSpot CLI\'s login');
+          get = tokenApi(token, undefined, undefined, { forbidden: 'the token needs the content scope', notFound: 'that API isn\'t available on this portal' });
+        }
+        const snap = await fetchBlog(get, (m) => process.stderr.write(`${m}\n`));
+        if (values.out) {
+          writeFileSync(values.out, JSON.stringify(snap, null, 1) + '\n');
+          process.stdout.write(`Wrote ${values.out}\n`);
+          return;
+        }
+        const res = importBlogJson(new SqliteBlog(dbPath), snap, { replace: true });
+        process.stdout.write(`Pulled ${res.blogs} blogs, ${res.posts} posts, ${res.authors} authors and ${res.tags} tags into ${dbPath}\n`);
+        return;
+      }
+    }
+    fail(`unknown blog command "${sub ?? ''}"; try list, import or pull`);
   }
 
   fail(`unknown command "${cmd}"; run hublocal --help`);

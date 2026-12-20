@@ -65,6 +65,14 @@ These match what HubSpot returns, plus a warning so a typo doesn't go unnoticed:
 
 If no HubDB database is configured, every call warns `no HubDB data source configured`.
 
+HubSpot documents a limit of 10 calls per page for each of `hubdb_table_rows`,
+`hubdb_table_row` and `hubdb_table`. **HubL**ocal counts each function's calls
+across the whole page (layouts, includes and modules) and warns at the 11th, with
+its `template:line`, so `--strict` fails on it. It still returns every result,
+because it isn't confirmed that published pages drop the extra calls (see
+[fidelity](fidelity.md)). The usual cause is a `hubdb_table_row()` inside a loop;
+one `hubdb_table_rows(table, "hs_id__in=1,2,3")` call replaces it.
+
 ## Rows
 
 Every row has these system fields:
@@ -88,11 +96,17 @@ The values look like this, as checked against a live portal:
 | `DATE`, `DATETIME` | epoch milliseconds, so use the date filters: `row.starts\|format_datetime` | `1796256000000` |
 | `SELECT` | an option with `id` (a number), `name`, `label`, `order` and `type` (`"option"`) | `{id=1, name='alpha', order=0, label='Alpha'}`; usually you print `row.col.name` |
 | `MULTISELECT` | a list of options; `row.col\|map(attribute="name")\|join(", ")` | `[{id=1, ...}, ...]` |
-| `IMAGE` | `{url, width, height, altText, type: "image"}` | |
+| `IMAGE` | `{url, width, height, altText, fileId, type: "image"}`; print `row.col.url` | `Image{width=710,height=442,url='https://...',altText='...',fileId=123}` (no spaces, text unescaped) |
 | `LOCATION` | `{lat, lon, type: "location"}` (there is no `long`) | `{lat=42.36, lon=-71.06}` |
 | `FOREIGN_ID` | a list of the **referenced rows** from the foreign table, each a full row | |
 | `VIDEO`, `FILE`, `HUBSPOT_USER` | object, stored as given | |
 | empty cell, including an empty `MULTISELECT` | `none`, which also means `is defined` is false | nothing |
+
+The IMAGE print form was copied from a live HubSpot page. How an image with no
+alt text or file id prints wasn't checked; **HubL**ocal prints `null` for a
+missing width, height or file id and `'null'` for missing text, as Java's
+string concatenation would. An image imported as a bare URL has no size or file
+id, so it prints `width=null,height=null` and `fileId=null`.
 
 Because BOOLEAN values are numbers, `{% if row.active %}` works, but
 `row.active == true` doesn't (comparing a number with a boolean is an error in
@@ -225,7 +239,7 @@ When importing JSON or calling `insertRows`, these value forms are accepted:
 |---|---|
 | `SELECT` | option name, label or id, or `{id}` / `{name}` |
 | `MULTISELECT` | array of those, or a comma-separated string |
-| `IMAGE` | URL string, or `{url, width, height, altText}` |
+| `IMAGE` | URL string, or `{url, width, height, altText, fileId}` |
 | `LOCATION` | `"lat,long"`, or `{lat, long}` (also `lon` or `lng`). Both numbers are required. |
 | `FOREIGN_ID` | array of row ids or `{id, name}`, or a comma-separated string |
 | `DATE`, `DATETIME` | epoch milliseconds, `YYYY-MM-DD`, an ISO 8601 date-time or a `Date`. A string with no zone is UTC. A space can replace the `T`, and the zone can be `Z`, `UTC` or an offset (`2026-01-02 10:30:00+00:00`, as SQL exports write it). Any other format (`12/3/26`, `Dec 3`) stops the import with an error naming the row. |
@@ -288,13 +302,23 @@ flags replace it, and `serve` takes dynamic pages only from routes). A name in
 URL below a dynamic route that has no row is still checked against templates
 and theme files before the 404, so `/events/main.css` can be a file.
 
+A dynamic page pulled with `content pull` knows its table: `hublocal render
+--page /events/boston --root .` renders the row `boston` with the values saved
+in the page's editor (see [Rendering a pulled page](content.md#rendering-a-pulled-page)).
+
 In a template preview, where there's no dynamic page, all three variables
 are undefined, as on HubSpot (checked on a portal). The values on a real
 dynamic page come from HubSpot's documentation and haven't been checked
 against a published page yet. Neither has the table id on a child row page,
-the page title HubSpot takes from `hs_name` (not modelled), whether `hs_path`
-matches ignoring case (it does here), or `request.path_param_dict` on a
-dynamic page (`{}` here).
+whether `hs_path` matches ignoring case (it does here), or
+`request.path_param_dict` on a dynamic page (`{}` here).
+
+On a row page (and a child row page), the page title is the row's `hs_name`:
+`page_meta.html_title` gives it, as published row pages showed (#36). The
+listing page keeps the page's own title, and so does a row whose `hs_name` is
+empty. Locally `content.html_title` gives the row's title too, which hasn't
+been checked; `content.name` and the meta description stay the page's (also
+unchecked).
 
 ## Not yet supported
 

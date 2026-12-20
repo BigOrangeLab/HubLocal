@@ -73,6 +73,7 @@ behave differently there.
 | `{{ 2 ** 70 }}` | `1180591620717411303424` | `9223372036854775807` (a Java long saturates) |
 | `{{ 1 is le 2 }}`, `{{ 1 is lte 2 }}` | `True`, error | `true`, nothing: the tests are `le` and `ge`. An unknown test makes the expression render nothing |
 | `{{ true is true }}`, `{{ 1 is true }}` | `True`, `False` | `true`, `false`: `true` and `false` are tests, and only booleans pass |
+| `{% if u\|lower is string_startingwith 'https' %}` | tests the lowered value | syntax error, so the `if` takes its `else` branch: a test can't follow a filter. Write `(u\|lower) is ...` |
 
 ### Numbers
 
@@ -105,6 +106,31 @@ floats in a `JDouble`. Numbers from JSON variables lose the distinction.
 | `{{ true }}` | `True` | `true` |
 | `{{ d.items() }}` | `dict_items([...])` | `[a=1]` |
 
+### Printed text is rendered again
+
+When the text a `{{ ... }}` prints contains `{{` or `{%`, Jinjava renders that
+text again as HubL, in the current scope, and prints the result (its "nested
+interpretation"). HubSpot does it too: a theme that builds attributes in a
+string prints them with their values filled in.
+
+| Template | Jinja2 | HubL |
+|---|---|---|
+| `{% set a = 'width="{{ img.width }}"' %}<img {{ a }}>` (width 640) | `<img width="{{ img.width }}">` | `<img width="640">` |
+| `{% set s = 'a{% if x %}y{% endif %}b' %}{{ s }}` (x true) | `a{% if x %}y{% endif %}b` | `ayb` |
+| `{{ s\|upper }}` with s = `'{{ x }}'` | `{{ X }}` | nothing: `{{ X }}` is rendered, and `X` is undefined |
+| `{% print s %}` with s = `'{{ x }}'` | `{{ x }}` | `{{ x }}`: only `{{ }}` does it |
+
+- It happens after the filters, and again for whatever the second render prints.
+- Text that is exactly the expression being printed (`{% set s = '{{ s }}' %}{{ s }}`) is printed as it is.
+- Autoescaping applies afterwards, to the rendered text.
+- A `{% set %}` in the printed text stays set.
+- Text that can't be parsed, such as `{{ '{{ 1' }}`, is printed as it is, with a warning.
+- Values from HubDB, the CRM or `--context` count too: a rich-text cell holding `{{ x }}` is rendered.
+- Send-time tokens from `personalization_token('deal.amount')` print as `{{deal.amount}}`, as on HubSpot.
+
+To print `{{` literally, use `{% raw %}{{{% endraw %}` in the template, or
+keep it out of text that `{{ }}` prints.
+
 ### Strings
 
 Strings are Java strings: indexes and lengths count UTF-16 code units, so an
@@ -117,6 +143,31 @@ written to the page as `?`.
 | `{{ '😀abc'\|length }}` | `4` | `5` |
 | `{{ '😀abc'[0:1] }}` | `😀` | `?` |
 | `{% set café = 1 %}` | works | works (identifiers can use any letters) |
+
+### Macros
+
+A macro reads variables from the scope it's **called** in (Jinja2 uses the
+scope it was defined in):
+
+| Template | Jinja2 | HubL |
+|---|---|---|
+| `{% set x = 5 %}{% macro m() %}{{ x }}{% endmacro %}{% for x in [7] %}{{ m() }}{% endfor %}` | `5` | `7` |
+| `{% macro a() %}{{ y }}{% endmacro %}{% macro b(y) %}{{ a() }}{% endmacro %}{{ b(3) }}` | nothing | `3` |
+| `{% set a = 'out' %}{% macro m(a) %}{{ a }}{% endmacro %}{{ m() }}` | nothing | `out`: a parameter left out isn't set |
+| `{% from "lib.html" import m %}{{ m() }}`, where `m` prints `{{ module.heading }}`, inside a module | nothing | the module's heading |
+
+A macro from another file (`import`, `from`) sees the caller's variables
+plus that file's own top-level variables, which win. The file's top-level
+code can read the importer's variables too.
+
+`{% import './file' %}` with no `as` isn't in HubSpot's documentation, but
+HubSpot accepts it and themes use it. **HubL**ocal does what Jinjava's
+`ImportTag` source does: the file's macros and top-level variables are set in
+the current scope, as `{% set %}` would set them, and the file's output is
+dropped. Inside a `for` loop or a macro they last until it ends. That a
+portal does the same is assumed, not checked: a stylesheet that used it
+rendered without errors, but which variables it received wasn't looked at.
+The proposed portal case `hs_bare_import` checks it once rendered.
 
 ### Syntax that doesn't exist in HubL
 
@@ -144,6 +195,7 @@ written to the page as `?`.
 | `"abc"\|first` | `a` | `abc` |
 | `[3,1]\|max`, `\|min` | `3`, `1` | not filters (render nothing) |
 | `"hello world"\|truncate(5, "~")` | `he~` | `h...`: the second argument is `killwords`, read as a Java boolean (`true`, `yes`, `1`, ...), so `"~"` means false |
+| `{'b': 1, 'a': 1}\|dictsort(false, 'value', true)` | descending | ascending (`b`, `a`): there's no `reverse` argument. Add `\|reverse` |
 | `items\|sort(attribute="n")` | sorted by `n` | **unsorted**: older filters ignore keyword names and take the values in order, so `"n"` becomes `reverse`. Write `sort(false, false, "n")` |
 | `""\|default("x", boolean=true)` | `x` | nothing: the only names are `default_value` and `truthy` |
 | `items\|map("name")` | error (no filter `name`) | each item's `name`: a name that isn't a filter reads that attribute |
@@ -218,6 +270,9 @@ too, with a warning:
   one under `{% if false %}` never runs. Inside a macro call or `|render` with
   no loop around it, only that call renders nothing.
 - `{% cycle 'a', 'b' %}` with a space after the comma. Write `{% cycle 'a','b' %}`.
+- A `cycle` value that opens a quote it doesn't close (`{% cycle "x"|lower,"b" %}`),
+  or `{% cycle s %}` where `s` isn't a list. Like `break`, the check happens
+  when the tag runs (cycle values are text or variable names, not expressions).
 
 This applies to any template involved, including one pulled in with
 `include` or `extends`.
@@ -226,6 +281,7 @@ This applies to any template involved, including one pulled in with
 
 | Filter | HubSpot |
 |---|---|
+| `escape`, `e` | Escapes a value even when it's marked safe, and escapes an escaped value again. Jinja2 leaves a safe value alone. |
 | `escapejs` | `"` and `\` get backslashes. Control characters, non-ASCII, and `< > & '` become `\uXXXX`. |
 | `escape_js` | Not the same as `escapejs`. `' " &` and control characters become `\xNN`; `\` `/` `-` get backslashes (so `</script>` and `<!--` can't close a script); `\n \r \t \b \f` are named; U+2028 and U+2029 become `\uXXXX`. Everything else, `< >` and non-ASCII included, is left alone. |
 | `escapejson` | JSON escaping, plus `\/` and `\uXXXX` for non-ASCII. `< > & '` are left alone. |
@@ -236,7 +292,143 @@ This applies to any template involved, including one pulled in with
 
 `{% module %}` arguments aren't expressions: `heading=title` is the text
 `title`, `heading="{{ title }}"` is the variable, and an unquoted value runs on
-into the next argument. See [modules.md](modules.md#tag-arguments).
+into the next argument unless a comma ends it. A dict or list value is the exception: variables and
+expressions inside it are evaluated (`settings={"id": row_id}`). See
+[modules.md](modules.md#tag-arguments).
+
+### Module field names
+
+Some field names render fine locally but stop the module (or theme) uploading
+to HubSpot. **HubL**ocal warns about each one it reads in a module's or a
+theme's `fields.json`, at any depth (an error under `--strict`), and still
+renders the field. That `name` is refused in a theme too is assumed.
+
+| Field name | Status | What HubSpot does |
+|---|---|---|
+| `name` | **Confirmed** on a portal (#98) | The upload fails with `field name cannot be 'name'`. The module's HTML and CSS upload but its fields aren't saved, so the module on HubSpot doesn't match your files. In `module.html`, `name` is the module's own name. |
+| `body` | **Confirmed** on a portal | The upload fails with `field name cannot be 'body'`, in a module's `fields.json` and in a theme's: a theme with a field named `body` wasn't uploaded. **HubL**ocal warns about it in both. |
+
+**Suspected, unverified:** `label`, `type`, `id`, `module_id` and
+`css_class` are other names a module or field already uses, so HubSpot may
+refuse them too. HubSpot's public field reference
+([Module and theme fields](https://developers.hubspot.com/docs/cms/reference/fields/module-theme-fields))
+lists no reserved names; it only says a field's `name` can't contain spaces
+or special characters. **HubL**ocal doesn't warn about these. If an upload
+rejects one, please open an issue with the error.
+
+### Theme fields
+
+A published stylesheet showed what a theme font field's `.style` prints:
+`font-family: 'Example Sans'; font-style: normal; font-weight: 300; text-decoration: none`,
+for a heading font whose family came from another field through
+`inherited_value.property_value_paths`, and `font-weight: normal` for the
+variant `regular`. The portal cases (`theme_values`, `theme_values_more`)
+show one-word names (`Lato`, `Merriweather, serif`) unquoted. Assumed, not
+checked on a portal:
+
+- A name is quoted because it has a space, and the fallback follows the quoted
+  name (`'Example Sans', sans-serif`). `.css` quotes it the same way.
+- `italic` gives `font-weight: normal`, like `regular`.
+- Inherited values replace the field's own default, and a theme setting on
+  the field replaces both. `default_value_path` works the same way for the
+  whole value, and for every field type, not just fonts.
+- A size given as `{"value": 16, "units": "px"}` prints as `16px` in `.css`.
+- A name that is a list (`Example Sans, Arial`) or holds a quote is printed
+  as written, and a variant other than a weight, `regular` or `italic` adds no
+  `font-weight`.
+
+The proposed portal case `theme_font_style_inherited` (fixture theme
+`oracle/hubspot/fixtures/hl_theme_font/`) covers most of these; it has no
+recorded result yet, so `npm run oracle:hubspot` skips it.
+
+### File Manager images
+
+A published page rewrites each `<img>` whose `src` is a File Manager file
+(`https://<domain>/hubfs/<path>`) and which has a `width` attribute: the
+`src` becomes `/hs-fs/hubfs/<path>?width=W&height=H&name=<file name>` on the
+page's domain, and a `srcset` (0.5, 1, 1.5, 2, 2.5 and 3 times the size,
+rounded half up) and `sizes="(max-width: Wpx) 100vw, Wpx"` are added after
+the other attributes (#110). **HubL**ocal does the same; see
+[templates.md](templates.md#file-manager-images).
+
+| What | Status |
+|---|---|
+| The markup above, for images with a width and height, or a width alone (no `height` in the URLs). | **Confirmed**: every one of about 450 such images on 60 published pages of one portal, and on a HubSpot-hosted blog, matched it exactly. |
+| It applies to every `<img>` on the page, not just rich text: images printed by templates and modules got it too. | **Confirmed** on the same pages. |
+| Images without a `width` attribute (with or without a CSS width), and SVG files with one, are left alone. | **Confirmed** on the same pages (about 3,500 images). |
+| The URLs move to the page's domain from another of the portal's domains. | **Confirmed**; locally that's the site's `domain`, or the file's own domain without one. |
+| A file on the portal's own CDN (`https://<portal>.fs1.hubspotusercontent-<hublet>.net/hubfs/<portal>/<path>`) is rewritten as `/hubfs/<path>` on the page's domain. | **Confirmed**: 239 such images on another portal's 61 published pages matched exactly, and the 101 that weren't rewritten there (SVGs, no width) aren't by the same rule. **HubL**ocal does it only when both ids match (and match the site's `portalId`, if set), and only with a site `domain`. |
+| Other files on HubSpot's hosts (`*.hubspotusercontent*.net` without that shape) are left alone. | Seen once, in a theme module from HubSpot; assumed for every such URL. |
+| A fractional `height` (`1333.3333333333333`) is dropped from the tag, and the image is resized by its width alone. | Seen once. |
+| An `<img>` inside another tag's attribute value, a folder path, and `/HUBFS/` in capitals are left alone; only HTML templates are rewritten (not `.css`, `.js`, `.json`, ...). | Assumed (as a browser reads the markup). |
+| A file on a domain that isn't the portal's is rewritten too. | Assumed: **HubL**ocal can't tell the portal's domains from others. |
+| A relative `/hubfs/` `src`, a `src` with a query or a raw space or `&` in its path, a `width` that isn't a whole number or a `height` that isn't a number (`height=""` too), and an `<img>` that already has a `srcset` are left alone. | Assumed. (An image imported with a `srcset` of its own had each of its URLs rewritten to `/hs-fs/`; **HubL**ocal leaves such an image as written.) |
+| A template preview does this too, and emails don't. | Assumed: the portal cases have no `/hubfs/` images, and **HubL**ocal skips emails. |
+
+HubSpot rewrites the page's HTML as a whole (see `xmlattr` under
+[Escaping](#escaping)); **HubL**ocal only changes `src` and adds the two
+attributes, and leaves the rest of the tag as written.
+
+The proposed portal case `img_hubfs_srcset` checks a template preview with
+images on a domain that isn't the portal's (`www.example.com`), a relative
+`/hubfs/` path, an SVG, an image without a width, and one with single-quoted
+attributes. It has no recorded result yet, so `npm run oracle:hubspot` skips
+it.
+
+### Published pages are written out again
+
+A published page isn't the rendered template as it is: HubSpot parses it as
+HTML and writes it out again, the way jsoup does (#107). A template preview
+doesn't, which is why the portal cases show the template's own markup.
+`hublocal render` and `serve` do the same as a published page (`--raw-html`
+turns it off; in the library it's the `normalizeHtml` option):
+
+| The template writes | A published page has |
+|---|---|
+| `<br/>`, `<img src="a.png" />`, `<html lang="en" >` | `<br>`, `<img src="a.png">`, `<html lang="en">` |
+| `<path d="M0"/>` in an SVG (not an HTML element) | `<path d="M0" />` |
+| `<svg viewBox="0 0 1 1"><linearGradient>` | `<svg viewbox="0 0 1 1"><lineargradient>`: every name in lower case |
+| `<a href='/x' title=y>` | `<a href="/x" title="y">` |
+| `AI & Autopilot`, `<30 min` in text | `AI &amp; Autopilot`, `&lt;30 min` |
+| `&#39;`, `&rsquo;`, a no-break space | `'`, `’`, `&nbsp;` |
+| `async=""`, `download=""`, `data-x` (no value) | `async` (a boolean attribute), `download=""`, `data-x` |
+| `<!DOCTYPE html>\n<html>\n<head>` | `<!doctype html><html><head>` |
+| `</body>\n</html>\n` | the whitespace moved before `</body>`: `\n\n</body></html>` |
+
+Scripts, styles and comments are written as they are; the text in a
+`<textarea>` or `<title>` is text, not markup (`<b>` in it becomes `&lt;b&gt;`).
+`<?xml ...?>` and other `<!...>` markup become comments (`<!--?xml ...?-->`), as an
+HTML parser reads them; a doctype after the first element is dropped. A tag
+that never ends (an unclosed quote) makes HubSpot drop the rest of the page;
+**HubL**ocal leaves the rest as written instead, with a warning. Measured on 61
+published pages against **HubL**ocal's renders of them: after this, the
+self-closing tags, spacing, entities and doctype match in every page.
+
+**Not done:** repairing mis-nested elements (a heading inside a heading, a
+`<p>` inside a `<p>`), which needs an HTML tree builder; and entities
+**HubL**ocal doesn't know (`&zwj;`) are left as written rather than escaped.
+
+### Page assets
+
+`standard_header_includes` lists the template's stylesheets before the
+modules' CSS (#109). Within each group, CSS keeps the order it was required
+in.
+
+| What | Status |
+|---|---|
+| A stylesheet the layout requires at the end of the body, after every module, is linked in the head before every module's CSS. | **Confirmed** on a published page. |
+| A module's `{% require_css %}` block comes right after that module's CSS, module by module in page order. | **Confirmed** on a published page. |
+| A stylesheet required in the head, before or after `{{ standard_header_includes }}`, also comes first. | Assumed: the published page showed the order doesn't follow where `require_css` is called, and in the head it is called before any module anyway. |
+| `require_css` in a partial (`{% include %}`, `{% global_partial %}`) counts as the template's. | Assumed. |
+| A `require_css` (function) call in `module.html` goes with that module's CSS. | Assumed, from the `{% require_css %}` block. |
+| A URL (or `{% require_css %}` body) required by a module first and by the template later goes with the template's CSS, where the template required it, keeping the module's options. | Assumed. |
+| CSS is grouped by what was rendering when `require_css` ran: a macro the template defines and `module.html` calls counts as the module's. | Assumed; HubSpot may group it by the file the call is written in. |
+
+On a published page HubSpot links the template's CSS (`template_main.min.css`
+for `css/main.css`) and each module's CSS (`module_<name>.min.css`) from its
+CDN; a template preview, and **HubL**ocal, inline `module.css` in a `<style>`.
+There's no portal case for this: `npm run oracle:hubspot` compares only a
+case's own output, and the includes also hold the portal's own tags.
 
 ### HubDB values
 
@@ -258,7 +450,7 @@ documentation and the portal disagree, **HubL**ocal does what the portal does.
 | The comparison names `lte` and `gte` can be used with `is` and `selectattr` | They aren't tests (the expression renders nothing). The tests are `le` and `ge`; `lt`, `gt`, `eq` and `ne` work |
 | `{% set b = True %}{{ b }}` prints `True` | `true` |
 | `loop.depth` counts the depth of a recursive loop | HubL has no recursive loops, and `loop.depth` is always 1, even in a nested loop |
-| `hubdb_table_rows`, `hubdb_table_row` and `hubdb_table` are limited to 10 calls per page | A template preview rendered 12 calls of each without complaint. The limit may still apply to published pages; **HubL**ocal doesn't enforce it |
+| `hubdb_table_rows`, `hubdb_table_row` and `hubdb_table` are limited to 10 calls per page | A template preview rendered 12 calls of each without complaint. The limit may still apply to published pages, so **HubL**ocal counts each function's calls across the page (layouts, includes and modules included) and warns at the 11th. It still renders every call |
 | Filter arguments have names such as `number_of_characters`, `breakword` and `rounding_method` | For most filters the names do nothing: keyword arguments are taken by position. `truncate(number_of_characters=12)` works only because it's the first argument, and `sort(attribute="n")` doesn't sort by `n` |
 
 Some things work although the reference doesn't mention them:

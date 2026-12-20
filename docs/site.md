@@ -36,6 +36,10 @@ hublocal render templates/about.html --root . --site site.json
 }
 ```
 
+To render a page pulled from HubSpot, `--page` fills in `content`, `request`
+and `page_meta` from the page itself: see
+[Rendering a pulled page](content.md#rendering-a-pulled-page).
+
 Every field is optional. An unknown field is an error, which catches
 misspellings such as `portalID`. `locale`, `currency`, `timeZone` and `themeSettings`
 are defaults for the matching CLI flags, which win. In the library, pass
@@ -43,8 +47,9 @@ the rest as `site` to `createHublEnvironment()`.
 
 | Field | Used for |
 |---|---|
-| `portalId` | `hub_id` and `portal_id` (default `0`). |
-| `domain`, `scheme` | `content.absolute_url`, `request.domain`, `request.full_url` (default `https://localhost`). |
+| `portalId` | `hub_id` and `portal_id` (default `0`), and the player URL of `{% video_player %}`. |
+| `hublet` | The data center the portal is on (`na1`, the default, `na2`, `eu1`, ...). It picks the `{% video_player %}` host: `play.hubspotvideo.com` on `na1`, `play-na2.hubspotvideo.com` on `na2` (both checked on portals); other hublets are assumed to follow the `play-<hublet>` pattern. |
+| `domain`, `scheme` | `content.absolute_url`, `request.domain`, `request.full_url` (default `https://localhost`), and the host of the resized URLs File Manager images get (see [File Manager images](templates.md#file-manager-images)). |
 | `language` | `html_lang`, lowercased (`fr-CA` gives `fr-ca`). HubSpot uses the domain's language; without this setting, HubLocal guesses from the locale. |
 | `languageDirection` | `html_lang_dir` (`rtl`). None by default, as on HubSpot. |
 | `followMeLinks` | The list `follow_me_links()` returns: the portal's social accounts, as dicts (`[{"service": "LinkedIn", "url": "https://..."}]`). Without it, the list is empty, as on a portal with no accounts. The dicts' fields haven't been checked on a portal. |
@@ -57,6 +62,7 @@ the rest as `site` to `createHublEnvironment()`.
 | `variables` | Any other global variables. They replace built-in globals of the same name, functions included, so `variables.site_settings` replaces the whole `site_settings` object. |
 | `menus` | Navigation menus by name, for `menu()` and `{% menu %}` (see [Menus](#menus)). |
 | `dynamicPage` | `{"table": "events", "path": "boston"}`: render as a HubDB dynamic page (see [HubDB](hubdb.md#dynamic-pages)). |
+| `blogPage` | `{"blog": "default", "path": "tag/news"}`: render as a blog page; `content` becomes the post on a post page, and `pageType` defaults to `blog` (see [Blogs](blog.md#blog-pages)). |
 
 ## What the variables hold
 
@@ -188,6 +194,13 @@ prints the menu:
 - Flat menus match HubSpot exactly, checked on a portal: the wrapper, one
   `<li>` per item, and `href="javascript:;"` for an item with no URL.
 - The tag's name becomes the wrapper's id; without a name it's `menu_<id>`.
+  Inside a custom module's `module.html`, a menu's id starts with the module's
+  name and `_` (`hs_cos_wrapper_footer_own` for a menu named `own`); a menu
+  with no name takes just that (`hs_cos_wrapper_footer_` in a module named
+  `footer`), so two nameless menus in one module share an id. This was seen
+  on a published page; see [Tags with no name](modules.md#tags-with-no-name).
+- HubL inside a quoted argument is rendered, as for other built-in tags:
+  `{% menu id="{{ module.menu_field }}" %}` uses the module's menu field.
 - `flyouts=false` (or `'false'`) gives `no-flyouts`. Locally, `0`, `''` and
   none do too; other text, such as `'no'`, leaves flyouts on. Only `false` and
   `'false'` were checked. `flow` is printed as given.
@@ -196,9 +209,10 @@ prints the menu:
 - Without `site_map_name`, it shows the `default` menu.
 - For a menu it can't find, HubSpot prints a fixed placeholder menu
   ("Menu Item 1", ...). HubLocal prints the same placeholder and warns.
-- `id=123` picks the menu by id only, instead of `site_map_name`. Then
-  `data-sitemap-name` is the menu's name, unless `site_map_name` is given too.
-  This wasn't checked on a portal.
+- `id=123` picks the menu by id only, instead of `site_map_name`.
+  `data-sitemap-name` is still `site_map_name`, or `default` without it,
+  whichever menu the id picks: a published page showed `default` for two
+  different menus chosen by id.
 
 Not checked on a portal yet, because the test portal's menu is flat and has
 no links: the default of 2 for `max_levels`, the markup for nested items (`hs-item-has-children`, a nested

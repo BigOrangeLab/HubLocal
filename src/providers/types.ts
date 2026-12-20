@@ -71,6 +71,7 @@ export interface Providers {
   hubdb?: HubDbProvider;
   crm?: CrmProvider;
   content?: ContentProvider;
+  blog?: BlogProvider;
 }
 
 // ---- Pages and files -------------------------------------------------------
@@ -123,4 +124,21 @@ export interface CrmProvider {
   hasAssociationType(typeId: number, category?: string): boolean;
   /** Property definitions for a type, in the order they were stored. */
   properties(type: string): CrmPropertyDefinition[];
+}
+
+// ---- Blog -----------------------------------------------------------------
+
+/** What a blog object holds: the fields of HubSpot's CMS API, in its camelCase, by kind. */
+export type BlogKind = 'blog' | 'post' | 'author' | 'tag';
+
+/** A blog, post, author or tag, as the CMS v3 API returns it (id as text). */
+export interface BlogObject {
+  id: string;
+  data: Record<string, unknown>;
+}
+
+export interface BlogProvider {
+  /** Every object of a kind, ordered by id. Filtering and sorting happen in src/hubl/blog.ts. */
+  list(kind: BlogKind): BlogObject[];
+  get(kind: BlogKind, id: string): BlogObject | null;
 }

@@ -3428,5 +3428,512 @@
  {
   "name": "hs_oembed_preview",
   "output": "[null|]"
+ },
+ {
+  "name": "hs_global_partial_scope",
+  "output": "<div data-global-resource-path=\"hublocal-conformance/cases/_fx/gp.html\">\n[O]</div>|"
+ },
+ {
+  "name": "hs_global_partial_root_paths",
+  "output": "<div data-global-resource-path=\"hublocal-conformance/cases/_fx/gp.html\">\n[]</div>|<div data-global-resource-path=\"hublocal-conformance/cases/_fx/gp.html\">\n[]</div>"
+ },
+ {
+  "name": "hs_global_partial_unmarked",
+  "output": ""
+ },
+ {
+  "name": "hs_global_partial_missing",
+  "output": "ab"
+ },
+ {
+  "name": "hs_global_partial_block_default",
+  "output": "<div data-global-resource-path=\"hublocal-conformance/cases/_fx/gp-blk.html\">partial-default</div>"
+ },
+ {
+  "name": "hs_global_partial_block_page",
+  "output": "<div data-global-resource-path=\"hublocal-conformance/cases/_fx/gp-blk.html\">partial-default</div>|partial-default"
+ },
+ {
+  "name": "hs_global_partial_block_page_first",
+  "output": "page|<div data-global-resource-path=\"hublocal-conformance/cases/_fx/gp-blk.html\">page</div>"
+ },
+ {
+  "name": "theme_font_style_inherited",
+  "output": "[font-family: 'Open Sans'; font-style: normal; font-weight: normal; text-decoration: none]\n[font-family: 'Open Sans'; font-style: normal; font-weight: 300; text-decoration: none|GOOGLE]\n[Open Sans]\n[font-family: 'Open Sans'; font-style: italic; font-weight: normal; text-decoration: none]\n[font-family: 'Open Sans', sans-serif; font-style: italic; font-weight: 700; text-decoration: none]\n[font-family: 'Open Sans'; font-style: normal; font-weight: normal; text-decoration: none]\n[font-size: 16px;font-family: 'Open Sans';]\n[color: #333333;font-size: 42px;font-family: 'Open Sans'; font-weight: 300;]"
+ },
+ {
+  "name": "img_hubfs_srcset",
+  "output": "[<img src=\"https://www.example.com/hubfs/a.png\" alt=\"A\" width=\"136\" height=\"45\">]\n[<img src=\"https://www.example.com/hubfs/b.png\" width=\"681\">]\n[<img src=\"/hubfs/c.png\" width=\"10\">]\n[<img src=\"https://www.example.com/hubfs/d.svg\" width=\"10\">]\n[<img src=\"https://www.example.com/hubfs/e.png\">]\n[<img src='https://www.example.com/hubfs/f.png' width='20'>]"
+ },
+ {
+  "name": "hs_macro_import_scope",
+  "output": "[5|H|D]|[5|H|D]|[7|H|D]"
+ },
+ {
+  "name": "hs_bare_import",
+  "output": "[][5||D]|D|5|5|D"
+ },
+ {
+  "name": "hs_macro_import_own_vars",
+  "output": "[||D]|C"
+ },
+ {
+  "name": "hs_macro_import_reads_importer",
+  "output": "9"
+ },
+ {
+  "name": "hs_macro_in_module",
+  "output": "<div id=\"hs_cos_wrapper_mm1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">[|Hi|D]</div>|<div id=\"hs_cos_wrapper_mm2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">[|dh|D]</div>"
+ },
+ {
+  "name": "hs_include_annotation",
+  "output": "[\n<b>a</b>][<!-- note -->\n<b>n</b>]"
+ },
+ {
+  "name": "menu_nameless_in_module",
+  "output": "<div id=\"hs_cos_wrapper_nm\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><span id=\"hs_cos_wrapper_nm_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_menu\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"menu\"><div id=\"hs_menu_wrapper_nm_\" class=\"hs-menu-wrapper active-branch flyouts hs-menu-flow-horizontal\" role=\"navigation\" data-sitemap-name=\"default\" data-menu-id=\"N\" aria-label=\"Navigation Menu\">\n <ul role=\"menu\">\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Home</a></li>\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Products</a></li>\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Pricing</a></li>\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Blog</a></li>\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Company</a></li>\n </ul>\n</div></span>|<span id=\"hs_cos_wrapper_nm_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">t</span>|<span id=\"hs_cos_wrapper_nm_own\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_menu\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"menu\"><div class=\"hs-menu-wrapper active-branch hs-menu-flow-horizontal\" role=\"navigation\" data-sitemap-name=\"default_horizontal_menu_html\">\n    <ul>\n        <li class=\"hs-menu-item hs-menu-depth-1 hs-item-has-children\">\n            <a href=\"#\" target=\"_self\">Menu Item 1</a>\n            <ul class=\"hs-menu-children-wrapper\">\n                <li class=\"hs-menu-item hs-menu-depth-2 hs-item-has-children\">\n                    <a href=\"#\" target=\"_self\">Sub-menu Item 1</a>\n                    <ul class=\"hs-menu-children-wrapper\">\n                        <li class=\"hs-menu-item hs-menu-depth-3\">\n                            <a href=\"#\" target=\"_self\">Another Item</a>\n                        </li>\n                    </ul>\n                </li>\n                <li class=\"hs-menu-item hs-menu-depth-2\">\n                    <a href=\"#\" target=\"_self\">Sub-menu Item 2</a>\n                </li>\n          </ul>\n        </li>\n        <li class=\"hs-menu-item hs-menu-depth-1 hs-item-has-children\">\n            <a href=\"#\" target=\"_self\">Menu Item 2</a>\n            <ul class=\"hs-menu-children-wrapper\">\n                <li class=\"hs-menu-item hs-menu-depth-2\">\n                    <a href=\"#\" target=\"_self\">Yet Another Item</a>\n                </li>\n          </ul>\n        </li>\n        <li class=\"hs-menu-item hs-menu-depth-1\">\n            <a href=\"#\" target=\"_self\">Menu Item 3</a>\n        </li>\n        <li class=\"hs-menu-item hs-menu-depth-1\">\n            <a href=\"#\" target=\"_self\">Menu Item 4</a>\n        </li>\n    </ul>\n</div>\n</span></div>|<span id=\"hs_cos_wrapper_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">page</span>"
+ },
+ {
+  "name": "menu_id_hubl_arg",
+  "output": "<span id=\"hs_cos_wrapper_b\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_menu\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"menu\"><div id=\"hs_menu_wrapper_b\" class=\"hs-menu-wrapper active-branch flyouts hs-menu-flow-horizontal\" role=\"navigation\" data-sitemap-name=\"default\" data-menu-id=\"N\" aria-label=\"Navigation Menu\">\n <ul role=\"menu\">\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Home</a></li>\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Products</a></li>\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Pricing</a></li>\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Blog</a></li>\n  <li class=\"hs-menu-item hs-menu-depth-1\" role=\"none\"><a href=\"javascript:;\" role=\"menuitem\">Company</a></li>\n </ul>\n</div></span>"
+ },
+ {
+  "name": "mq_dict_var",
+  "output": "<div id=\"hs_cos_wrapper_q\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"O\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}|O|2|true</div>"
+ },
+ {
+  "name": "mq_dict_var_nested",
+  "output": "<div id=\"hs_cos_wrapper_q\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":{\"x\":\"O\"}},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}|O|2|true</div>"
+ },
+ {
+  "name": "mq_dict_var_expr",
+  "output": "<div id=\"hs_cos_wrapper_q\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"O!\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}|O|2|true</div>"
+ },
+ {
+  "name": "mq_dict_var_text_field",
+  "output": "<div id=\"hs_cos_wrapper_q\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"{\\\"a\\\":\\\"O\\\"}\",\"type\":\"module\"}|O|2|true</div>"
+ },
+ {
+  "name": "mq_dict_var_missing",
+  "output": "<div id=\"hs_cos_wrapper_q\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":null,\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}|O|2|true</div>"
+ },
+ {
+  "name": "mq_list_var",
+  "output": "<div id=\"hs_cos_wrapper_q\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":1,\"r\":[\"O\",\"b\"],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}|O|2|true</div>"
+ },
+ {
+  "name": "mq_dict_var_bare_key",
+  "output": "<div id=\"hs_cos_wrapper_q\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"O\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}|O|2|true</div>"
+ },
+ {
+  "name": "mq_dict_var_filter",
+  "output": "<div id=\"hs_cos_wrapper_q\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"o\",\"y\":1},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}|O|2|true</div>"
+ },
+ {
+  "name": "escape_url_plain",
+  "output": "[https://www.example.com/a/b?x=1&amp;y=2#f][http://example.com/][/rel/path][]"
+ },
+ {
+  "name": "escape_url_chars",
+  "output": "[https://example.com/a%20b][https://example.com/?q=%3Cb%3E%22x%22][https://example.com/it's][https://example.com/%20x][https://example.com/%C3%A9]"
+ },
+ {
+  "name": "escape_url_schemes",
+  "output": "[][][mailto:a@example.com][tel:+15551234][][//example.com/x]"
+ },
+ {
+  "name": "escape_url_odd",
+  "output": "[][][][]"
+ },
+ {
+  "name": "module_hubdbrow_table_id",
+  "output": "null|null|{\"content_id\":null,\"href\":\"/x\",\"href_with_scheme\":\"/x\",\"type\":\"EXTERNAL\"}"
+ },
+ {
+  "name": "module_hubdbrow_and_content_link_args",
+  "output": "{\"columns\":{},\"id\":1234567,\"table_id\":null,\"table_name\":null}|null|{\"content_id\":1234567,\"href\":null,\"href_with_scheme\":\"/x\",\"type\":\"CONTENT\"}"
+ },
+ {
+  "name": "inline_rich_text_in_module",
+  "output": "<div id=\"hs_cos_wrapper_irt\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><div id=\"hs_cos_wrapper_irt_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_inline_rich_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"inline_rich_text\" data-hs-cos-field=\"after\"><p>A &amp; B</p></div></div>|<div id=\"hs_cos_wrapper_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_inline_rich_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"inline_rich_text\" data-hs-cos-field=\"top\"><b>t</b></div>"
+ },
+ {
+  "name": "include_custom_fonts_prints_nothing",
+  "output": "[]"
+ },
+ {
+  "name": "escape_url_relative_forms",
+  "output": "[#x][?q=1][][][]"
+ },
+ {
+  "name": "escape_url_case_port_auth",
+  "output": "[https://example.com/A][https://example.com:8080/x][https://user:pw@example.com/][https://x/][https://example.com/a%zz]"
+ },
+ {
+  "name": "escape_url_spaces_quotes",
+  "output": "[https://example.com/][https://example.com/a%22b][https://example.com/%3Cx%3E][/a b][//example.com/a b]"
+ },
+ {
+  "name": "escape_url_mailto_tel_idn",
+  "output": "[][tel:+1555][https://xn--r8jz45g.jp/][MAILTO:A@EXAMPLE.COM]"
+ },
+ {
+  "name": "escape_url_amp_length",
+  "output": "[https://example.com/?a=1&amp;b=2][32][?a=1&amp;b=2]"
+ },
+ {
+  "name": "include_trailing_whitespace",
+  "output": "[x][y][hello]"
+ },
+ {
+  "name": "named_tags_in_module",
+  "output": "<div id=\"hs_cos_wrapper_nt\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><span id=\"hs_cos_wrapper_nt_t2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">x</span>|<span id=\"hs_cos_wrapper_nt_r2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_rich_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"rich_text\"><b>r</b></span>|<div id=\"hs_cos_wrapper_nt_i2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_inline_rich_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"inline_rich_text\" data-hs-cos-field=\"f\">v</div></div>"
+ },
+ {
+  "name": "named_widget_block_in_module",
+  "output": "<div id=\"hs_cos_wrapper_nwb\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><span id=\"hs_cos_wrapper_nwb_w2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_rich_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"rich_text\"><i>w</i></span></div>"
+ },
+ {
+  "name": "named_form_in_module",
+  "output": "<div id=\"hs_cos_wrapper_nf\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><span id=\"hs_cos_wrapper_nf_f2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_form\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"form\"><h3 id=\"hs_cos_wrapper_nf_f2_title\" class=\"hs_cos_wrapper form-title\" data-hs-cos-general-type=\"widget_field\" data-hs-cos-type=\"text\"></h3>\n<div id=\"hs_form_target_nf\">\n  <form class=\"hs-form stacked\">\n      <div class=\"field hs-form-field\">\n          <label>First Name</label>\n          <div class=\"input\">\n              <input class=\"hs-input\" type=\"text\">\n          </div>\n      </div>\n      <div class=\"field hs-form-field\">\n          <label>Last Name</label>\n          <div class=\"input\">\n              <input class=\"hs-input\" type=\"text\">\n          </div>\n      </div>\n      <div class=\"field hs-form-field\">\n          <label>Company</label>\n          <div class=\"input\">\n              <input class=\"hs-input\" type=\"text\">\n          </div>\n      </div>\n      <div class=\"field hs-form-field\">\n          <label>Email</label>\n          <div class=\"input\">\n              <input class=\"hs-input\" type=\"text\">\n          </div>\n      </div>\n      <a class=\"hs-button large primary\" href=\"#\" target=\"_self\">Get Free Widget</a>\n  </form>\n</div>\n\n</span></div>"
+ },
+ {
+  "name": "trim_none",
+  "output": "[null][T][null][T]"
+ },
+ {
+  "name": "string_filters_none",
+  "output": "[][][][][0]"
+ },
+ {
+  "name": "mb_json_hubl_number",
+  "output": "<div id=\"hs_cos_wrapper_j1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><b>Hello</b>|{\"blurb\":\"<p>Body text</p>\",\"cards\":[{\"title\":\"A\"},{\"title\":\"B\"}],\"count\":3,\"cta\":{\"no_follow\":false,\"open_in_new_tab\":true,\"rel\":\"noopener\",\"sponsored\":false,\"url\":{\"content_id\":null,\"href\":\"https://example.com\",\"href_with_scheme\":\"https://example.com\",\"type\":\"EXTERNAL\"},\"user_generated_content\":false},\"heading\":\"Hello\",\"items\":[\"One\",\"Two\"],\"meta\":\"{\\\"kicker\\\": \\\"K\\\", \\\"level\\\": 5}\",\"page\":{\"content_id\":null,\"href\":\"https://example.org\",\"href_with_scheme\":\"https://example.org\",\"type\":\"EXTERNAL\"},\"photo\":{\"alt\":\"A\",\"height\":50,\"loading\":\"lazy\",\"src\":\"https://example.com/a.png\",\"width\":100},\"show\":true,\"size\":\"l\",\"tint\":{\"color\":\"#ff0000\",\"css\":\"rgba(255, 0, 0, 50%)\",\"hex\":\"#ff0000\",\"opacity\":50,\"rgb\":\"rgb(255, 0, 0)\",\"rgba\":\"rgba(255, 0, 0, 0.5)\"},\"type\":\"module\"}|j1|One,Two|B|https://example.com/a.png|https://example.com||true0</div>"
+ },
+ {
+  "name": "mb_json_hubl_string",
+  "output": "<div id=\"hs_cos_wrapper_j2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><b>Hello</b>|{\"blurb\":\"<p>Body text</p>\",\"cards\":[{\"title\":\"A\"},{\"title\":\"B\"}],\"count\":3,\"cta\":{\"no_follow\":false,\"open_in_new_tab\":true,\"rel\":\"noopener\",\"sponsored\":false,\"url\":{\"content_id\":null,\"href\":\"https://example.com\",\"href_with_scheme\":\"https://example.com\",\"type\":\"EXTERNAL\"},\"user_generated_content\":false},\"heading\":\"Hello\",\"items\":[\"One\",\"Two\"],\"meta\":{\"kicker\":\"KK\",\"level\":2},\"page\":{\"content_id\":null,\"href\":\"https://example.org\",\"href_with_scheme\":\"https://example.org\",\"type\":\"EXTERNAL\"},\"photo\":{\"alt\":\"A\",\"height\":50,\"loading\":\"lazy\",\"src\":\"https://example.com/a.png\",\"width\":100},\"show\":true,\"size\":\"l\",\"tint\":{\"color\":\"#ff0000\",\"css\":\"rgba(255, 0, 0, 50%)\",\"hex\":\"#ff0000\",\"opacity\":50,\"rgb\":\"rgb(255, 0, 0)\",\"rgba\":\"rgba(255, 0, 0, 0.5)\"},\"type\":\"module\"}|j2|One,Two|B|https://example.com/a.png|https://example.com|KK|true0</div>"
+ },
+ {
+  "name": "mb_nojson_hubl_number",
+  "output": "<div id=\"hs_cos_wrapper_j3\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><b>Hello</b>|{\"blurb\":\"<p>Body text</p>\",\"cards\":[{\"title\":\"A\"},{\"title\":\"B\"}],\"count\":3,\"cta\":{\"no_follow\":false,\"open_in_new_tab\":true,\"rel\":\"noopener\",\"sponsored\":false,\"url\":{\"content_id\":null,\"href\":\"https://example.com\",\"href_with_scheme\":\"https://example.com\",\"type\":\"EXTERNAL\"},\"user_generated_content\":false},\"heading\":\"Hello\",\"items\":[\"One\",\"Two\"],\"meta\":{\"kicker\":\"K\",\"level\":5},\"page\":{\"content_id\":null,\"href\":\"https://example.org\",\"href_with_scheme\":\"https://example.org\",\"type\":\"EXTERNAL\"},\"photo\":{\"alt\":\"A\",\"height\":50,\"loading\":\"lazy\",\"src\":\"https://example.com/a.png\",\"width\":100},\"show\":true,\"size\":\"l\",\"tint\":{\"color\":\"#ff0000\",\"css\":\"rgba(255, 0, 0, 50%)\",\"hex\":\"#ff0000\",\"opacity\":50,\"rgb\":\"rgb(255, 0, 0)\",\"rgba\":\"rgba(255, 0, 0, 0.5)\"},\"type\":\"module\"}|j3|One,Two|B|https://example.com/a.png|https://example.com|K|true0</div>"
+ },
+ {
+  "name": "mb_json_invalid",
+  "output": "<div id=\"hs_cos_wrapper_j4\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><b>Hello</b>|{\"blurb\":\"<p>Body text</p>\",\"cards\":[{\"title\":\"A\"},{\"title\":\"B\"}],\"count\":3,\"cta\":{\"no_follow\":false,\"open_in_new_tab\":true,\"rel\":\"noopener\",\"sponsored\":false,\"url\":{\"content_id\":null,\"href\":\"https://example.com\",\"href_with_scheme\":\"https://example.com\",\"type\":\"EXTERNAL\"},\"user_generated_content\":false},\"heading\":\"Hello\",\"items\":[\"One\",\"Two\"],\"meta\":\"{\\\"kicker\\\": \\\"K\\\", \\\"level\\\": }\",\"page\":{\"content_id\":null,\"href\":\"https://example.org\",\"href_with_scheme\":\"https://example.org\",\"type\":\"EXTERNAL\"},\"photo\":{\"alt\":\"A\",\"height\":50,\"loading\":\"lazy\",\"src\":\"https://example.com/a.png\",\"width\":100},\"show\":true,\"size\":\"l\",\"tint\":{\"color\":\"#ff0000\",\"css\":\"rgba(255, 0, 0, 50%)\",\"hex\":\"#ff0000\",\"opacity\":50,\"rgb\":\"rgb(255, 0, 0)\",\"rgba\":\"rgba(255, 0, 0, 0.5)\"},\"type\":\"module\"}|j4|One,Two|B|https://example.com/a.png|https://example.com||true0</div>"
+ },
+ {
+  "name": "mb_json_with_tag_args",
+  "output": "<div id=\"hs_cos_wrapper_j5\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><b>T</b>|{\"blurb\":\"<p>Body text</p>\",\"cards\":[{\"title\":\"A\"},{\"title\":\"B\"}],\"count\":3,\"cta\":{\"no_follow\":false,\"open_in_new_tab\":true,\"rel\":\"noopener\",\"sponsored\":false,\"url\":{\"content_id\":null,\"href\":\"https://example.com\",\"href_with_scheme\":\"https://example.com\",\"type\":\"EXTERNAL\"},\"user_generated_content\":false},\"heading\":\"T\",\"items\":[\"One\",\"Two\"],\"meta\":{\"kicker\":\"K\",\"level\":2},\"page\":{\"content_id\":null,\"href\":\"https://example.org\",\"href_with_scheme\":\"https://example.org\",\"type\":\"EXTERNAL\"},\"photo\":{\"alt\":\"A\",\"height\":50,\"loading\":\"lazy\",\"src\":\"https://example.com/a.png\",\"width\":100},\"show\":true,\"size\":\"s\",\"tint\":{\"color\":\"#ff0000\",\"css\":\"rgba(255, 0, 0, 50%)\",\"hex\":\"#ff0000\",\"opacity\":50,\"rgb\":\"rgb(255, 0, 0)\",\"rgba\":\"rgba(255, 0, 0, 0.5)\"},\"type\":\"module\"}|j5|One,Two|B|https://example.com/a.png|https://example.com|K|true0</div>"
+ },
+ {
+  "name": "mb_json_nested_row",
+  "output": "<div id=\"hs_cos_wrapper_j6\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">H|2|440413342415|One</div>"
+ },
+ {
+  "name": "mb_json_nested_row_hubl",
+  "output": "<div id=\"hs_cos_wrapper_j7\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">T|||</div>"
+ },
+ {
+  "name": "mq_comma_sp",
+  "output": "<div id=\"hs_cos_wrapper_qc1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":7,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"x\",\"type\":\"module\"}||8|true</div>"
+ },
+ {
+  "name": "mq_comma_nosp",
+  "output": "<div id=\"hs_cos_wrapper_qc2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":7,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"x\",\"type\":\"module\"}||8|true</div>"
+ },
+ {
+  "name": "mq_comma_nl",
+  "output": "<div id=\"hs_cos_wrapper_qc3\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":7,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"x\",\"type\":\"module\"}||8|true</div>"
+ },
+ {
+  "name": "mq_nl",
+  "output": "<div id=\"hs_cos_wrapper_qc4\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}||2|true</div>"
+ },
+ {
+  "name": "mq_bool_comma",
+  "output": "<div id=\"hs_cos_wrapper_qc5\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":false,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"x\",\"type\":\"module\"}||2|false</div>"
+ },
+ {
+  "name": "mq_comma_dict",
+  "output": "<div id=\"hs_cos_wrapper_qc6\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":9},\"n\":7,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}||8|true</div>"
+ },
+ {
+  "name": "mq_comma_nl_dict",
+  "output": "<div id=\"hs_cos_wrapper_qc7\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":false,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":9},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}||2|false</div>"
+ },
+ {
+  "name": "mq_nl_dict",
+  "output": "<div id=\"hs_cos_wrapper_qc8\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}||2|true</div>"
+ },
+ {
+  "name": "mq_comma_text_end",
+  "output": "<div id=\"hs_cos_wrapper_qd1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"Hello\",\"type\":\"module\"}||2|true</div>"
+ },
+ {
+  "name": "mq_comma_text_mid",
+  "output": "<div id=\"hs_cos_wrapper_qd2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"Hello\",\"type\":\"module\"}||2|true</div>"
+ },
+ {
+  "name": "mq_comma_paren",
+  "output": "<div id=\"hs_cos_wrapper_qd3\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"f(a\",\"type\":\"module\"}||2|true</div>"
+ },
+ {
+  "name": "dnd_column_comma",
+  "output": "<div class=\"container-fluid\">\n<div class=\"row-fluid-wrapper\">\n<div class=\"row-fluid\">\n<div class=\"span12 widget-span widget-type-cell \" style=\"\" data-widget-type=\"cell\" data-x=\"0\" data-w=\"12\">\n\n<div class=\"row-fluid-wrapper row-depth-1 row-number-1 dnd-section\">\n<div class=\"row-fluid \">\n<div class=\"span8 widget-span widget-type-cell dnd-column\" style=\"\" data-widget-type=\"cell\" data-x=\"4\" data-w=\"8\">\n\n<div class=\"row-fluid-wrapper row-depth-1 row-number-2 dnd-row\">\n<div class=\"row-fluid \">\n<div class=\"span12 widget-span widget-type-custom_widget dnd-module\" style=\"\" data-widget-type=\"custom_widget\" data-x=\"0\" data-w=\"12\">\n<div id=\"hs_cos_wrapper_fc-module-2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">fc-module-2:1</div>\n\n</div><!--end widget-span -->\n</div><!--end row-->\n</div><!--end row-wrapper -->\n\n</div><!--end widget-span -->\n</div><!--end row-->\n</div><!--end row-wrapper -->\n\n</div><!--end widget-span -->\n</div>\n</div>\n</div>"
+ },
+ {
+  "name": "mb_json_empty",
+  "output": "<div id=\"hs_cos_wrapper_j8\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><b>Hello</b>|{\"blurb\":\"<p>Body text</p>\",\"cards\":[{\"title\":\"A\"},{\"title\":\"B\"}],\"count\":3,\"cta\":{\"no_follow\":false,\"open_in_new_tab\":true,\"rel\":\"noopener\",\"sponsored\":false,\"url\":{\"content_id\":null,\"href\":\"https://example.com\",\"href_with_scheme\":\"https://example.com\",\"type\":\"EXTERNAL\"},\"user_generated_content\":false},\"heading\":\"Hello\",\"items\":[\"One\",\"Two\"],\"meta\":null,\"page\":{\"content_id\":null,\"href\":\"https://example.org\",\"href_with_scheme\":\"https://example.org\",\"type\":\"EXTERNAL\"},\"photo\":{\"alt\":\"A\",\"height\":50,\"loading\":\"lazy\",\"src\":\"https://example.com/a.png\",\"width\":100},\"show\":true,\"size\":\"l\",\"tint\":{\"color\":\"#ff0000\",\"css\":\"rgba(255, 0, 0, 50%)\",\"hex\":\"#ff0000\",\"opacity\":50,\"rgb\":\"rgb(255, 0, 0)\",\"rgba\":\"rgba(255, 0, 0, 0.5)\"},\"type\":\"module\"}|j8|One,Two|B|https://example.com/a.png|https://example.com||true0</div>"
+ },
+ {
+  "name": "mb_json_false_str",
+  "output": "<div id=\"hs_cos_wrapper_j9\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><b>Hello</b>|{\"blurb\":\"<p>Body text</p>\",\"cards\":[{\"title\":\"A\"},{\"title\":\"B\"}],\"count\":3,\"cta\":{\"no_follow\":false,\"open_in_new_tab\":true,\"rel\":\"noopener\",\"sponsored\":false,\"url\":{\"content_id\":null,\"href\":\"https://example.com\",\"href_with_scheme\":\"https://example.com\",\"type\":\"EXTERNAL\"},\"user_generated_content\":false},\"heading\":\"Hello\",\"items\":[\"One\",\"Two\"],\"meta\":{\"kicker\":\"K\",\"level\":5},\"page\":{\"content_id\":null,\"href\":\"https://example.org\",\"href_with_scheme\":\"https://example.org\",\"type\":\"EXTERNAL\"},\"photo\":{\"alt\":\"A\",\"height\":50,\"loading\":\"lazy\",\"src\":\"https://example.com/a.png\",\"width\":100},\"show\":true,\"size\":\"l\",\"tint\":{\"color\":\"#ff0000\",\"css\":\"rgba(255, 0, 0, 50%)\",\"hex\":\"#ff0000\",\"opacity\":50,\"rgb\":\"rgb(255, 0, 0)\",\"rgba\":\"rgba(255, 0, 0, 0.5)\"},\"type\":\"module\"}|j9|One,Two|B|https://example.com/a.png|https://example.com|K|true0</div>"
+ },
+ {
+  "name": "mb_json_scalar_text",
+  "output": "<div id=\"hs_cos_wrapper_j10\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><b>abc</b>|{\"blurb\":\"<p>Body text</p>\",\"cards\":[{\"title\":\"A\"},{\"title\":\"B\"}],\"count\":3,\"cta\":{\"no_follow\":false,\"open_in_new_tab\":true,\"rel\":\"noopener\",\"sponsored\":false,\"url\":{\"content_id\":null,\"href\":\"https://example.com\",\"href_with_scheme\":\"https://example.com\",\"type\":\"EXTERNAL\"},\"user_generated_content\":false},\"heading\":\"abc\",\"items\":[\"One\",\"Two\"],\"meta\":{\"kicker\":\"New\",\"level\":2},\"page\":{\"content_id\":null,\"href\":\"https://example.org\",\"href_with_scheme\":\"https://example.org\",\"type\":\"EXTERNAL\"},\"photo\":{\"alt\":\"A\",\"height\":50,\"loading\":\"lazy\",\"src\":\"https://example.com/a.png\",\"width\":100},\"show\":true,\"size\":\"l\",\"tint\":{\"color\":\"#ff0000\",\"css\":\"rgba(255, 0, 0, 50%)\",\"hex\":\"#ff0000\",\"opacity\":50,\"rgb\":\"rgb(255, 0, 0)\",\"rgba\":\"rgba(255, 0, 0, 0.5)\"},\"type\":\"module\"}|j10|One,Two|B|https://example.com/a.png|https://example.com|New|true0</div>"
+ },
+ {
+  "name": "mb_json_comment",
+  "output": "<div id=\"hs_cos_wrapper_j11\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><b>Hello</b>|{\"blurb\":\"<p>Body text</p>\",\"cards\":[{\"title\":\"A\"},{\"title\":\"B\"}],\"count\":3,\"cta\":{\"no_follow\":false,\"open_in_new_tab\":true,\"rel\":\"noopener\",\"sponsored\":false,\"url\":{\"content_id\":null,\"href\":\"https://example.com\",\"href_with_scheme\":\"https://example.com\",\"type\":\"EXTERNAL\"},\"user_generated_content\":false},\"heading\":\"Hello\",\"items\":[\"One\",\"Two\"],\"meta\":{\"kicker\":\"K\",\"level\":2},\"page\":{\"content_id\":null,\"href\":\"https://example.org\",\"href_with_scheme\":\"https://example.org\",\"type\":\"EXTERNAL\"},\"photo\":{\"alt\":\"A\",\"height\":50,\"loading\":\"lazy\",\"src\":\"https://example.com/a.png\",\"width\":100},\"show\":true,\"size\":\"l\",\"tint\":{\"color\":\"#ff0000\",\"css\":\"rgba(255, 0, 0, 50%)\",\"hex\":\"#ff0000\",\"opacity\":50,\"rgb\":\"rgb(255, 0, 0)\",\"rgba\":\"rgba(255, 0, 0, 0.5)\"},\"type\":\"module\"}|j11|One,Two|B|https://example.com/a.png|https://example.com|K|true0</div>"
+ },
+ {
+  "name": "mb_json_trailing_comma_hubl",
+  "output": "<div id=\"hs_cos_wrapper_j12\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><b>Hello</b>|{\"blurb\":\"<p>Body text</p>\",\"cards\":[{\"title\":\"A\"},{\"title\":\"B\"}],\"count\":3,\"cta\":{\"no_follow\":false,\"open_in_new_tab\":true,\"rel\":\"noopener\",\"sponsored\":false,\"url\":{\"content_id\":null,\"href\":\"https://example.com\",\"href_with_scheme\":\"https://example.com\",\"type\":\"EXTERNAL\"},\"user_generated_content\":false},\"heading\":\"Hello\",\"items\":[\"One\",\"Two\"],\"meta\":\"{\\\"kicker\\\": \\\"KK\\\",}\",\"page\":{\"content_id\":null,\"href\":\"https://example.org\",\"href_with_scheme\":\"https://example.org\",\"type\":\"EXTERNAL\"},\"photo\":{\"alt\":\"A\",\"height\":50,\"loading\":\"lazy\",\"src\":\"https://example.com/a.png\",\"width\":100},\"show\":true,\"size\":\"l\",\"tint\":{\"color\":\"#ff0000\",\"css\":\"rgba(255, 0, 0, 50%)\",\"hex\":\"#ff0000\",\"opacity\":50,\"rgb\":\"rgb(255, 0, 0)\",\"rgba\":\"rgba(255, 0, 0, 0.5)\"},\"type\":\"module\"}|j12|One,Two|B|https://example.com/a.png|https://example.com||true0</div>"
+ },
+ {
+  "name": "video_player_basic",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_flags",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?autoplay=true&amp;loop=true&amp;muted=true&amp;hidden_controls=true\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-autoplay=\"true\" data-hsv-loop=\"true\" data-hsv-muted=\"true\" data-hsv-hidden-controls=\"true\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_order",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?autoplay=true&amp;hidden_controls=true\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-width=\"640\" data-hsv-height=\"360\" data-hsv-autoplay=\"true\" data-hsv-loop=\"false\" data-hsv-hidden-controls=\"true\" data-hsv-full-width=\"true\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_full_width_false",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-full-width=\"false\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_size",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 640px; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-width=\"640\" data-hsv-height=\"360\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_width_pct",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 50%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-width=\"50%\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_ca",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?autoplay=true&amp;muted=true&amp;ca=CTA_x_PRE__\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-autoplay=\"true\" data-hsv-muted=\"true\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_ca_partial",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?ca=FORM_f1___\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_ca_null",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_string_flag",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?autoplay=true\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-autoplay=\"true\" data-hsv-muted=\"false\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_runon",
+  "output": ""
+ },
+ {
+  "name": "video_player_unquoted_last",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?autoplay=true\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-autoplay=\"true\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_comma",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?autoplay=true\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-autoplay=\"true\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_braces",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?autoplay=true&amp;loop=true&amp;muted=true\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-autoplay=\"true\" data-hsv-loop=\"true\" data-hsv-muted=\"true\" data-hsv-hidden-controls=\"false\" data-hsv-full-width=\"true\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_text_id",
+  "output": ""
+ },
+ {
+  "name": "video_player_empty_id",
+  "output": ""
+ },
+ {
+  "name": "video_player_none",
+  "output": ""
+ },
+ {
+  "name": "video_player_unnamed",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "mq_braces_quotes",
+  "output": "<div id=\"hs_cos_wrapper_qb1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"ab\",\"t\":\"true\",\"type\":\"module\"}||2|true</div>"
+ },
+ {
+  "name": "mq_braces_quotes_mixed",
+  "output": "<div id=\"hs_cos_wrapper_qb2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"x\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"xy\",\"type\":\"module\"}||2|true</div>"
+ },
+ {
+  "name": "video_player_ca_encode",
+  "output": ""
+ },
+ {
+  "name": "video_player_widget_block",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 640px; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?autoplay=true\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\" data-hsv-width=\"640\" data-hsv-autoplay=\"true\" data-hsv-loop=\"false\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_ca_space",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?ca=\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_ca_amp",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?ca=CTA_a&amp;b_POST__\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_ca_hash",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?ca=CTA_a#b_POST__\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_ca_slash",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?ca=CTA_a/b?c_POST__\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "video_player_ca_unicode",
+  "output": "<div class=\"hs-video-widget\" data-hsv-embed-id=\"E\">\n  <div class=\"hs-video-container\" style=\"max-width: 100%; margin: 0 auto;\">\n    <div class=\"hs-video-wrapper\" style=\"position: relative; height: 0; padding-bottom: 56.25%\">\n      <iframe data-hsv-src=\"https://play-na2.hubspotvideo.com/v/P/id/123456789?ca=CTA_é_POST__\" referrerpolicy=\"origin\" sandbox=\"allow-forms allow-scripts allow-same-origin allow-popups\" allow=\"autoplay; fullscreen;\" style=\"position: absolute !important; width: 100% !important; height: 100% !important; left: 0; top: 0; border: 0 none; pointer-events: initial\" title=\"HubSpot Video\" loading=\"lazy\" data-hsv-id=\"123456789\"></iframe>\n    </div>\n  </div>\n</div>"
+ },
+ {
+  "name": "f_escape_safe",
+  "output": "[&lt;b&gt;x&lt;/b&gt;][&lt;b&gt;][&lt;b&gt;][&amp;lt;b&amp;gt;][&lt;i&gt;]"
+ },
+ {
+  "name": "cycle_values_text",
+  "output": "[1<2<3][b][1<2<3]|[(1<2<3)][b][(1<2<3)]|[1+1][a-b]"
+ },
+ {
+  "name": "cycle_values_vars",
+  "output": "[X][K][d.nope][nope][q's][z]"
+ },
+ {
+  "name": "cycle_values_list",
+  "output": "[a][b][a][solo][a][nope]"
+ },
+ {
+  "name": "cycle_values_as",
+  "output": "[X, b, 3, nope]|4|true"
+ },
+ {
+  "name": "cycle_values_empty",
+  "output": "[a][b][a]|[a][a][a]"
+ },
+ {
+  "name": "cycle_values_number",
+  "output": "[2.0][[1, 2]][b]"
+ },
+ {
+  "name": "cycle_unbalanced_not_run",
+  "output": "AB"
+ },
+ {
+  "name": "cycle_single_string",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "cycle_unbalanced",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "cycle_unbalanced_macro",
+  "output": "A[]B"
+ },
+ {
+  "name": "cycle_values_list_items",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "cycle_values_list_none",
+  "output": "[a][null][a]"
+ },
+ {
+  "name": "cycle_values_quotes",
+  "output": "['a'b'c'][q\"r][d']"
+ },
+ {
+  "name": "cycle_values_index",
+  "output": "[a][x][l.5]"
+ },
+ {
+  "name": "cycle_values_autoescape",
+  "output": "[<i>][<b>][<u>][<a>]"
+ },
+ {
+  "name": "f_striptags_entities",
+  "output": "[Quote \"q\" amp &amp; nbsp x rsquo’s café link Line break one two spaced out][36]"
+ },
+ {
+  "name": "f_striptags_text",
+  "output": "[a &lt; b &amp; c &gt; d][&lt;b&gt;][x y z][t u][a b][end][© © ☺]"
+ },
+ {
+  "name": "f_striptags_unclosed",
+  "output": "[a bold d &lt; e][x][adf][&lt;&lt;&lt;][a]"
+ },
+ {
+  "name": "f_striptags_html5_entities",
+  "output": "[→ next][♥][ x][Šœ†][→][–€Ÿ][© 2026 ©2026 ¬it; ² x fj ≂̸][a  b]"
+ },
+ {
+  "name": "f_striptags_markup",
+  "output": "[x][x][x][x][x][][x][x][t][a&lt;/][ab][ab][c][ab c]"
+ },
+ {
+  "name": "f_striptags_nbsp_controls",
+  "output": "[a  b][x   y][a b][p q][no][c&#x1;d][e&#x1;f&#xb;g][h&#x1;i]"
+ },
+ {
+  "name": "f_striptags_rawtext",
+  "output": "[bc][cd][z][y][y][b--&gt;c][z\"&gt;w][y\"&gt;z][e]"
+ },
+ {
+  "name": "ae_escape_filters",
+  "output": "[&amp;lt;b&amp;gt;&amp;amp;][&amp;lt;b&amp;gt;&amp;amp;][&amp;lt;b&amp;gt;&amp;amp;][&amp;amp;lt;b&amp;amp;gt;&amp;amp;amp;][&lt;b&gt;&amp;][&lt;b&gt;&amp;][&lt;b&gt;&amp;][<b>&]|[&lt;b&gt;&amp;][&amp;lt;b&amp;gt;&amp;amp;]"
+ },
+ {
+  "name": "ae_macro_output",
+  "output": "[&lt;i&gt;&amp;lt;b&amp;gt;&lt;/i&gt;][<i>a</i>][&lt;i&gt;c&lt;/i&gt;]|[<i><b></i>]"
+ },
+ {
+  "name": "ae_caller_and_set",
+  "output": "&lt;p&gt;&amp;lt;u&amp;gt;&amp;amp;lt;x&amp;amp;gt;&amp;lt;/u&amp;gt;&lt;/p&gt;[&lt;s&gt;t&lt;/s&gt;]"
+ },
+ {
+  "name": "ae_false_inside",
+  "output": "[&lt;a&gt;][<b>][&lt;c&gt;][&lt;d&gt;]"
+ },
+ {
+  "name": "ae_html_filters",
+  "output": "[&lt;i&gt;...&lt;/i&gt;][<i>...</i>]"
+ },
+ {
+  "name": "ae_escape_html_attr",
+  "output": "[&amp;lt;b&amp;gt;][&amp;lt;b&gt;][&lt;b&gt;]"
+ },
+ {
+  "name": "f_escape_attr_chars",
+  "output": "[&lt;b> &amp; &#34;q&#34; &#39;s&#39; >][&lt;b>][&lt;b>]"
+ },
+ {
+  "name": "f_closehtml",
+  "output": "[][][][0]"
  }
 ]

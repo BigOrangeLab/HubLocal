@@ -24,7 +24,7 @@ as on HubSpot.
 | `upper`, `lower` | | Change case. |
 | `capitalize` | | First character upper case, the rest lower case. |
 | `title` | | Capitalise each word. |
-| `trim` | `chars=None` | Strip whitespace, or the given characters, from both ends. |
+| `trim` | `chars=None` | Strip whitespace, or the given characters, from both ends. On none or an undefined variable it gives the text `null`, which prints and is true in an `{% if %}` (**HubL**ocal warns). |
 | `center` | `width=80` | Pad both sides with spaces to `width`. |
 | `replace` | `old, new, count=all` | Replace occurrences. An empty `old` changes nothing. |
 | `regex_replace` | `regex, new` | Replace regex matches, with RE2 syntax (as on HubSpot): inline flags such as `(?i)` work, `\Q...\E` quotes, `(?P<name>...)` and `(?<name>...)` name groups, `\pL` / `\p{Greek}` are Unicode classes, and POSIX classes such as `[[:alpha:]]` and negated ones such as `[[:^digit:]]` work inside brackets. There are no backreferences, lookahead, lookbehind, atomic groups, possessive quantifiers or `\Z`. In `new`, `$0` is the whole match, `$1` a group, `${name}` a named group and `\$` a literal `$`. An invalid pattern renders nothing, with a warning. |
@@ -32,8 +32,8 @@ as on HubSpot.
 | `split` | `separator=" ", limit=0` | Split into a list. **Trims each piece and drops empty ones** (Jinjava): `"a, b,,c"\|split(",")` is `[a, b, c]`. With `limit`, the last piece holds the rest. |
 | `truncate` | `length=255, killwords=false, end="..."` | Shorten to `length`. Without `killwords`, cuts back to the previous space and keeps it: `"The quick brown fox"\|truncate(12)` is `"The quick ..."`. `killwords` is read as Java reads a boolean: `true`, `yes`, `on`, `y`, `t` or `1`; anything else, such as `"…"`, is false. To change `end`, pass all three: `truncate(5, false, "…")`. |
 | `truncatehtml` | `length=255, end="...", breakword=false` | Truncate the visible text of HTML and close any tags left open. Entities count as one character. As on HubSpot, the HTML is re-serialised: text is re-escaped (`<` that starts no tag becomes `&lt;`), and top-level block elements go on their own lines. |
-| `closehtml` | | Close unclosed HTML tags. |
-| `striptags` | | Remove tags and collapse whitespace. As in Jinjava, `<br>` and block tags (`<p>`, `<div>`, `<li>`, ...) leave a space: `a<br>b` gives `a b`, but `<b>e</b>f` gives `ef`. |
+| `closehtml` | | **Not a filter on HubSpot**: Jinjava has the code but never registers it, so it prints nothing. **HubL**ocal prints nothing too, and warns. |
+| `striptags` | | Remove tags and collapse whitespace. As in Jinjava, `<br>` and block tags (`<p>`, `<div>`, `<li>`, ...) leave a space: `a<br>b` gives `a b`, but `<b>e</b>f` gives `ef`. Every HTML5 entity is decoded (`&quot;` gives `"`, `&rarr;` gives `→`, `&nbsp;` a space; `&copy` works without its `;`), and the text is then read as HTML again, as Jinjava's `Jsoup.clean` does: an escaped tag (`&lt;i&gt;`) is removed, and `&`, `<` and `>` in the result come out as `&amp;`, `&lt;` and `&gt;`. Script, style and iframe contents, comments, `<!DOCTYPE ...>` and the like are dropped, and so is everything after a `<!--` or tag that isn't closed. A `<` that doesn't start a tag (`a < b`) is text. |
 | `wordcount` | | Number of words. |
 | `wordwrap` | `width=79, break_long_words=true, wrapstring="\n"` | Wrap text. |
 | `indent` | `width=4, indentfirst=false` | Indent each line except the first, blank lines included. `width` can also be a string. |
@@ -48,7 +48,7 @@ as on HubSpot.
 
 | Filter | Description |
 |---|---|
-| `escape`, `e`, `escape_html`, `escape_attr`, `forceescape` | HTML-escape `& < > " '`. The result is marked safe. |
+| `escape`, `e`, `escape_html`, `escape_attr`, `forceescape` | HTML-escape `& < > " '` (`escape_attr`, as on HubSpot, leaves `>` alone and writes quotes as `&#34;` and `&#39;`). The result is marked safe only when the value was, as in Jinjava and on HubSpot, so inside `{% autoescape %}`, `{{ '<b>'\|escape }}` is escaped twice (`&amp;lt;b&amp;gt;`). Unlike Jinja2, `escape` and `e` escape a value that's already marked safe (`"<b>"\|safe\|escape` gives `&lt;b&gt;`), and escaping twice escapes twice. |
 | `safe` | Mark a value as safe, so `autoescape` won't escape it. |
 | `unescape_html` | Decode HTML entities. |
 | `escapejs` | Escape for a JS string. `"` and `\` get backslashes. Control characters, non-ASCII and `< > & '` become `\uXXXX`, as on HubSpot. |
@@ -56,7 +56,7 @@ as on HubSpot.
 | `escapejson`, `escape_json` | Escape for a JSON string, plus `/` as `\/` and non-ASCII as `\uXXXX`. |
 | `escape_jinjava` | Replace `{` and `}` with entities. |
 | `urlencode` | URL-encode a string or a dict with Java's `URLEncoder` rules (space becomes `+`, `/` becomes `%2F`). |
-| `escape_url` | `encodeURIComponent`. |
+| `escape_url` | As on a portal (the `escape_url_*` cases): an `http` or `https` URL is normalised as a URL parser does it (`http://example.com` gives `http://example.com/`, the host in lower case and in punycode, a space as `%20`, `"` and `<>` percent-encoded); a `mailto:` URL is kept as written, but gives `""` if it has a space; a `tel:` URL loses its spaces; a path starting with `/`, `#` or `?` is kept as written (a space too). Anything else gives `""`: another scheme (`javascript:`, `data:`, `ftp:`), a relative path such as `page.html` or `./x`, a number, `none`. In what it returns, `&` is `&amp;`, so `{{ url|escape_url }}` goes straight into an attribute. |
 | `urldecode` | Decode a URL-encoded string. |
 | `xmlattr` | `autospace=true`. Turn a dict into HTML attributes, joined by **newlines**, with `none` written as `""` (Jinjava). `autospace` is read as a Java boolean, so `xmlattr("no")` adds no space. Keys that aren't valid attribute names are dropped with a warning. Inside a complete element (`<div ...></div>`), a HubSpot page shows spaces between the attributes, because HubSpot rewrites the page's HTML. |
 | `tojson` | Compact JSON, with dict keys in alphabetical order at every level, as on HubSpot (open-source Jinjava keeps insertion order). |
@@ -93,8 +93,8 @@ as on HubSpot.
 | `first`, `last` | | First or last item. A string counts as a single item, so it is returned whole. |
 | `list` | | Convert to a list. A string becomes a list of its characters. A dict or a number becomes a one-item list: `{'a': 1}\|list` is `[{a=1}]`. |
 | `join` | `separator="", attribute` | Join items, optionally taking an attribute of each. |
-| `sort` | `reverse=false, case_sensitive=false, attribute` | Sort; `attribute` can be a dotted path. |
-| `dictsort` | `case_sensitive=false, by="key", reverse=false` | Sorted `(key, value)` pairs. |
+| `sort` | `reverse=false, case_sensitive=false, attribute` | Sort; `attribute` can be a dotted path. The sort is stable, `reverse=true` included: tied items keep their input order, so two sorts in a row give a secondary order. |
+| `dictsort` | `case_sensitive=false, by="key"` | Sorted `(key, value)` pairs, ascending. There's no `reverse` argument (a third argument is ignored, with a warning); add `\|reverse`. |
 | `unique` | `attr` | Remove duplicates. |
 | `sum` | `attribute, start=0` | Add items up; gives a float if any item is a float. |
 | `batch` | `linecount, fill_with=none` | Chunks of `linecount` items. **The last chunk is padded with `fill_with`** (none by default, which prints as `null`). A `linecount` that isn't a whole number, such as `2.5`, gives `[]`; a negative one gives one unpadded chunk. |

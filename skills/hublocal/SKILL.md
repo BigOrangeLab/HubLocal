@@ -1,6 +1,6 @@
 ---
 name: hublocal
-description: Render and check HubSpot HubL templates locally with HubLocal, with HubDB and CRM data in SQLite. Use when previewing or testing HubSpot CMS templates without uploading them, linting HubL in CI, loading HubDB data from CSV, hs hubdb fetch or the API, using crm_object/crm_objects/crm_associations with local records, or working out why a template renders differently on HubSpot than in Jinja2.
+description: Render and check HubSpot HubL templates locally with HubLocal, with HubDB, CRM and blog data in SQLite. Use when previewing or testing HubSpot CMS templates without uploading them, linting HubL in CI, loading HubDB data from CSV, hs hubdb fetch or the API, using crm_object/crm_objects/crm_associations or blog_* functions with local records, rendering blog listing and post pages, or working out why a template renders differently on HubSpot than in Jinja2.
 ---
 
 # **HubL**ocal
@@ -30,6 +30,7 @@ hublocal serve --root . --routes routes.json     # {"/": "templates/home.html", 
 ```
 
 `/about` renders `templates/about.html` (or `about.html`, `about/index.html`);
+`.css` and `.js` files render through HubL first (includes, `theme` values), as on HubSpot, except a module's own files and `node_modules`;
 other files under `--root` are served as they are (not dotfiles, SQLite files or the `--db`/`--site`/`--context` files). Warnings show in a box in
 the page and on the terminal. `/__hublocal` lists the templates. See
 docs/cli.md.
@@ -41,6 +42,7 @@ hublocal render templates/page.html --root .                 # root = design-man
 hublocal render templates/page.html --root . --context vars.json --db hubdb.sqlite
 hublocal render templates/page.html --root . --locale de-DE --currency EUR
 hublocal render templates/page.html --root . --strict > /dev/null   # lint: exit 1 on any warning
+hublocal render templates/page.html --root . --raw-html               # the template's own markup, not re-serialised as a published page
 ```
 
 - `--root` must be the folder that HubSpot paths start from. The template path
@@ -93,6 +95,37 @@ page gives null. `follow_me_links()` reads `followMeLinks` from `--site`.
 `postal_location`, `oembed`, `get_public_template_url_by_id` and
 `topic_cluster_by_content_id` only give empty values, with a warning. See
 `docs/content.md`.
+
+To see a real page as it is published, render it with the values its page
+editor saved (module values and drag-and-drop content), not the `fields.json`
+defaults:
+
+```console
+hublocal content pull --account <hs-account>
+hublocal render --page /about --root <design-manager-top-level>      # or --page <id>
+hublocal render --page /events/boston --root .                       # a HubDB dynamic page's row
+hublocal serve --root . --pages                                      # every pulled page at its own path
+```
+
+The template is the page's `templatePath` under `--root`; name another to try
+it with the page's values. Saved modules in drag-and-drop areas are found by
+path or by the `module_id` in their `meta.json` (from `hs fetch`).
+
+## Blogs
+
+`blog_recent_posts`, `blog_tags` and the other `blog_*` functions read posts from
+the same database. Render listing and post pages with `--blog`:
+
+```console
+hublocal blog pull --account <hs-account>              # blogs, posts, authors, tags (read-only)
+hublocal blog import blog.json                         # or a snapshot file
+hublocal render templates/blog-listing.html --blog default --blog-path tag/news
+hublocal render templates/blog-post.html --blog default --blog-path my-post
+```
+
+In `serve`, a route `{"/blog": {"template": "...listing.html", "postTemplate": "...post.html", "blog": "default"}}`
+serves the listing, `page/N`, `tag/<slug>`, `author/<slug>` and posts. Only
+published posts render. Functions, listing pages and post pages are checked against HubSpot. Archives and `all` are unpaged (page numbers 0), and `tag` is the tag's slug. On a post page `content.name` and `content.post_body` print inside HubSpot's `hs_cos_wrapper` span. See `docs/blog.md`.
 
 ## HubDB data
 
@@ -163,6 +196,7 @@ When a template looks right but renders wrong, it's usually one of these
 | `'1,000' * 2` | renders nothing | `('1,000'|int) * 2` |
 | `{% set a, b = pair %}` | **blanks the whole page** | `{% set a, b = x, y %}` |
 | `{% filter %}`, `{% with %}` | not HubL; tags ignored | a macro, or `set` |
+| a macro that relies on its definition's variables | macros read the **caller's** scope (a loop variable at the call wins; an imported macro sees `module`) | pass values as arguments |
 | `|min`, `|max` | not filters; renders nothing | `|sort|first`, `|sort|last` |
 | `4 / 2` | `2.0` | `(4 / 2)|int` |
 | `format_currency_value('de-DE', 'EUR')` | positional args ignored | `format_currency_value(locale='de-DE', currency='EUR')` |
@@ -175,11 +209,13 @@ When a template looks right but renders wrong, it's usually one of these
 | `x|plus_time(1, 'half_days')` | renders nothing (HubSpot's docs are wrong) | `'halfdays'` |
 | HubDB `col__not_in=a`, `col__range=1,5` | not operators; the call returns nothing | `col__nin=a`; `col__gte=1&col__lte=5` |
 | `{% cycle 'odd', 'even' %}` | **blanks the whole page** (the space after the comma) | `{% cycle 'odd','even' %}` |
+| `{% cycle "x"\|lower,'b' %}`, `{% cycle 1+1,'b' %}` | cycle values aren't expressions, only text or variable names: a filter after a quote **blanks the page**, and `1+1` prints as written | `{% set y = x\|lower %}{% cycle y,'b' %}` |
 | `today()` on a portal in another zone | midnight **UTC** | `today('America/New_York')` |
 | `today().strftime(...)` | HubSpot won't save the template (today() is a ZonedDateTime) | `today()\|datetimeformat(...)` |
-| `{% module "m" path="x" count=7 show=false %}` | unquoted values swallow the next argument; none set | quote every value: `count="7" show="false"` |
+| `{% module "m" path="x" count=7 show=false %}` | unquoted values swallow the next argument; none set | quote every value (`count="7" show="false"`), or separate them with commas |
 | two `{% dnd_column width="6" %}` side by side | overlap at offset 0: **the whole `dnd_area` renders nothing** | `offset="0"`, then `offset="6"` |
 | `{% for %}` or `{% if %}` around `dnd_section` | ignored inside a `dnd_area`, contents and all | write the sections out |
+| `{{ s }}` where `s` is `'w="{{ x }}"'` | prints the text as written | rendered again: `w="3"` (text printed by `{{ }}` that holds `{{`/`{%` is HubL) |
 | `{% set obj.x = 1 %}` in a loop | changes nothing unless `obj` is a `namespace()` | `{% set ns = namespace(x=0) %}...{% set ns.x = 1 %}` |
 
 `{% break %}`, `{% continue %}`, `strtodate('2025-12-01', 'yyyy-MM-dd')` (a
@@ -190,13 +226,17 @@ known cases.
 Includes share the caller's scope (a `{% set %}` inside an include stays set),
 and a missing include leaves `<!-- Missing Template at Path: '...' -->` in the
 page.
+`{% global_partial path="../partials/header.html" %}` renders the partial in
+`<div data-global-resource-path="...">`, as on HubSpot; the path in the `div`
+starts at `--root`, so point `--root` at the folder that holds the theme.
+The partial must start with a `<!-- templateType: global_partial -->`
+annotation: without it, HubSpot renders nothing for the tag (HubLocal warns).
 
 ## Not supported yet
 
-Page-editor values (a
-`dnd_area` renders the template's layout), most HubL globals (`blog_*`, ...), and blog data. HubDB dynamic pages work with `render --hubdb-table T --hubdb-path P` or a `hubdbTable` route in `serve`.
+Page-editor values except for pulled pages (`render --page`), most HubL globals (`blog_*`, ...), and blog data. HubDB dynamic pages work with `render --hubdb-table T --hubdb-path P` or a `hubdbTable` route in `serve`.
 docs/hubl-coverage.md lists every HubL filter, function and test and which exist.
-Built-in widget tags (`text`, `rich_text`, `image`, ...) render as on HubSpot, and so does their `{% widget_block %}` form with `{% widget_attribute %}`; `form`, `cta`, `icon` and other server-rendered tags render a `hublocal-placeholder` with a warning. `@hubspot/...` default modules render as on a portal where their markup doesn't depend on portal data (rich_text, text, header, section_header, image, divider, ...); the rest, such as `@hubspot/form` and `@hubspot/menu`, show a placeholder with a warning. Other unsupported tags render nothing and produce an `Unknown tag` warning. Pass stand-in values
+Built-in widget tags (`text`, `rich_text`, `image`, ...) render as on HubSpot, and so does their `{% widget_block %}` form with `{% widget_attribute %}`; `video_player` renders HubSpot's embed (set `portalId`, and `hublet` if it isn't `na1`, in the site config so the video loads); `form`, `cta`, `icon` and other server-rendered tags render a `hublocal-placeholder` with a warning. `@hubspot/...` default modules render as on a portal where their markup doesn't depend on portal data (rich_text, text, header, section_header, image, divider, ...); the rest, such as `@hubspot/form` and `@hubspot/menu`, show a placeholder with a warning. Other unsupported tags render nothing and produce an `Unknown tag` warning. Pass stand-in values
 through `--context` where you can, and check those parts on HubSpot itself.
 
 ## When output differs from HubSpot

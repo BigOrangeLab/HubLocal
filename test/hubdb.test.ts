@@ -153,6 +153,21 @@ describe('HubL functions', () => {
       'Grace:Engineering:20;Ada:Engineering:12;',
     );
   });
+  test('IMAGE values print as HubSpot\'s Image object and keep the file id', () => {
+    const db2 = new SqliteHubDb(':memory:');
+    db2.createTable({ name: 'pics', label: 'Pics', columns: [{ name: 'img', type: 'IMAGE' }] });
+    db2.insertRows('pics', [
+      { path: 'a', values: { img: { url: 'https://example.com/a.jpg', width: 710, height: 442, altText: 'It\'s a "card"', fileId: 1234567890123, type: 'image' } } },
+      { path: 'b', values: { img: 'https://example.com/b.png' } },
+    ]);
+    const env2 = createHublEnvironment({ providers: { hubdb: db2 } });
+    const out = (t: string) => env2.fromString(t).render();
+    assert.equal(out('{% for r in hubdb_table_rows("pics") %}[{{ r.img }}]{% endfor %}'),
+      '[Image{width=710,height=442,url=\'https://example.com/a.jpg\',altText=\'It\'s a "card"\',fileId=1234567890123}]'
+      + '[Image{width=null,height=null,url=\'https://example.com/b.png\',altText=\'\',fileId=null}]');
+    assert.equal(out('{% set r = hubdb_table_rows("pics")[0] %}{{ r.img.url }}|{{ r.img.width }}|{{ r.img.altText }}|{{ r.img.fileId }}|{{ r.img.type }}'),
+      'https://example.com/a.jpg|710|It\'s a "card"|1234567890123|image');
+  });
   test('table by id works too', () => {
     const id = db.getTable('team')!.id;
     assert.equal(r(`{{ hubdb_table_rows(${id})|length }}`), '4');
@@ -196,6 +211,16 @@ describe('HubL functions', () => {
     const row = env.fromString('{% set x = hubdb_table_row("team", 999) %}{{ x }}|{{ x.hs_id }}|{% if x %}truthy{% endif %}').renderWithDetails();
     assert.equal(row.output, '{id=0}|0|truthy');
     assert.match(row.warnings[0].message, /test row.hs_id/);
+  });
+  test('warns once per function past HubSpot\'s 10-calls-per-page HubDB limit (#119)', () => {
+    const calls = (fn: string, n: number) => `{% for i in range(${n}) %}{% set x = ${fn} %}{% endfor %}`;
+    const ok = env.fromString(calls('hubdb_table_row("team", 1)', 10) + calls('hubdb_table("team")', 10)).renderWithDetails();
+    assert.deepEqual(ok.warnings.filter((w) => /calls per page/.test(w.message)), []);
+    const over = env.fromString(calls('hubdb_table_rows("team")', 5) + '\n' + calls('hubdb_table_rows("team")', 20) + calls('hubdb_table("team")', 3)).renderWithDetails();
+    const limit = over.warnings.filter((w) => /calls per page/.test(w.message));
+    assert.equal(limit.length, 1);
+    assert.match(limit[0].message, /^hubdb_table_rows: call 11 on this page/);
+    assert.equal(limit[0].line, 2);
   });
   test('no provider configured', () => {
     const res = createHublEnvironment().fromString('{{ hubdb_table_rows("team")|length }}').renderWithDetails();

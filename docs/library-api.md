@@ -9,6 +9,7 @@ import {
   SqliteHubDb, importJson, importCsv, pullTable, pullAllTables, hsCliApi,
   SqliteCrm, importCrmJson, fetchCrm,
   SqliteContent, importContentJson, fetchContent,
+  SqliteBlog, importBlogJson, fetchBlog,
   TemplateError, TemplateSyntaxError, TemplateNotFoundError,
 } from 'hublocal';
 ```
@@ -36,12 +37,14 @@ functions registered. Options:
 |---|---|---|---|
 | `root` | `string` | none | Theme root; shorthand for `loader: new FileSystemLoader(root)`. |
 | `loader` | `Loader` | none | Custom template loader. Takes precedence over `root`. |
-| `providers` | `{ hubdb?: HubDbProvider, crm?: CrmProvider, content?: ContentProvider }` | `{}` | Data sources for HubL functions. `new SqliteCrm('hublocal.sqlite')` gives CRM records (see [CRM objects](crm.md)); `new SqliteContent('hublocal.sqlite')` gives pages and files (see [Content lookups](content.md)). |
+| `providers` | `{ hubdb?: HubDbProvider, crm?: CrmProvider, content?: ContentProvider, blog?: BlogProvider }` | `{}` | Data sources for HubL functions. `new SqliteCrm('hublocal.sqlite')` gives CRM records (see [CRM objects](crm.md)); `new SqliteContent('hublocal.sqlite')` gives pages and files (see [Content lookups](content.md)); `new SqliteBlog('hublocal.sqlite')` gives blog posts (see [Blogs](blog.md)). |
 | `timeZone` | `string` | `'UTC'` | The portal's time zone. CRM dates are shown in it, and `local_dt` and `year` use it. |
 | `site` | `SiteConfig` | `{}` | Site and page values for `content`, `request`, `page_meta`, `hub_id` and the rest; see [Site and page variables](site.md). |
+| `page` | `object` | none | A page pulled from HubSpot (a CMS v3 pages API record): render with the values its editor saved, and its fields as the page variables. See [Rendering a pulled page](#rendering-a-pulled-page). |
 | `themeSettings` | `object` | none | Theme settings laid over the defaults in the theme's `fields.json` for `theme`; see [Theme settings](templates.md#theme-settings-theme). |
+| `normalizeHtml` | `boolean` | `false` | Write the finished page out as a published HubSpot page has it (parsed as HTML and written again, as jsoup does); see [fidelity.md](fidelity.md#published-pages-are-written-out-again). Off, as in a template preview; `hublocal render` and `serve` turn it on. |
 | `strict` | `boolean` | `false` | Throw a `TemplateError` on the first warning. |
-| `autoescape` | `boolean` | `false` | HTML-escape every `{{ }}` output. HubSpot doesn't do this by default. |
+| `autoescape` | `boolean` | `false` | HTML-escape every `{{ }}` output, as `{% autoescape %}` does: macro output and `\|escape` on plain text are escaped too (see [templates](templates.md)). HubSpot doesn't do this by default. |
 | `trimBlocks` | `boolean` | `false` | Remove the first newline after a block tag. Jinjava's default is off. |
 | `lstripBlocks` | `boolean` | `false` | Strip whitespace before a block tag on its line. |
 | `maxDepth` | `number` | `50` | Maximum include, extends and macro nesting, to catch infinite recursion. |
@@ -74,7 +77,7 @@ for (const w of warnings) console.warn(`${w.template}:${w.line} ${w.message}`);
 |---|---|---|
 | `output` | `string` | The rendered text. |
 | `warnings` | `RenderWarning[]` | `{ message, template?, line? }` for each non-fatal problem (see [Troubleshooting](troubleshooting.md)). |
-| `extras` | `Map<string, unknown>` | Data that tags and functions stored during the render, such as collected `require_css` calls once those are added. |
+| `extras` | `Map<string, unknown>` | Data that tags and functions stored during the render, such as the CSS and JavaScript that `require_css`, `require_js` and modules collected for the page (`extras.get('assets')`: `{ list, seen }`, where each item of `list` is `{ slot, html }` and `slot` is `meta` (require_head), `css` (the template's CSS), `module-css` (modules' CSS), `head` or `footer`; the shape is internal and may change). |
 
 ### Errors
 
@@ -205,6 +208,32 @@ HubSpot doesn't evaluate its arguments).
 output. `standard_header_includes` uses it to fill in assets that modules
 further down the page added.
 
+`env.addTemplateTransform((ast) => ast)` changes each template's syntax tree
+after it's parsed: the page template, and every template it extends,
+includes or imports. `createHublEnvironment` uses it to leave out each
+template's `templateType:` annotation comment. Like `addTag`, it clears the
+template cache.
+
+## Rendering a pulled page
+
+```ts
+import { createHublEnvironment, findPage, pageTemplate, pageHubDbTable, SqliteContent } from 'hublocal';
+
+const content = new SqliteContent('hublocal.sqlite', { readOnly: true });
+const found = findPage(content, '/about');   // by id, URL path, full URL or slug
+if (found) {
+  const env = createHublEnvironment({ root: './portal', page: found.page, providers: { content } });
+  const { output } = env.getTemplate(pageTemplate(found.page)!).renderWithDetails({});
+}
+```
+
+`findPage` returns `{ page, rowPath, others }`. For a path below a HubDB
+dynamic page, `rowPath` is the row's path: pass `site: { dynamicPage: { table:
+pageHubDbTable(found.page), path: found.rowPath } }` (without `dynamicPage`, a
+dynamic page renders as its listing page). `others` are pages with the same
+path that weren't picked. See
+[Rendering a pulled page](content.md#rendering-a-pulled-page).
+
 ## Dev server from code
 
 `hublocal serve` is `createDevServer` (see [CLI](cli.md#hublocal-serve) for
@@ -226,7 +255,8 @@ dev.server.listen(3000, '127.0.0.1');
 `routes` and `context` can be functions, read again on every request. Other
 options: `site` (a function returning the site config for each request),
 `watchFiles` (files outside `root` that reload pages when they change),
-`privateFiles` (files never to serve, such as the database), `allowedHosts`
+`privateFiles` (files never to serve, such as the database), `pages` (render
+pulled pages at their own paths, from `env.providers.content`), `allowedHosts`
 (host names to answer to besides `localhost` and IP addresses), and
 `reload`/`overlay` (both default to `true`).
 
