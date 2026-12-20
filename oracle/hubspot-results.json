@@ -3876,60 +3876,64 @@
   "name": "cycle_values_autoescape",
   "output": "[<i>][<b>][<u>][<a>]"
  },
-{
- "name": "f_striptags_entities",
- "output": "[Quote \"q\" amp &amp; nbsp x rsquo’s café link Line break one two spaced out][36]"
-},
-{
- "name": "f_striptags_text",
- "output": "[a &lt; b &amp; c &gt; d][&lt;b&gt;][x y z][t u][a b][end][© © ☺]"
-},
-{
- "name": "f_striptags_unclosed",
- "output": "[a bold d &lt; e][x][adf][&lt;&lt;&lt;][a]"
-},
-{
- "name": "f_striptags_html5_entities",
- "output": "[→ next][♥][ x][Šœ†][→][–€Ÿ][© 2026 ©2026 ¬it; ² x fj ≂̸][a  b]"
-},
-{
- "name": "f_striptags_markup",
- "output": "[x][x][x][x][x][][x][x][t][a&lt;/][ab][ab][c][ab c]"
-},
-{
- "name": "f_striptags_nbsp_controls",
- "output": "[a  b][x   y][a b][p q][no][c&#x1;d][e&#x1;f&#xb;g][h&#x1;i]"
-},
-{
- "name": "f_striptags_rawtext",
- "output": "[bc][cd][z][y][y][b--&gt;c][z\"&gt;w][y\"&gt;z][e]"
-},
-{
- "name": "ae_escape_filters",
- "output": "[&amp;lt;b&amp;gt;&amp;amp;][&amp;lt;b&amp;gt;&amp;amp;][&amp;lt;b&amp;gt;&amp;amp;][&amp;amp;lt;b&amp;amp;gt;&amp;amp;amp;][&lt;b&gt;&amp;][&lt;b&gt;&amp;][&lt;b&gt;&amp;][<b>&]|[&lt;b&gt;&amp;][&amp;lt;b&amp;gt;&amp;amp;]"
-},
-{
- "name": "ae_macro_output",
- "output": "[&lt;i&gt;&amp;lt;b&amp;gt;&lt;/i&gt;][<i>a</i>][&lt;i&gt;c&lt;/i&gt;]|[<i><b></i>]"
-},
-{
- "name": "ae_caller_and_set",
- "output": "&lt;p&gt;&amp;lt;u&amp;gt;&amp;amp;lt;x&amp;amp;gt;&amp;lt;/u&amp;gt;&lt;/p&gt;[&lt;s&gt;t&lt;/s&gt;]"
-},
-{
- "name": "ae_false_inside",
- "output": "[&lt;a&gt;][<b>][&lt;c&gt;][&lt;d&gt;]"
-},
-{
- "name": "ae_html_filters",
- "output": "[&lt;i&gt;...&lt;/i&gt;][<i>...</i>]"
-},
-{
- "name": "ae_escape_html_attr",
- "output": "[&amp;lt;b&amp;gt;][&amp;lt;b&gt;][&lt;b&gt;]"
-},
-{
- "name": "f_escape_attr_chars",
- "output": "[&lt;b> &amp; &#34;q&#34; &#39;s&#39; >][&lt;b>][&lt;b>]"
-}
+ {
+  "name": "f_striptags_entities",
+  "output": "[Quote \"q\" amp &amp; nbsp x rsquo’s café link Line break one two spaced out][36]"
+ },
+ {
+  "name": "f_striptags_text",
+  "output": "[a &lt; b &amp; c &gt; d][&lt;b&gt;][x y z][t u][a b][end][© © ☺]"
+ },
+ {
+  "name": "f_striptags_unclosed",
+  "output": "[a bold d &lt; e][x][adf][&lt;&lt;&lt;][a]"
+ },
+ {
+  "name": "f_striptags_html5_entities",
+  "output": "[→ next][♥][ x][Šœ†][→][–€Ÿ][© 2026 ©2026 ¬it; ² x fj ≂̸][a  b]"
+ },
+ {
+  "name": "f_striptags_markup",
+  "output": "[x][x][x][x][x][][x][x][t][a&lt;/][ab][ab][c][ab c]"
+ },
+ {
+  "name": "f_striptags_nbsp_controls",
+  "output": "[a  b][x   y][a b][p q][no][c&#x1;d][e&#x1;f&#xb;g][h&#x1;i]"
+ },
+ {
+  "name": "f_striptags_rawtext",
+  "output": "[bc][cd][z][y][y][b--&gt;c][z\"&gt;w][y\"&gt;z][e]"
+ },
+ {
+  "name": "ae_escape_filters",
+  "output": "[&amp;lt;b&amp;gt;&amp;amp;][&amp;lt;b&amp;gt;&amp;amp;][&amp;lt;b&amp;gt;&amp;amp;][&amp;amp;lt;b&amp;amp;gt;&amp;amp;amp;][&lt;b&gt;&amp;][&lt;b&gt;&amp;][&lt;b&gt;&amp;][<b>&]|[&lt;b&gt;&amp;][&amp;lt;b&amp;gt;&amp;amp;]"
+ },
+ {
+  "name": "ae_macro_output",
+  "output": "[&lt;i&gt;&amp;lt;b&amp;gt;&lt;/i&gt;][<i>a</i>][&lt;i&gt;c&lt;/i&gt;]|[<i><b></i>]"
+ },
+ {
+  "name": "ae_caller_and_set",
+  "output": "&lt;p&gt;&amp;lt;u&amp;gt;&amp;amp;lt;x&amp;amp;gt;&amp;lt;/u&amp;gt;&lt;/p&gt;[&lt;s&gt;t&lt;/s&gt;]"
+ },
+ {
+  "name": "ae_false_inside",
+  "output": "[&lt;a&gt;][<b>][&lt;c&gt;][&lt;d&gt;]"
+ },
+ {
+  "name": "ae_html_filters",
+  "output": "[&lt;i&gt;...&lt;/i&gt;][<i>...</i>]"
+ },
+ {
+  "name": "ae_escape_html_attr",
+  "output": "[&amp;lt;b&amp;gt;][&amp;lt;b&gt;][&lt;b&gt;]"
+ },
+ {
+  "name": "f_escape_attr_chars",
+  "output": "[&lt;b> &amp; &#34;q&#34; &#39;s&#39; >][&lt;b>][&lt;b>]"
+ },
+ {
+  "name": "f_closehtml",
+  "output": "[][][][0]"
+ }
 ]

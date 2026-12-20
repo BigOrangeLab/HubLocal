@@ -36,9 +36,8 @@ describe('linear time on hostile input', () => {
     r('{{ s|striptags }}', { s: ('&' + 'q'.repeat(10_000) + ' ').repeat(N / 10_000) });
     r('{{ s|striptags }}', { s: '<a ' + 'b=c '.repeat(N / 4) });
   }));
-  test('truncatehtml and closehtml with unclosed "<"', () => fast(500, () => {
+  test('truncatehtml with unclosed "<"', () => fast(500, () => {
     r('{{ s|truncatehtml(10) }}', { s: '<'.repeat(N) });
-    r('{{ s|closehtml }}', { s: '<a'.repeat(N / 2) });
   }));
   test('urlize with long runs of address characters', () => fast(500, () => {
     r('{{ s|urlize }}', { s: 'a'.repeat(N) });
@@ -57,7 +56,6 @@ describe('same results as before', () => {
     assert.equal(r('{{ s|striptags }}', { s: 'a <b>bold</b> <!-- c --> d < e' }), 'a bold d &lt; e');
     assert.equal(r('{{ s|striptags }}', { s: 'x <!-- open <i>y</i>' }), 'x');
     assert.equal(r('{{ s|striptags }}', { s: 'a<b<c>d<!--e-->f<!--g' }), 'adf');
-    assert.equal(r('{{ s|closehtml }}', { s: '<div><p>a<b>b</b> <x <y>' }), '<div><p>a<b>b</b> <x <y></x></p></div>');
   });
   test('truncatehtml tokens', () => {
     assert.equal(r('{{ s|truncatehtml(8) }}', { s: '<p>Hello <b>big world</b></p>' }), '<p>Hello <b>...</b></p>');

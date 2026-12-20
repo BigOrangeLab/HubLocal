@@ -28,7 +28,7 @@ type Kw = Record<string, unknown>;
  * built-in implementation is registered).
  */
 export const POSITIONAL_KWARG_FILTERS: ReadonlySet<string> = new Set((
-  'abs add attr batch bool capitalize center closehtml count cut date datetimeformat dictsort divisible e escape ' +
+  'abs add attr batch bool capitalize center count cut date datetimeformat dictsort divisible e escape ' +
   'escape_jinjava escapejs escapejson filesizeformat first float forceescape format_number fromjson fromyaml groupby int ipaddr ' +
   'ipv4 ipv6 join last length list log lower md5 pprint random regex_replace render replace reverse root ' +
   'round safe shuffle slice sort split string striptags strtodate strtotime title tojson toyaml trim truncate ' +
@@ -413,20 +413,6 @@ export function truncateHtml(html: string, len: number, end = '...', breakword =
   }
   for (let i = open.length - 1; i >= 0; i--) out += `</${open[i]}>`;
   return out;
-}
-
-export function closeHtml(html: string): string {
-  const open: string[] = [];
-  // No tag can end after the last ">"; without this cut the regex rescans to the
-  // end of the string from every "<" when there's no ">" (quadratic).
-  const tagged = html.slice(0, html.lastIndexOf('>') + 1);
-  for (const m of tagged.matchAll(/<\s*(\/)?\s*([a-zA-Z0-9-]+)[^>]*?(\/)?>/g)) {
-    const name = m[2].toLowerCase();
-    if (VOID_TAGS.has(name) || m[3]) continue;
-    if (m[1]) { const idx = open.lastIndexOf(name); if (idx >= 0) open.splice(idx, 1); }
-    else open.push(name);
-  }
-  return html + open.reverse().map((t) => `</${t}>`).join('');
 }
 
 /** Jinjava's helper: walk back from `pointer` to just after the previous whitespace. */
@@ -832,7 +818,12 @@ export const defaultFilters: Record<string, Filter> = {
   },
   // Safe only when the value was (ae_html_filters, on Jinjava and HubSpot).
   truncatehtml: (v, a, kw) => keepSafe(v, truncateHtml(toStr(v), num(arg(a, kw, 0, 'length', 255)), toStr(arg(a, kw, 1, 'end', '...')), isTruthy(arg(a, kw, 2, 'breakword', false)))),
-  closehtml: (v) => new SafeString(closeHtml(toStr(v))),
+  // Jinjava has a CloseHtmlFilter but never registers it, so on HubSpot
+  // closehtml is an unknown filter and prints nothing (f_closehtml).
+  closehtml: (_v, _a, _kw, ctx) => {
+    ctx.warn('"closehtml" isn\'t a filter on HubSpot (Jinjava never registers it), so it prints nothing. Close the tags in the template, or use truncatehtml, which closes the tags it cuts');
+    return undef('closehtml');
+  },
   striptags: (v) => striptags(toStr(v)),
   wordcount: (v) => (toStr(v).match(/\S+/g) ?? []).length,
   wordwrap: (v, a, kw) => wordwrap(toStr(v), javaInt(arg(a, kw, 0, 'width', 79), 79), isTruthy(arg(a, kw, 1, 'break_long_words', true)), toStr(arg(a, kw, 2, 'wrapstring', '\n'))),
