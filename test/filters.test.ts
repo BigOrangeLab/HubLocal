@@ -65,6 +65,12 @@ describe('escaping', () => {
     assert.equal(r("{% autoescape %}[{{ '<b>'|escape_html }}][{{ '<b>'|escape_attr }}]{% endautoescape %}"), '[&amp;lt;b&amp;gt;][&amp;lt;b&gt;]');
     assert.equal(r(`{{ '<b> & "q" \\'s\\' >'|escape_attr }}`), '&lt;b> &amp; &#34;q&#34; &#39;s&#39; >');
   });
+  // Jinjava never registers its CloseHtmlFilter: on HubSpot closehtml prints nothing (f_closehtml).
+  test('closehtml prints nothing, with a warning', () => {
+    const res = env.fromString("[{{ '<b>x'|closehtml }}]").renderWithDetails();
+    assert.equal(res.output, '[]');
+    assert.match(res.warnings[0].message, /isn't a filter on HubSpot/);
+  });
   test('autoescape escapes |escape on plain text, and macro output', () => {
     assert.equal(r("{% autoescape %}[{{ '<b>'|escape }}][{{ '<b>'|forceescape }}][{{ '<b>'|safe|escape }}]{% endautoescape %}"), '[&amp;lt;b&amp;gt;][&amp;lt;b&amp;gt;][&lt;b&gt;]');
     assert.equal(r("{% macro m() %}<i>x</i>{% endmacro %}{% autoescape %}[{{ m() }}][{{ m()|safe }}]{% endautoescape %}[{{ m() }}]"), '[&lt;i&gt;x&lt;/i&gt;][<i>x</i>][<i>x</i>]');
