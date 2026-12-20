@@ -26,6 +26,15 @@ describe('string filters', () => {
   // Jinjava reads the text as HTML a second time (Jsoup.clean): entities are
   // decoded, an escaped tag is dropped, and & < > come out escaped. HubSpot
   // gives the same (f_striptags_entities, f_striptags_text, f_striptags_unclosed).
+  test('striptags knows every HTML5 entity, and markup that is not a tag', () => {
+    // f_striptags_html5_entities and f_striptags_markup, as HubSpot gives them.
+    const st = (s: string) => r('{{ s|striptags }}', { s });
+    assert.equal(st('&rarr; &hearts;&Scaron;&amp;dagger;&#150;'), '→ ♥Š†–');
+    assert.equal(st('&ensp;x'), '\u2002x'); // not whitespace to Java
+    assert.equal(st('&copy2026 &notit; &rarrx'), '©2026 ¬it; &amp;rarrx');
+    assert.equal(st('<!DOCTYPE html><p>x</p><?php y ?></3>z</><![CDATA[q]]>'), 'xz');
+    assert.equal(st('<a title="x>y">t</a> u<a'), 't u');
+  });
   test('striptags decodes entities, drops escaped tags, and escapes & < >', () => {
     assert.equal(r(`{{ '<p>&quot;q&quot; &amp; x&nbsp;y &rsquo; &lt;i&gt;gone&lt;/i&gt;</p>'|striptags }}`), '"q" &amp; x y ’ gone');
     assert.equal(r(`{{ 'a < b'|striptags }}|{{ '&amp;lt;b&amp;gt;'|striptags }}|{{ '<script>x</script>t'|striptags }}|{{ 'a <!-- open'|striptags }}`), 'a &lt; b|&lt;b&gt;|t|a');

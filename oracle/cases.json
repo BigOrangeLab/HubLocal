@@ -2566,5 +2566,15 @@
  "name": "f_striptags_unclosed",
  "template": "[{{ 'a <b>bold</b> <!-- c --> d < e'|striptags }}][{{ 'x <!-- open <i>y</i>'|striptags }}][{{ 'a<b<c>d<!--e-->f<!--g'|striptags }}][{{ '<<<'|striptags }}][{{ 'a <script>b'|striptags }}]",
  "context": {}
+},
+{
+ "name": "f_striptags_html5_entities",
+ "template": "{% for s in ['&rarr; next','&hearts;','&ensp;x','&Scaron;&oelig;&dagger;','&amp;rarr;','&#150;&#128;&#x9f;','&copy 2026 &copy2026 &notit; &sup2 x &fjlig; &NotEqualTilde;','a&nbsp;&nbsp;&emsp;b'] %}[{{ s|striptags }}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "f_striptags_markup",
+ "template": "{% for s in ['<!DOCTYPE html><p>x</p>','<?xml version=\"1.0\"?>x','</3>x','</>x','<![CDATA[y]]>x','<![CDATA[y','x<a','x<a href=\"q','<a title=\"x>y\">t</a>','a</','a<!-->b','a<!--->b','<a b=\\'>\\'>c</a>','<p>a<!x>b</p>c'] %}[{{ s|striptags }}]{% endfor %}",
+ "context": {}
 }
 ]

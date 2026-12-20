@@ -2535,5 +2535,15 @@
  "name": "f_striptags_unclosed",
  "output": "[a bold d &lt; e][x][adf][&lt;&lt;&lt;][a]",
  "errors": []
+},
+{
+ "name": "f_striptags_html5_entities",
+ "output": "[→ next][♥][ x][Šœ†][→][–€Ÿ][© 2026 &amp;copy2026 &amp;notit; ² x fj ≂̸][a  b]",
+ "errors": []
+},
+{
+ "name": "f_striptags_markup",
+ "output": "[x][x][x][x][yx][y][x][x][t][a&lt;/][ab][ab][c][ab c]",
+ "errors": []
 }
 ]

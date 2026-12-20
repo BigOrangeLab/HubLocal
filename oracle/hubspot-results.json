@@ -3824,5 +3824,13 @@
  {
   "name": "f_striptags_unclosed",
   "output": "[a bold d &lt; e][x][adf][&lt;&lt;&lt;][a]"
+ },
+ {
+  "name": "f_striptags_html5_entities",
+  "output": "[→ next][♥][ x][Šœ†][→][–€Ÿ][© 2026 ©2026 ¬it; ² x fj ≂̸][a  b]"
+ },
+ {
+  "name": "f_striptags_markup",
+  "output": "[x][x][x][x][x][][x][x][t][a&lt;/][ab][ab][c][ab c]"
  }
 ]
