@@ -31,16 +31,18 @@ test('content_by_id gives the page as a Java bean', () => {
 
 test('content_by_ids maps found ids to pages; missing ones give null or {} with a warning', () => {
   assert.equal(render('{% set x = content_by_ids([1001, 1002, 7]) %}{{ type(x) }}|{{ x|length }}|{% for k, v in x.items() %}{{ k }}:{{ v.name }};{% endfor %}').output, 'dict|2|1001:About;1002:Home;');
+  // Java HashMap order of the ids, whatever the order asked (checked on a portal with 16 posts).
+  assert.equal(render('{% for k, v in content_by_ids([1002, 1001]).items() %}{{ k }},{% endfor %}').output, '1001,1002,');
   const r = render('[{{ content_by_id(7) }}|{{ content_by_ids([7]) }}|{{ content_by_id("x") }}]');
   assert.equal(r.output, '[|{}|]');
   assert.equal(r.warnings.length, 3);
   assert.match(r.warnings[0].message, /no page with that id/);
 });
 
-test('content_by_ids keeps the order asked, has number keys, and warns for each id it drops', () => {
-  assert.equal(render('{{ content_by_ids([1002, 1001]) }}').output.replace(/=Page \d+ [^,}]*/g, ''), '{1002, 1001}');
+test('content_by_ids is in HashMap order, has number keys, and warns for each id it drops', () => {
+  assert.equal(render('{{ content_by_ids([1002, 1001]) }}').output.replace(/=Page \d+ [^,}]*/g, ''), '{1001, 1002}');
   assert.equal(render('{% for k in content_by_ids([1001]).keys() %}{{ type(k) }}|{{ k + 1 }}{% endfor %}|{{ content_by_ids([1001])[1001].name }}|{{ content_by_ids([1001])["1001"].name }}|{{ 1001 in content_by_ids([1001]) }}').output, 'long|1002|About|About|true');
-  assert.equal(render('{% set d = content_by_ids([1002, 1001]) %}{% for k, v in d.items() %}{{ type(k) }}:{{ k + 1 }}:{{ v.name }};{% endfor %}|{{ d.size() }}|{{ d.containsKey(1001) }}|{{ d.copy()|length }}|{{ dict(d)|length }}|{% for k in d.copy().keys() %}{{ k + 1 }};{% endfor %}').output, 'long:1003:Home;long:1002:About;|2|true|2|2|1003;1002;');
+  assert.equal(render('{% set d = content_by_ids([1002, 1001]) %}{% for k, v in d.items() %}{{ type(k) }}:{{ k + 1 }}:{{ v.name }};{% endfor %}|{{ d.size() }}|{{ d.containsKey(1001) }}|{{ d.copy()|length }}|{{ dict(d)|length }}|{% for k in d.copy().keys() %}{{ k + 1 }};{% endfor %}').output, 'long:1002:About;long:1003:Home;|2|true|2|2|1002;1003;');
   const r = render('{{ content_by_ids([1001, "x", 7])|length }}');
   assert.equal(r.output, '1');
   assert.equal(r.warnings.length, 2);

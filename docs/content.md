@@ -31,7 +31,7 @@ are the API's, in camelCase, and snake_case names read them
 | `state` | as the API gives it (`PUBLISHED_OR_SCHEDULED`, `DRAFT`, ...) |
 
 `content_by_ids([id, ...])` gives a dict from each found id to its page, in
-the order asked. Its keys are numbers (`type()` is `long`), but `d[1001]` and
+Java `HashMap` order of the ids (not the order asked), as on HubSpot. Its keys are numbers (`type()` is `long`), but `d[1001]` and
 `d["1001"]` both work.
 
 Ids can be numbers or numeric strings. A missing page gives null
@@ -39,7 +39,14 @@ Ids can be numbers or numeric strings. A missing page gives null
 `{}`), as on HubSpot. Each missing or invalid id gets a warning, and so does
 passing `content_by_ids` something other than a list.
 
-These shapes were checked against a portal's pages in a template preview.
+Both also find blog posts, drafts included, when a blog is loaded (see
+[blog.md](blog.md)): a post is the same object `blog_post_by_id` gives, and
+prints as `BlogPost <id> <name>`. A blog's listing page id (`listingPageId`)
+gives the listing page, printing as `BlogListingPage <id> <name>`, with an
+empty `html_title`, the blog's `slug` and URL, and the blog's id as
+`content_group_id`.
+
+These shapes were checked against a portal's pages and blog in a template preview.
 The committed cases (`hs_content_*` in `oracle/hubspot-cases.json`) cover only
 the missing-page results, since real page ids are portal-specific.
 

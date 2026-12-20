@@ -108,6 +108,15 @@ describe('blog functions', () => {
     // An author's slug must match exactly; a tag's may be in any case.
     assert.equal(out('{{ blog_recent_author_posts("default", "ADA-LOVELACE", 5)|length }}|{{ blog_recent_author_posts("default", "ada-lovelace", 5)|length }}'), '0|2');
   });
+  test('content_by_id finds posts (drafts too) and listing pages', () => {
+    assert.equal(out('{% set p = content_by_id(400) %}{{ p }}|{{ p.name == blog_post_by_id(400).name }}|{{ content_by_id(403).state }}|{{ content_by_ids([400, 401])|length }}'),
+      `${out('{{ blog_post_by_id(400) }}')}|true|DRAFT|2`);
+    assert.deepEqual(warnings('{{ content_by_id(400) }}'), []);
+    const s2 = new SqliteBlog();
+    importBlogJson(s2, { blogs: [{ id: 100, name: 'News', slug: 'news', listingPageId: 555 }] });
+    const env = createHublEnvironment({ loader: new MemoryLoader({ 't.html': '{% set l = content_by_id(555) %}{{ l }}|{{ l.html_title }}|{{ l.slug }}|{{ l.content_group_id }}|{{ l.absolute_url }}' }), providers: { blog: s2 }, site: { domain: 'www.example.com' } });
+    assert.equal(env.getTemplate('t.html').renderWithDetails({}).output, 'BlogListingPage 555 News listing page||news|100|https://www.example.com/news');
+  });
   test('without a blog provider, functions warn', () => {
     const env = createHublEnvironment({ loader: new MemoryLoader({ 't.html': '{{ blog_recent_posts("default", 3)|length }}' }) });
     const r = env.getTemplate('t.html').renderWithDetails({});
