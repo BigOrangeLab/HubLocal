@@ -843,7 +843,8 @@ export const defaultFilters: Record<string, Filter> = {
   // result is escaped. Only already-safe input stays safe (the links themselves
   // are built with escaped parts).
   urlize: (v, a, kw) => keepSafe(v, urlize(toStr(v), has(a, kw, 0, 'trim_url_limit') ? num(arg(a, kw, 0, 'trim_url_limit', 0)) : undefined, isTruthy(arg(a, kw, 1, 'nofollow', false)), kw.target !== undefined ? toStr(kw.target) : has(a, kw, 2, 'target') ? toStr(a[2]) : undefined)),
-  string: (v) => (v instanceof SafeString ? v : toStr(v)),
+  // Java's Objects.toString: none (and an undefined name) is "null" (f_string_none).
+  string: (v) => (v instanceof SafeString ? v : isNone(v) ? 'null' : toStr(v)),
   // Strings work in UTF-16 code units, as in Java.
   reverse: (v) => (isString(v) ? keepSafe(v, str(v).split('').reverse().join('')) : [...toList(v)].reverse()),
 

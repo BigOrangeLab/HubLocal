@@ -2935,5 +2935,15 @@
  "name": "crm_number_filter_text",
  "template": "[{{ crm_objects(\"deal\", \"amount__gt=abc&dealname=hublocal-test-a\", \"dealname\").results|length }}]",
  "context": {}
+},
+{
+ "name": "hs_file_by_id_shape",
+ "template": "{% set f = file_by_id(450663731905) %}{% set d = file_by_id(450671816427) %}id={{ (f.id|string)|regex_replace('\\\\d{7,}','N') }}|portalId={{ (f.portalId|string)|regex_replace('\\\\d{7,}','N') }}|name={{ (f.name|string)|regex_replace('\\\\d{7,}','N') }}|type={{ (f.type|string)|regex_replace('\\\\d{7,}','N') }}|fileAccess={{ (f.fileAccess|string)|regex_replace('\\\\d{7,}','N') }}|encoding={{ (f.encoding|string)|regex_replace('\\\\d{7,}','N') }}|size={{ (f.size|string)|regex_replace('\\\\d{7,}','N') }}|cloudKey={{ (f.cloudKey|string)|regex_replace('\\\\d{7,}','N') }}|url={{ (f.url|string)|regex_replace('\\\\d{7,}','N') }}|extension={{ (f.extension|string)|regex_replace('\\\\d{7,}','N') }}|width={{ (f.width|string)|regex_replace('\\\\d{7,}','N') }}|height={{ (f.height|string)|regex_replace('\\\\d{7,}','N') }}|path={{ (f.path|string)|regex_replace('\\\\d{7,}','N') }}|friendlyUrl={{ (f.friendlyUrl|string)|regex_replace('\\\\d{7,}','N') }}|friendly_url={{ (f.friendly_url|string)|regex_replace('\\\\d{7,}','N') }}|alt_key={{ (f.alt_key|string)|regex_replace('\\\\d{7,}','N') }}|title={{ (f.title|string)|regex_replace('\\\\d{7,}','N') }}|folderId={{ (f.folderId|string)|regex_replace('\\\\d{7,}','N') }}|folder_id={{ (f.folder_id|string)|regex_replace('\\\\d{7,}','N') }}|createdAt={{ (f.createdAt|string)|regex_replace('\\\\d{7,}','N') }}|created={{ (f.created|string)|regex_replace('\\\\d{7,}','N') }}|updated={{ (f.updated|string)|regex_replace('\\\\d{7,}','N') }}|deletedAt={{ (f.deletedAt|string)|regex_replace('\\\\d{7,}','N') }}|archived={{ (f.archived|string)|regex_replace('\\\\d{7,}','N') }}|cdnUrl={{ (f.cdnUrl|string)|regex_replace('\\\\d{7,}','N') }}|hidden={{ (f.hidden|string)|regex_replace('\\\\d{7,}','N') }}|isHidden={{ (f.isHidden|string)|regex_replace('\\\\d{7,}','N') }}|fullUrl={{ (f.fullUrl|string)|regex_replace('\\\\d{7,}','N') }}|defaultHostingUrl={{ (f.defaultHostingUrl|string)|regex_replace('\\\\d{7,}','N') }}|access={{ (f.access|string)|regex_replace('\\\\d{7,}','N') }}|md5={{ (f.md5|string)|regex_replace('\\\\d{7,}','N') }}|[d:{{ d.extension }}|{{ d.width }}|{{ d.type }}|{{ d.encoding }}|{{ d.url|regex_replace('\\\\d{7,}','N') }}][{{ f.id is number }}|{{ f.size is number }}|{{ f.width is number }}|{{ f.created is number }}]",
+ "context": {}
+},
+{
+ "name": "hs_file_by_id_print",
+ "template": "{% set f = file_by_id(450663731905) %}[{{ type(f) }}][{{ f|string|regex_replace('\\\\d{7,}','N') }}][{{ file_by_id(450671816427)|string|regex_replace('\\\\d{7,}','N') }}][{{ files_by_ids([450663731905, 450671816427])|string|regex_replace('\\\\d{7,}','N') }}][{% for k in files_by_ids([450663731905]) %}{{ type(k) }}{% endfor %}]",
+ "context": {}
 }
 ]

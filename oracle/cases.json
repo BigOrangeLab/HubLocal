@@ -2691,5 +2691,10 @@
  "name": "f_closehtml",
  "template": "[{{ '<b>x'|closehtml }}][{{ '<p><b>x</p>'|closehtml }}][{{ 'a'|closehtml }}][{{ '<b>x'|closehtml|length }}]",
  "context": {}
+},
+{
+ "name": "f_string_none",
+ "template": "{% set x = none %}{% set d = {'k': none} %}[{{ x|string }}][{{ none|string }}][{{ d.k|string }}][{{ nope|string }}][{{ (none|string)|length }}][{{ [none]|string }}]",
+ "context": {}
 }
 ]

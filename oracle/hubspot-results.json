@@ -3967,5 +3967,17 @@
  {
   "name": "crm_number_filter_text",
   "output": "[0]"
+ },
+ {
+  "name": "hs_file_by_id_shape",
+  "output": "id=N|portalId=N|name=hublocal-test-image|type=IMG|fileAccess=null|encoding=png|size=100|cloudKey=hubfs/N/hublocal-conformance/files/hublocal-test-image.png|url=https://N.fs1.hubspotusercontent-na2.net/hubfs/N/hublocal-conformance/files/hublocal-test-image.png|extension=png|width=40|height=30|path=null|friendlyUrl=https://N.fs1.hubspotusercontent-na2.net/hubfs/N/hublocal-conformance/files/hublocal-test-image.png|friendly_url=https://N.fs1.hubspotusercontent-na2.net/hubfs/N/hublocal-conformance/files/hublocal-test-image.png|alt_key=null|title=hublocal-test-image|folderId=N|folder_id=N|createdAt=null|created=N|updated=N|deletedAt=0|archived=false|cdnUrl=null|hidden=false|isHidden=null|fullUrl=null|defaultHostingUrl=https://N.fs1.hubspotusercontent-na2.net/hubfs/N/hublocal-conformance/files/hublocal-test-image.png|access=VISIBLE_IN_APP_PUBLIC_TO_ALL_INDEXABLE|md5=null|[d:pdf||DOCUMENT||https://N.fs1.hubspotusercontent-na2.net/hubfs/N/hublocal-conformance/files/hublocal-test-doc.pdf][true|true|true|true]"
+ },
+ {
+  "name": "hs_file_by_id_print",
+  "output": "[unknown][FileMetadata{id=N, portalId=N, name='hublocal-test-image', type='IMG', fileAccess=null, encoding='png', size=100, cloudKey='hubfs/N/hublocal-conformance/files/hublocal-test-image.png'}][FileMetadata{id=N, portalId=N, name='hublocal-test-doc', type='DOCUMENT', fileAccess=null, encoding='null', size=591, cloudKey='hubfs/N/hublocal-conformance/files/hublocal-test-doc.pdf'}][{N=FileMetadata{id=N, portalId=N, name='hublocal-test-doc', type='DOCUMENT', fileAccess=null, encoding='null', size=591, cloudKey='hubfs/N/hublocal-conformance/files/hublocal-test-doc.pdf'}, N=FileMetadata{id=N, portalId=N, name='hublocal-test-image', type='IMG', fileAccess=null, encoding='png', size=100, cloudKey='hubfs/N/hublocal-conformance/files/hublocal-test-image.png'}}][unknown]"
+ },
+ {
+  "name": "f_string_none",
+  "output": "[null][null][null][null][4][[null]]"
  }
 ]

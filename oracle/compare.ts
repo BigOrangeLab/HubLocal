@@ -10,7 +10,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Environment, createHublEnvironment, MemoryLoader, SqliteHubDb, SqliteCrm, importJson, importCrmJson } from '../src/index.ts';
+import { Environment, createHublEnvironment, MemoryLoader, SqliteHubDb, SqliteCrm, SqliteContent, importJson, importCrmJson, importContentJson } from '../src/index.ts';
 
 type Case = { name: string; template: string; context: Record<string, unknown>; dir?: string; templateType?: string };
 type Expected = { name: string; output: string | null; errors?: string[]; blankPage?: boolean; error?: string };
@@ -55,9 +55,12 @@ if (against === 'hubspot') {
   // CRM records the crm_* cases read (HubSpot's sample records), as `hublocal crm pull --out` writes them.
   const crm = new SqliteCrm(':memory:');
   importCrmJson(crm, read(join(hs, 'crm.json')));
-  env = createHublEnvironment({ loader: new MemoryLoader(files), providers: { hubdb, crm }, ...config });
+  // Files the hs_file_* cases read (two test uploads), as the Files v3 API gives them.
+  const content = new SqliteContent(':memory:');
+  importContentJson(content, read(join(hs, 'content.json')));
+  env = createHublEnvironment({ loader: new MemoryLoader(files), providers: { hubdb, crm, content }, ...config });
   // Cases uploaded as email templates (templateType: email) render as an email.
-  const emailEnv = createHublEnvironment({ loader: new MemoryLoader(files), providers: { hubdb, crm }, ...config, site: { pageType: 'email' } });
+  const emailEnv = createHublEnvironment({ loader: new MemoryLoader(files), providers: { hubdb, crm, content }, ...config, site: { pageType: 'email' } });
   envFor = (c) => (c.templateType === 'email' ? emailEnv : env);
   for (const c of cases) c.template = c.template.replaceAll('{{FOLDER}}', folder);
   templateName = (c) => `${folder}/${c.dir ? `${c.dir.replace(/^\/+|\/+$/g, '')}/` : ''}${c.name.replace(/[^A-Za-z0-9_-]/g, '_')}.html`;

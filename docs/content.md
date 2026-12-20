@@ -241,10 +241,23 @@ for flexible columns (`widgetContainers`) isn't used yet.
 
 ## Files
 
-`file_by_id(id)` and `files_by_ids([...])` work the same way. A file's fields
-are the Files API's as they are (`url`, `name`, `extension`, `width`, ...).
-**Not checked:** the test portal has no files, so the HubL shape of a found file
-is a guess. A missing file gives null or `{}`, as on HubSpot.
+`file_by_id(id)` and `files_by_ids([...])` work the same way, and give what a
+portal gives (checked with an image and a PDF):
+
+- A file is a Java bean (`type()` is `unknown`, and it has no `keys()`). It
+  prints as `FileMetadata{id=…, portalId=…, name='…', type='IMG',
+  fileAccess=null, encoding='png', size=100, cloudKey='hubfs/<portal>/<path>'}`.
+- Its fields: `id`, `name`, `title` (the name), `type` (`IMG`, `DOCUMENT`, …),
+  `extension`, `encoding` (null for a PDF), `size`, `width` and `height`
+  (images only), `url`, `friendly_url` and `default_hosting_url` (all the
+  same URL), `cloud_key`, `folder_id`, `created` and `updated` (milliseconds),
+  `archived`, `hidden`, `access` (`VISIBLE_IN_APP_PUBLIC_TO_ALL_INDEXABLE` for
+  a public file), `portal_id`, and some that are always null or 0 (`path`,
+  `alt_key`, `cdn_url`, `deleted_at`, …). Names work in snake_case or
+  camelCase.
+- `files_by_ids` lists the files in Java `HashMap` order of their ids, not in
+  the order asked, and a `for` loop over it gives the files.
+- A missing file gives null or `{}`, as on HubSpot.
 
 ## Other lookups
 
