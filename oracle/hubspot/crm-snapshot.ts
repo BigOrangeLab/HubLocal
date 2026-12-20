@@ -9,7 +9,7 @@
 // On another portal, change KEEP_IDS (and the ids in the crm_* cases).
 // Records that crm-setup.ts made up (all synthetic) are kept as well.
 
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -29,17 +29,29 @@ const KEEP_PROPS = new Set([
 
 /** The made-up records from crm-setup.ts. */
 const SYNTHETIC: Record<string, (p: Record<string, unknown>) => boolean> = {
-  contact: (p) => p.lastname === 'Hublocaltest' && String(p.email ?? '').endsWith('@hublocal.test'),
+  contact: (p) => p.lastname === 'Hublocaltest' && /^hublocal-test\d+@example\.com$/.test(String(p.email ?? '')),
   company: (p) => p.domain === 'hublocal.test',
   deal: (p) => String(p.dealname ?? '').startsWith('hublocal-test-'),
   product: (p) => p.name === 'hublocal-test-product',
 };
 for (const p of ['price', 'description']) KEEP_PROPS.add(p);
 
-const { values } = parseArgs({ options: { account: { type: 'string', short: 'a' } } });
+const { values } = parseArgs({ options: { account: { type: 'string', short: 'a' }, products: { type: 'string' } } });
 if (!values.account) throw new Error('pass -a <account> (a HubSpot CLI account for a test portal)');
 
-const snap = await fetchCrm(hsCliApi(values.account), [...Object.keys(KEEP_IDS), 'product'], (m) => console.error(m));
+// A key without the products scope can't read products. --products <file>
+// takes {properties, objects}: the responses of GET /crm/v3/properties/products
+// and GET /crm/v3/objects/products, fetched some other way (the HubSpot app
+// signed in to the portal can).
+const cli = hsCliApi(values.account);
+const productFile = values.products ? JSON.parse(readFileSync(values.products, 'utf8')) as { properties: unknown; objects: unknown } : null;
+const api: typeof cli = async (path) => {
+  if (productFile && path.startsWith('/crm/v3/properties/products')) return productFile.properties as Awaited<ReturnType<typeof cli>>;
+  if (productFile && path.startsWith('/crm/v3/objects/products')) return productFile.objects as Awaited<ReturnType<typeof cli>>;
+  if (productFile && /^\/crm\/v4\/objects\/products?\//.test(path)) return { results: [] };
+  return cli(path);
+};
+const snap = await fetchCrm(api, [...Object.keys(KEEP_IDS), 'product'], (m) => console.error(m));
 const keep = (type: string, r: { id: string | number; properties: Record<string, unknown> }) => (KEEP_IDS[type] ?? []).includes(String(r.id)) || !!SYNTHETIC[type]?.(r.properties);
 for (const [type, t] of Object.entries(snap.types)) {
   t.records = (t.records ?? []).filter((r) => keep(type, r)).map((r) => ({

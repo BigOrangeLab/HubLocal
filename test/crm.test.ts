@@ -160,7 +160,9 @@ describe('crm_objects queries', () => {
   test('order, descending and by several properties; numbers sort as numbers', () => {
     assert.equal(firstnames('order=-firstname'), 'Cara,bea,Abe,');
     assert.equal(firstnames('order=lifecyclestage&order=-firstname'), 'Cara,bea,Abe,');
-    assert.equal(firstnames('order=age'), 'Abe,Cara,bea,');
+    // No value sorts as the smallest: first going up, last going down (crm_sort_missing_values).
+    assert.equal(firstnames('order=age'), 'bea,Abe,Cara,');
+    assert.equal(firstnames('order=-age'), 'Cara,Abe,bea,');
   });
   test('filters HubSpot ignores still add their property, with a warning', () => {
     const r = run('{{ crm_objects("contact", "lastname__icontains=zzz&limit=1", "firstname") }}|{{ crm_objects("contact", "nosuch=1").total }}');

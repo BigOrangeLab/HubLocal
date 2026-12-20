@@ -3935,5 +3935,37 @@
  {
   "name": "f_closehtml",
   "output": "[][][][0]"
+ },
+ {
+  "name": "crm_paging_default_limit",
+  "output": "[10|12|true|10]"
+ },
+ {
+  "name": "crm_paging_limit_zero",
+  "output": "[10|true]"
+ },
+ {
+  "name": "crm_paging_limit_over_max",
+  "output": "[12|false]"
+ },
+ {
+  "name": "crm_paging_offset",
+  "output": "[Test11,Test12|false|12]"
+ },
+ {
+  "name": "crm_currency_decimals",
+  "output": "[$1,234.50;$1,000;$0.99;$1,234.57;$0;]"
+ },
+ {
+  "name": "crm_sort_missing_values",
+  "output": "[Test10,Test01,Test04,Test07,Test06,Test11,Test02,Test12,Test08,Test03,Test09,Test05|Test05,Test09,Test08,Test03,Test02,Test12,Test06,Test11,Test10,Test01,Test04,Test07]"
+ },
+ {
+  "name": "crm_product_defaults",
+  "output": "[createdate,description,id,name,price|$9.50]"
+ },
+ {
+  "name": "crm_number_filter_text",
+  "output": "[0]"
  }
 ]

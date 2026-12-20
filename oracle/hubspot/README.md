@@ -16,7 +16,7 @@ renders the same cases on a real portal and records what it produced.
 | `hubdb-setup/` | The input used to create those tables with `hs hubdb create`. |
 | `crm-snapshot.ts` | Refreshes `crm.json` from the portal, trimmed. |
 | `dynamic-check.ts` | Compares HubDB dynamic pages with a published page made from `fixtures/hl_dynamic.html` (#36); `--write` records what it printed in `dynamic-results.json`. |
-| `crm-setup.ts` | Creates made-up CRM records (contacts on `hublocal.test`, `hublocal-test-*` deals, a product) for the unverified CRM details in #35. Needs a key with CRM write scopes. |
+| `crm-setup.ts` | Creates the made-up CRM records the `crm_paging_*`, `crm_currency_decimals`, `crm_sort_missing_values`, `crm_product_defaults` and `crm_number_filter_text` cases read: contacts `Test01`–`Test12 Hublocaltest` (`hublocal-testNN@example.com`), a `HubLocal Test Co` company, `hublocal-test-*` deals and a product. Needs a key with CRM write scopes, or make the same records by hand. If the key can't read products, pass `crm-snapshot.ts` a `--products <file>` with the products API responses. |
 | `pending-crm-cases.json` | Cases for those records, to move into `hubspot-cases.json` once they exist. |
 | `crm.json` | CRM snapshot (the `crm import` format) for the `crm_*` cases: only HubSpot's sample records (the HubSpot company and its two sample contacts) and one deal, with property definitions trimmed to name, label and type except for those the cases read. Every definition is kept, because their number decides the HashMap order of `crm_property_definitions`. |
 | `known-differences.json` | Accepted differences, each with its reason. |

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Creates made-up CRM records on a TEST portal for the unverified CRM details
-// (#35): 12 contacts with last name "Hublocaltest" (some without a job title,
+// (#35): 12 contacts with last name "Hublocaltest" (at example.com: HubSpot
+// rejects .test addresses) (some without a job title,
 // for sorting), a company on the hublocal.test domain, deals named
 // "hublocal-test-*" with amounts that have cents, and a product. Nothing is a
 // real person. Running it again creates nothing that already exists.
@@ -49,7 +50,7 @@ async function ensure(type: string, key: string, records: Obj[], match: (existin
 
 const contacts = Array.from({ length: 12 }, (_, i) => {
   const n = String(i + 1).padStart(2, '0');
-  return { firstname: `Test${n}`, lastname: 'Hublocaltest', email: `test${n}@hublocal.test`, ...(i % 3 === 0 ? {} : { jobtitle: `Role ${String.fromCharCode(65 + (i % 5))}` }) };
+  return { firstname: `Test${n}`, lastname: 'Hublocaltest', email: `hublocal-test${n}@example.com`, ...(i % 3 === 0 ? {} : { jobtitle: `Role ${String.fromCharCode(65 + (i % 5))}` }) };
 });
 const contactIds = await ensure('contacts', 'lastname=Hublocaltest', contacts, (e, w) => e.firstname === w.firstname, 'lastname', 'Hublocaltest');
 

@@ -32,6 +32,7 @@ const DEFAULT_PROPERTIES: Record<string, string[]> = {
   contact: ['firstname', 'lastname', 'email', 'createdate'],
   company: ['name', 'domain', 'website', 'createdate'],
   deal: ['dealname', 'amount', 'closedate', 'pipeline', 'dealstage', 'createdate'],
+  product: ['name', 'price', 'description', 'createdate'], // crm_product_defaults
 };
 
 const PLURALS: Record<string, string> = { contacts: 'contact', companies: 'company', deals: 'deal', tickets: 'ticket', products: 'product' };
