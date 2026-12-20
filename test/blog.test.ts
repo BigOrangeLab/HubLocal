@@ -70,7 +70,32 @@ describe('blog functions', () => {
     assert.equal(out('{{ blog_all_posts_url("default") }} {{ blog_tag_url("default", "engines") }} {{ blog_author_url(100, "ada-lovelace") }}'),
       'https://www.example.com/notes/all https://www.example.com/notes/tag/engines https://www.example.com/notes/author/ada-lovelace');
     assert.equal(out('{{ blog_post_archive_url("default", 2026, 9) }} {{ blog_post_archive_url("default", 2026) }}'), 'https://www.example.com/notes/archive/2026/09 https://www.example.com/notes/archive/2026');
-    assert.equal(out('{{ blog_page_link(1) }} {{ blog_page_link(3) }}'), 'https://www.example.com/notes https://www.example.com/notes/page/3');
+    // Outside a blog page, blog_page_link is only the path (checked on a portal).
+    assert.equal(out('{{ blog_page_link(1) }} {{ blog_page_link(3) }}'), '/page/1 /page/3');
+    // A tag or author URL needs a slug that exists (any case); a name gives ''.
+    assert.equal(out('[{{ blog_tag_url("default", "ENGINES") }}][{{ blog_tag_url("default", "Engines Two") }}][{{ blog_author_url("default", "nope") }}]'),
+      '[https://www.example.com/notes/tag/engines][][]');
+  });
+  test('posts, authors, tags and blogs print as HubSpot\'s objects do', () => {
+    const env = createHublEnvironment({ loader: new MemoryLoader({ 't.html': '{% set p = blog_recent_posts("default", 1)[0] %}[{{ p }}][{{ p.blog_author }}][{{ p.tag_list }}][{{ p.parent_blog }}]' }), providers: { blog: store }, site: { domain: 'www.example.com', portalId: 123 } });
+    assert.equal(env.getTemplate('t.html').render({}), '[BlogPost 402 Notes on Note G][Ada Lovelace][[Engines, Compilers]][\'Field Notes\' blog (100) of hub id 123]');
+  });
+  test('post fields checked on a portal', () => {
+    const t = '{% set p = blog_recent_posts("default", 1)[0] %}[{{ p.url == p.absolute_url }}][{{ p.label }}][{{ p.author_name }}][{{ p.blog_author.url }}][{{ p.blog_author.name }}][{{ p.tag_list[0].label }}][{{ type(p.publish_date_local_time) }}][{{ p.publish_date_localized }}]';
+    const env = createHublEnvironment({ loader: new MemoryLoader({ 't.html': t }), providers: { blog: store }, timeZone: 'America/New_York', site: { domain: 'www.example.com' } });
+    assert.match(env.getTemplate('t.html').render({}), /^\[true\]\[Notes on Note G\]\[\]\[\]\[Ada Lovelace\]\[Engines\]\[datetime\]\[\w+ \d+, 2026, \d+:\d\d:\d\d\s[AP]M\]$/);
+  });
+  test('tag posts match a slug or a name, in any case; no limit gives up to 10', () => {
+    assert.equal(out('{{ blog_recent_tag_posts("default", "ENGINES")|map(attribute="id")|join(",") }}|{{ blog_recent_tag_posts("default", "compilers")|map(attribute="id")|join(",") }}'), '402,400|402,401');
+    assert.equal(out('{{ blog_recent_tag_posts("default", "Engines")|length }}'), '2');
+  });
+  test('popular posts warn when there are no view counts to rank by', () => {
+    const s2 = new SqliteBlog();
+    importBlogJson(s2, { ...snapshot, posts: snapshot.posts.map((p: Record<string, unknown>) => ({ ...p, views: null })) });
+    const env = createHublEnvironment({ loader: new MemoryLoader({ 't.html': '{{ blog_popular_posts("default")|map(attribute="id")|join(",") }}' }), providers: { blog: s2 }, site: { domain: 'www.example.com' } });
+    const res = env.getTemplate('t.html').renderWithDetails({});
+    assert.equal(res.output, '402,401,400');
+    assert.match(res.warnings[0].message, /page-view analytics/);
   });
   test('unknown blog or post warns and gives nothing', () => {
     assert.equal(out('{{ blog_recent_posts(999, 5)|length }}'), '0');
@@ -101,9 +126,12 @@ describe('blog pages', () => {
     assert.equal(out('{{ simple_list_page }}|{{ contents|length }}|{{ next_page_num }}', { path: 'all' }), 'true|3|');
   });
   test('post page: content is the post, with neighbours', () => {
-    const t = '{{ is_listing_view }}|{{ content.name }}|{{ content.id }}|{{ content.previous_post_slug }}|{{ content.next_post_slug }}|{{ page_meta.html_title }}|{{ request.path }}';
+    const t = '{{ is_listing_view }}|{{ content.name|striptags }}|{{ content.id }}|{{ content.previous_post_slug }}|{{ content.next_post_slug }}|{{ page_meta.html_title }}|{{ request.path }}';
     assert.equal(out(t, { path: 'a-0' }), 'false|A-0 and After|401|notes/analytical-engine|notes/note-g|A-0 and After|/notes/a-0');
     assert.match(out('{{ builtin_body_classes }}', { path: 'a-0' }), /hs-blog-page/);
+    // On a post page, name and post_body come in HubSpot's meta-field wrappers.
+    assert.equal(out('{{ content.name }}', { path: 'a-0' }), '<span id="hs_cos_wrapper_name" class="hs_cos_wrapper hs_cos_wrapper_meta_field hs_cos_wrapper_type_text" style="" data-hs-cos-general-type="meta_field" data-hs-cos-type="text" >A-0 and After</span>');
+    assert.match(out('{{ content.post_body }}', { path: 'a-0' }), /^<span id="hs_cos_wrapper_post_body" class="hs_cos_wrapper hs_cos_wrapper_meta_field hs_cos_wrapper_type_rich_text" [^>]* >[\s\S]*<\/span>$/);
   });
   test('a path that names nothing warns once, as HubSpot 404s', () => {
     const w = warnings('{{ content.name }}{{ contents|length }}', { path: 'nope' });
@@ -132,7 +160,7 @@ describe('serve: routes with blog', async () => {
   before(async () => {
     mkdirSync(join(dir, 'templates'));
     writeFileSync(join(dir, 'templates/list.html'), 'list {{ contents|map(attribute="id")|join(",") }} {{ request.path }}');
-    writeFileSync(join(dir, 'templates/post.html'), 'post {{ content.name }}');
+    writeFileSync(join(dir, 'templates/post.html'), 'post {{ content.title }}');
     dev = createDevServer({ root: dir, reload: false, routes: { '/notes': { template: 'templates/list.html', postTemplate: 'templates/post.html', blog: 'default' } }, env: { providers: { blog: store } } });
     await new Promise<void>((done) => dev.server.listen(0, '127.0.0.1', () => done()));
     base = `http://127.0.0.1:${(dev.server.address() as { port: number }).port}`;

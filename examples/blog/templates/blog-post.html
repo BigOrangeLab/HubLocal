@@ -2,7 +2,7 @@
    hublocal render templates/blog-post.html --blog default --blog-path note-g #}
 <article>
   <h1>{{ content.name }}</h1>
-  <p>By <a href="{{ content.blog_post_author.url }}">{{ content.blog_post_author.display_name }}</a></p>
+  <p>By <a href="{{ blog_author_url(group.id, content.blog_post_author.slug) }}">{{ content.blog_post_author.display_name }}</a></p>
   {{ content.post_body }}
   {% if content.previous_post_slug %}<a href="/{{ content.previous_post_slug }}">Previous: {{ content.previous_post_name }}</a>{% endif %}
   {% if content.next_post_slug %}<a href="/{{ content.next_post_slug }}">Next: {{ content.next_post_name }}</a>{% endif %}

@@ -4,11 +4,13 @@
 HubDB and CRM data. The `blog_*` functions read them, and a template can render
 as a blog listing or post page.
 
-> **Not yet checked on a portal.** The test portal has no blog, so how these
-> values print hasn't been compared with HubSpot's output (#34). The variable
-> and field names follow HubSpot's documentation. Ids are numbers and
-> `publish_date` is a date, as in a page's `content`. Report anything that
-> renders differently on HubSpot.
+> **Partly checked on a portal.** The functions, the fields of posts,
+> authors, tags and blogs, how each prints, and post pages were compared with
+> a real blog in December 2026 (9 posts, rendered in template previews); they
+> match except where this page says otherwise. **Listing pages** (`contents`,
+> paging, tag, author and archive listings) and the default `limit` beyond 9
+> posts are **not checked yet** (#34). Report anything that renders differently
+> on HubSpot.
 
 ## Loading posts
 
@@ -36,6 +38,16 @@ file holds four lists of API objects, with the API's field names:
 Each list can also be an API response (`{"results": [...]}`). Every object
 needs an `id`. `examples/blog/` has a complete one.
 
+**When the blog API is closed to your key.** HubSpot may answer
+`MISSING_SCOPES` for the blog APIs even when your key reads pages. A template
+can still read the blog: on HubSpot, `|tojson` prints a post, author or tag
+with the same fields as the snapshot. Upload a page template such as
+`{% for p in blog_recent_posts("default", 200) %}{{ p|tojson|escape }}{% endfor %}`
+(and the same for `blog_tags` and `blog_authors`), open its preview, decode
+the HTML entities, and put the objects in a snapshot. `|escape` matters:
+without it, HubSpot rewrites the HTML inside the posts' bodies. A post's blog
+is its `parentBlog`.
+
 Only published posts show: those whose `state` (or `currentState`) is
 `PUBLISHED` and whose `publishDate` has passed. Drafts, scheduled and archived
 posts are kept in the database but never rendered.
@@ -46,20 +58,20 @@ posts are kept in the database but never rendered.
 
 | Function | Returns |
 |---|---|
-| `blog_recent_posts(blog, limit)` | The newest posts (default 5, at most 200). |
-| `blog_recent_tag_posts(blog, tag_slugs, limit, logical_operator)` | The newest posts with any of these tags (a slug, a list of slugs, or slugs separated by commas), or with all of them when `logical_operator` is `"AND"`. `blog_recent_topic_posts` is the old name. |
+| `blog_recent_posts(blog, limit)` | The newest posts (at most 200). Without a limit, 10: HubSpot documents 10 for `blog_popular_posts`, and a portal gave all 9 of a blog's posts; more than 10 isn't checked. |
+| `blog_recent_tag_posts(blog, tags, limit, logical_operator)` | The newest posts with any of these tags, or with all of them when `logical_operator` is `"AND"`. A tag is its slug or its name, in any case (`"email-marketing"`, `"Email Marketing"`); give one, a list, or several separated by commas. `blog_recent_topic_posts` is the old name. |
 | `blog_recent_author_posts(blog, author_slug, limit)` | The author's newest posts. |
-| `blog_popular_posts(blog, limit, tag_slugs, time_frame)` | Posts by their `views` field, highest first, then newest. HubSpot uses page views, which a local copy doesn't have: set `views` in the snapshot to choose the order. A `time_frame` is ignored, with a warning. |
+| `blog_popular_posts(blog, limit, tags, time_frame)` | Posts by their `views` field, highest first, then newest. HubSpot ranks by its page-view analytics, which a local copy doesn't have, so the order differs unless you set `views` in the snapshot; without any, HubLocal warns. A `time_frame` is ignored, with a warning. |
 | `blog_tags(blog, limit)` | The tags the blog's posts use, most used first. `blog_topics` is the old name. |
 | `blog_authors(blog, limit)` | The authors with posts in the blog, by name. |
 | `blog_total_post_count(blog)` | How many published posts the blog has. |
 | `blog_by_id(id)` | The blog (the fields `parent_blog` has, below). |
 | `blog_post_by_id(id)` | One published post, or nothing with a warning. |
 | `blog_all_posts_url(blog)` | `<blog URL>/all` |
-| `blog_tag_url(blog, slug)` | `<blog URL>/tag/<slug>` |
-| `blog_author_url(blog, slug)` | `<blog URL>/author/<slug>` |
+| `blog_tag_url(blog, slug)` | `<blog URL>/tag/<slug>`. The slug can be in any case; a tag's name or a slug that doesn't exist gives `''`. |
+| `blog_author_url(blog, slug)` | `<blog URL>/author/<slug>`, or `''` for a slug that doesn't exist. |
 | `blog_post_archive_url(blog, year, month, day)` | `<blog URL>/archive/2026/09/01` (month and day are optional) |
-| `blog_page_link(n)` | Page `n` of the listing being rendered (`.../tag/news/page/2`), or of the default blog. |
+| `blog_page_link(n)` | On a blog page, `<listing URL>/page/<n>` (`.../tag/news/page/2`), for any `n`, 1 included. Anywhere else, only `/page/<n>`. |
 
 The blog's URL is its `absoluteUrl`, or the site's `domain` and the blog's
 `slug`. A post's URL is its `url`, or the domain and its `slug`.
@@ -68,15 +80,26 @@ The blog's URL is its `absoluteUrl`, or the site's `domain` and the blog's
 
 | Field | From |
 |---|---|
-| `id`, `name` (and `title`), `html_title`, `slug`, `absolute_url` | the post |
+| `id`, `name` (also `label`), `slug`, `absolute_url` (also `url`) | the post. `name` is the post's internal name, which can differ from its title |
+| `title`, `html_title`, `page_title` | the post's title (`title`, else `htmlTitle`) |
 | `post_body` | `postBody` |
-| `post_summary`, `post_list_content` | `postSummary`, else the body up to `<!--more-->`, else the whole body |
+| `post_summary` | `postSummary`, else the body up to `<!--more-->`, else the whole body |
+| `post_list_content` | `postListContent`, else the summary without trailing whitespace |
 | `featured_image`, `featured_image_alt_text`, `use_featured_image`, `post_list_summary_featured_image` | the post |
 | `meta_description`, `language` | the post |
-| `publish_date` (a date), `created`, `updated` (milliseconds) | the post |
-| `blog_post_author` (also `blog_author`), `author_name` | the author: `id`, `display_name`, `full_name`, `slug`, `email`, `bio`, `avatar`, `website`, `twitter`, `facebook`, `linkedin`, `has_social_profiles`, `url` |
-| `topic_list` (also `tag_list`) | the tags: `id`, `name`, `slug` |
+| `publish_date` (a date, printed in UTC), `created`, `updated` (milliseconds) | the post |
+| `publish_date_local_time` | `publish_date` in the portal's time zone (`--timezone`) |
+| `publish_date_localized` | Text: the date and time in the portal's zone and locale, medium style (`May 28, 2020, 6:56:35 AM`) |
+| `blog_post_author` (also `blog_author`) | the author: `id`, `display_name` (also `name`, `label`), `full_name`, `slug`, `email`, `bio`, `avatar`, `website`, `twitter`, `facebook`, `linkedin`, `has_social_profiles`. Its `url` is empty, as on HubSpot; use `blog_author_url` |
+| `author_name` | The post's old-style author name (`authorName`), empty for posts with a blog author |
+| `topic_list` (also `tag_list`) | the tags: `id`, `name` (also `label`), `slug` |
 | `parent_blog`, `content_group_id` | the blog: `id`, `name`, `public_title`, `html_title`, `description`, `slug`, `absolute_url`, `language`, `allow_comments` |
+
+Printed whole, these are HubSpot's objects, not dicts: a post prints as
+`BlogPost 400 The Analytical Engine` (its id and title), an author as its
+display name, a tag as its name, and a blog as
+`'Field Notes' blog (100) of hub id 123` (the hub id is `portalId` in `--site`).
+A list of tags prints as `[Engines, Compilers]`.
 
 ## Blog pages
 
@@ -122,7 +145,16 @@ A page holds the blog's `postsPerListingPage` posts, or 10.
 
 On a post page, `content` is the post, with `previous_post_name`,
 `previous_post_slug`, `previous_post_featured_image` (and `_alt_text`) for the
-next older post and `next_post_*` for the next newer one. `group` is the blog,
+next older post and `next_post_*` for the next newer one. **Not checked:** for
+the newest post, a portal gave the blog's oldest post as `next_post_*`, where
+HubLocal gives nothing.
+
+On a post page, `content.name` (and `content.label`) and `content.post_body`
+print inside HubSpot's editor wrapper, as on HubSpot:
+`<span id="hs_cos_wrapper_name" class="hs_cos_wrapper hs_cos_wrapper_meta_field hs_cos_wrapper_type_text" ...>Title</span>`
+(`hs_cos_wrapper_type_rich_text` for the body). So `<h1>{{ content.name }}</h1>`
+holds a span. `page_meta.name` and the posts from `blog_*` functions aren't
+wrapped. `group` is the blog,
 and `is_listing_view` is false. `page_meta` and `request` follow the post.
 Fields in `--site`'s `content` are laid over the post.
 
@@ -162,8 +194,8 @@ const env = createHublEnvironment({
 
 - Comments, subscriptions and the `blog_comments`/`blog_subscribe` tags
   (they render placeholders).
-- `publish_date_localized`, multi-language blog groups, and listing pages
-  limited by membership or password.
+- Multi-language blog groups, and listing pages limited by membership or
+  password.
 - HubSpot's blog body classes (`hs-blog-post`, `hs-blog-id-N`, ...):
   `builtin_body_classes` gives `hs-blog-page`.
-- How each value prints on HubSpot (see the note at the top).
+- Listing pages on HubSpot, and the default `limit` beyond 9 posts (see the note at the top).

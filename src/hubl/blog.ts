@@ -6,7 +6,7 @@
 //   blog_recent_posts(blog, limit)                 newest published posts
 //   blog_recent_tag_posts(blog, tag_slugs, limit, "AND"|"OR")   ... with any (or all) of these tags
 //   blog_recent_author_posts(blog, author_slug, limit)
-//   blog_popular_posts(blog, limit, tag_slugs)     by the posts' "views" field, else newest
+//   blog_popular_posts(blog, limit, tags)          by the posts' "views" field, else newest (HubSpot: page views)
 //   blog_tags(blog, limit)  blog_authors(blog, limit)  blog_total_post_count(blog)
 //   blog_by_id(blog_id)  blog_post_by_id(post_id)
 //   blog_topics and blog_recent_topic_posts: the old names of blog_tags and blog_recent_tag_posts
@@ -23,13 +23,15 @@
 // next_page_num, last_page_num (the previous page), topic, blog_author,
 // group and is_listing_view; a post page sets content to the post.
 //
-// NOT YET CHECKED ON A PORTAL: the test portal has no blog. The shapes below
-// follow HubSpot's documented variable names; how each value prints (ids as
-// numbers, dates as dates) follows the page `content` checked in site.ts.
+// Checked on a portal (December 2026, template previews of a real blog): the
+// functions, how posts, authors, tags and blogs print, and post pages. Not yet
+// checked: listing pages, and the default limit beyond 9 posts.
 // See docs/blog.md and #34.
 
 import type { Environment, RenderContext } from '../core/environment.ts';
-import { splitKwargs, toStr, isNum, withListAttrs } from '../core/runtime.ts';
+import { splitKwargs, toStr, isNum, withListAttrs, ZonedDate, TO_STRING } from '../core/runtime.ts';
+import { formatStyled } from '../core/dates.ts';
+import { MetaField } from './meta-field.ts';
 import type { BlogObject, BlogProvider } from '../providers/types.ts';
 
 type Obj = Record<string, unknown>;
@@ -55,7 +57,16 @@ export interface BlogPage {
   base: string;
 }
 
-interface Urls { scheme: string; domain: string; /** The portal's time zone, for archive dates. */ timeZone?: string }
+interface Urls {
+  scheme: string;
+  domain: string;
+  /** The portal's time zone, for archive dates and publish_date_local_time. */
+  timeZone?: string;
+  /** The portal's locale, for publish_date_localized. */
+  locale?: string;
+  /** The portal (hub) id, which a blog prints with. */
+  portalId?: number;
+}
 
 const LIMIT_MAX = 200;
 const PAGE_SIZE = 10;
@@ -103,8 +114,9 @@ export class BlogIndex {
     const ids = Array.isArray(p.data.tagIds) ? p.data.tagIds : [];
     return ids.map((id) => this.tags.get(s(id))).filter((t): t is BlogObject => !!t);
   }
-  tagBySlug(slug: string): BlogObject | null { return [...this.tags.values()].find((t) => slugOf(t) === slug) ?? null; }
-  authorBySlug(slug: string): BlogObject | null { return [...this.authors.values()].find((a) => slugOf(a) === slug) ?? null; }
+  /** A tag or author by slug, in any case. */
+  tagBySlug(slug: string): BlogObject | null { return [...this.tags.values()].find((t) => slugOf(t).toLowerCase() === slug.toLowerCase()) ?? null; }
+  authorBySlug(slug: string): BlogObject | null { return [...this.authors.values()].find((a) => slugOf(a).toLowerCase() === slug.toLowerCase()) ?? null; }
 
   blogUrl(b: BlogObject): string {
     const abs = s(b.data.absoluteUrl);
@@ -144,11 +156,15 @@ export class BlogIndex {
       absolute_url: this.blogUrl(b),
       language: d.language ?? null,
       allow_comments: d.allowComments ?? false,
+      // Printed, a blog is Java's toString of HubSpot's ContentGroup (checked on a portal).
+      [TO_STRING]: () => `'${name}' blog (${b.id}) of hub id ${this.urls.portalId ?? 0}`,
     };
   }
 
   tagView(t: BlogObject): Obj {
-    return { id: idNum(t.id), name: s(t.data.name), slug: slugOf(t) };
+    const name = s(t.data.name);
+    // A tag prints as its name (checked on a portal).
+    return { id: idNum(t.id), name, label: name, slug: slugOf(t), [TO_STRING]: () => name };
   }
 
   authorView(a: BlogObject, b: BlogObject | null): Obj {
@@ -168,7 +184,12 @@ export class BlogIndex {
       facebook: s(d.facebook),
       linkedin: s(d.linkedin),
       has_social_profiles: social,
-      url: b ? `${this.blogUrl(b)}/author/${slugOf(a)}` : '',
+      name: display,
+      label: display,
+      // Empty on a portal; blog_author_url gives the author's page.
+      url: '',
+      // An author prints as its display name (checked on a portal).
+      [TO_STRING]: () => display,
     };
   }
 
@@ -180,25 +201,36 @@ export class BlogIndex {
     const body = s(d.postBody);
     const summary = s(d.postSummary) || summaryOf(body);
     const featured = s(d.featuredImage);
-    const name = s(d.name) || s(d.title);
+    // name is the post's internal name; title is its title (the HTML title).
+    const name = s(d.name) || s(d.title) || s(d.htmlTitle);
+    const title = s(d.title) || s(d.htmlTitle) || name;
     const authorView = author ? this.authorView(author, b) : null;
     const published = ms(d.publishDate);
+    const url = this.postUrl(p, b);
+    const tz = this.urls.timeZone ?? 'UTC';
     return {
       id: idNum(p.id),
       name,
-      title: name,
-      html_title: s(d.htmlTitle) || name,
+      label: name,
+      title,
+      html_title: s(d.htmlTitle) || title,
+      page_title: s(d.pageTitle) || title,
       slug: slugOf(p),
-      absolute_url: this.postUrl(p, b),
+      absolute_url: url,
+      url,
       post_body: body,
       post_summary: summary,
-      post_list_content: summary,
+      // Its own field; else the summary, without trailing whitespace.
+      post_list_content: typeof d.postListContent === 'string' ? d.postListContent : summary.replace(/\s+$/, ''),
       featured_image: featured,
       featured_image_alt_text: s(d.featuredImageAltText),
       use_featured_image: typeof d.useFeaturedImage === 'boolean' ? d.useFeaturedImage : !!featured,
       post_list_summary_featured_image: featured,
       meta_description: s(d.metaDescription),
       publish_date: published === null ? null : new Date(published),
+      // Text: the date and time in the portal's zone and locale, medium style.
+      publish_date_localized: published === null ? '' : formatStyled(new Date(published), 'datetime', 'medium', tz, this.urls.locale ?? 'en-US'),
+      publish_date_local_time: published === null ? null : new ZonedDate(published, tz),
       created: ms(d.created),
       updated: ms(d.updated),
       state: 'PUBLISHED',
@@ -207,9 +239,12 @@ export class BlogIndex {
       parent_blog: b ? this.groupView(b) : null,
       blog_post_author: authorView,
       blog_author: authorView,
-      author_name: authorView ? authorView.display_name : '',
+      // The post's legacy author name, which is empty for blog authors (checked on a portal).
+      author_name: s(d.authorName),
       tag_list: tags,
       topic_list: tags,
+      // A post prints as Java's toString of HubSpot's BlogPost (checked on a portal).
+      [TO_STRING]: () => `BlogPost ${p.id} ${title}`,
     };
   }
 }
@@ -308,6 +343,11 @@ export function blogPageContent(index: BlogIndex, page: BlogPage): Obj {
       view[`${key}_post_featured_image`] = p ? s(p.data.featuredImage) : null;
       view[`${key}_post_featured_image_alt_text`] = p ? s(p.data.featuredImageAltText) : null;
     }
+    // On a post page, HubSpot wraps the post's name and body in meta-field
+    // wrappers, as the editor does (checked in a blog template preview).
+    // label is the same field as name, and wrapped too.
+    view.name = view.label = new MetaField('name', 'text', s(view.name));
+    view.post_body = new MetaField('post_body', 'rich_text', s(view.post_body));
     return view;
   }
   const group = index.groupView(page.blog);
@@ -369,7 +409,9 @@ function registerGlobals(env: Environment, opts: BlogOptions, indexFor: (ctx: Re
     if (n > LIMIT_MAX) { ctx.warn(`${fn}: HubSpot returns at most ${LIMIT_MAX} posts`); return LIMIT_MAX; }
     return Math.trunc(n);
   };
-  const slugsArg = (v: unknown): string[] => (Array.isArray(v) ? v.map(toStr) : toStr(v ?? '').split(',')).map((x) => x.trim()).filter(Boolean);
+  const slugsArg = (v: unknown): string[] => (Array.isArray(v) ? v.map(toStr) : toStr(v ?? '').split(',')).map((x) => x.trim().toLowerCase()).filter(Boolean);
+  /** Whether a tag is one of these: by slug or by name, in any case (checked on a portal). */
+  const tagIn = (t: BlogObject, want: string[]) => want.includes(slugOf(t).toLowerCase()) || want.includes(s(t.data.name).toLowerCase());
 
   const posts = (fn: string, pick: (index: BlogIndex, blog: BlogObject, list: BlogObject[], args: unknown[], ctx: RenderContext, kwargs: Record<string, unknown>) => BlogObject[] | null, limitAt: number) =>
     function (this: RenderContext, ...raw: unknown[]) {
@@ -379,7 +421,8 @@ function registerGlobals(env: Environment, opts: BlogOptions, indexFor: (ctx: Re
       if (!found) return [];
       const list = pick(found.index, found.blog, found.index.postsOf(found.blog), [a(1, ''), a(2, ''), a(3, 'logical_operator')], this, kwargs);
       if (!list) return [];
-      return list.slice(0, limitArg(this, fn, a(limitAt, 'limit'), 5)).map((p) => found.index.postView(p));
+      // No limit: 10 (HubSpot documents 10 for blog_popular_posts; a portal gave at least 9 for each).
+      return list.slice(0, limitArg(this, fn, a(limitAt, 'limit'), 10)).map((p) => found.index.postView(p));
     };
 
   env.addGlobal('blog_recent_posts', posts('blog_recent_posts', (_i, _b, list) => list, 1));
@@ -389,8 +432,8 @@ function registerGlobals(env: Environment, opts: BlogOptions, indexFor: (ctx: Re
     const mode = op === undefined || op === null ? 'OR' : toStr(op).trim().toUpperCase();
     if (mode !== 'AND' && mode !== 'OR') ctx.warn(`${fn}: the logical operator should be "AND" or "OR", not "${toStr(op)}"; using "OR"`);
     return list.filter((p) => {
-      const have = index.tagsOf(p).map(slugOf);
-      return mode === 'AND' ? want.every((w) => have.includes(w)) : want.some((w) => have.includes(w));
+      const have = index.tagsOf(p);
+      return mode === 'AND' ? want.every((w) => have.some((t) => tagIn(t, [w]))) : have.some((t) => tagIn(t, want));
     });
   }, 2);
   env.addGlobal('blog_recent_tag_posts', tagPosts('blog_recent_tag_posts'));
@@ -399,10 +442,12 @@ function registerGlobals(env: Environment, opts: BlogOptions, indexFor: (ctx: Re
     list.filter((p) => slugOf(index.author(p)) === toStr(slug)), 2));
   env.addGlobal('blog_popular_posts', posts('blog_popular_posts', (index, _b, list, [, slugs, positional], ctx, kwargs) => {
     const timeFrame = kwargs.time_frame ?? positional;
-    // Locally there are no page views: a post's "views" field ranks it, then newest first.
+    // HubSpot ranks by its own page-view analytics. Locally a post's "views"
+    // field ranks it, then newest first.
+    if (!list.some((p) => Number(p.data.views))) ctx.warn('blog_popular_posts: HubSpot ranks posts by its page-view analytics, which the local data doesn\'t have, so they are in newest-first order. Add a "views" number to posts in the snapshot to rank them');
     if (timeFrame !== undefined && timeFrame !== null) ctx.warn(`blog_popular_posts: HubLocal has no page views by date, so the time frame "${toStr(timeFrame)}" is ignored; posts are ranked by their "views" field`);
     const want = slugsArg(slugs);
-    const tagged = want.length ? list.filter((p) => index.tagsOf(p).some((t) => want.includes(slugOf(t)))) : list;
+    const tagged = want.length ? list.filter((p) => index.tagsOf(p).some((t) => tagIn(t, want))) : list;
     return tagged.map((p, i) => ({ p, i, v: Number(p.data.views) || 0 })).sort((x, y) => y.v - x.v || x.i - y.i).map((x) => x.p);
   }, 1));
 
@@ -447,8 +492,16 @@ function registerGlobals(env: Environment, opts: BlogOptions, indexFor: (ctx: Re
       return found ? build(found.index, found.blog, args, this) : '';
     };
   env.addGlobal('blog_all_posts_url', url('blog_all_posts_url', (i, b) => `${i.blogUrl(b)}/all`));
-  env.addGlobal('blog_tag_url', url('blog_tag_url', (i, b, [slug]) => `${i.blogUrl(b)}/tag/${encodeURIComponent(toStr(slug ?? ''))}`));
-  env.addGlobal('blog_author_url', url('blog_author_url', (i, b, [slug]) => `${i.blogUrl(b)}/author/${encodeURIComponent(toStr(slug ?? ''))}`));
+  // A slug in any case finds the tag or author; anything else (a tag's name,
+  // a slug that doesn't exist) gives '' (checked on a portal).
+  env.addGlobal('blog_tag_url', url('blog_tag_url', (i, b, [slug]) => {
+    const t = i.tagBySlug(toStr(slug ?? '').trim().toLowerCase());
+    return t ? `${i.blogUrl(b)}/tag/${encodeURIComponent(slugOf(t))}` : '';
+  }));
+  env.addGlobal('blog_author_url', url('blog_author_url', (i, b, [slug]) => {
+    const a = i.authorBySlug(toStr(slug ?? '').trim().toLowerCase());
+    return a ? `${i.blogUrl(b)}/author/${encodeURIComponent(slugOf(a))}` : '';
+  }));
   env.addGlobal('blog_post_archive_url', url('blog_post_archive_url', (i, b, args, ctx) => {
     const parts: string[] = [];
     for (const [k, v] of args.slice(0, 3).entries()) {
@@ -458,14 +511,14 @@ function registerGlobals(env: Environment, opts: BlogOptions, indexFor: (ctx: Re
     }
     return `${i.blogUrl(b)}/archive${parts.length ? `/${parts.join('/')}` : ''}`;
   }));
+  // On a blog page, the listing's own URL with /page/N, for any N (1 and 0
+  // too). Anywhere else, just "/page/N" (both checked on a portal).
   env.addGlobal('blog_page_link', function (this: RenderContext, n?: unknown) {
     const page = pageFor(this);
     const index = indexFor(this);
-    const blog = page?.blog ?? index?.blog('default');
-    if (!index || !blog) { this.warn('blog_page_link: there is no blog page or default blog to link from'); return ''; }
-    const num = Number(toStr(n ?? 1));
-    const base = `${index.blogUrl(blog)}${page?.base ? `/${page.base}` : ''}`;
-    return Number.isInteger(num) && num > 1 ? `${base}/page/${num}` : base;
+    const num = toStr(n ?? '');
+    if (!page || !index) return `/page/${num}`;
+    return `${index.blogUrl(page.blog)}${page.base ? `/${page.base}` : ''}/page/${num}`;
   });
 
   if (!opts.page) return;

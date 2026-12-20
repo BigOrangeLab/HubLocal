@@ -88,7 +88,7 @@ export function createHublEnvironment(options: HublEnvironmentOptions = {}): Env
   registerTranslations(env);
   registerTheme(env, { themeSettings: opts.themeSettings });
   const site = opts.site?.blogPage && !opts.site.pageType ? { ...opts.site, pageType: 'blog' } : opts.site;
-  const blog = createBlog({ provider: opts.providers?.blog, page: site?.blogPage, urls: { scheme: site?.scheme ?? 'https', domain: site?.domain ?? 'localhost', timeZone: opts.timeZone } });
+  const blog = createBlog({ provider: opts.providers?.blog, page: site?.blogPage, urls: { scheme: site?.scheme ?? 'https', domain: site?.domain ?? 'localhost', timeZone: opts.timeZone, locale: opts.locale, portalId: site?.portalId } });
   registerSite(env, site, { locale: opts.locale, pageContent: blog.content });
   registerEmail(env, site);
   // After registerSite, whose is_listing_view and group it replaces on a blog page.

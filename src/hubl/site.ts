@@ -18,6 +18,7 @@ import { HUBL_OBJECT } from './functions.ts';
 import { checkMenus, type MenuConfig } from './menus.ts';
 import { currentDynamicPage, type DynamicPageConfig } from './dynamic-pages.ts';
 import type { BlogPageConfig } from './blog.ts';
+import { unwrapMetaField } from './meta-field.ts';
 import { SITE_SETTINGS_DEFAULTS } from './site-settings-defaults.ts';
 import { copyTree } from './theme.ts';
 import { beanPropertyName, JAVA_BEAN, JAVA_TYPE, repr, TO_JSON, TO_STRING } from '../core/runtime.ts';
@@ -220,7 +221,8 @@ function requestFor(content: Values, site: SiteConfig): Values {
 
 /** page_meta: the page's SEO fields, each under its camelCase and snake_case name. */
 function pageMetaFor(content: Values, site: SiteConfig): Values {
-  const s = (v: unknown) => (v === null || v === undefined ? '' : v);
+  // page_meta has a field's own value, not the wrapper a template sees in content.
+  const s = (v: unknown) => (v === null || v === undefined ? '' : unwrapMetaField(v));
   const fields: Array<[string, string, unknown]> = [
     ['canonicalUrl', 'canonical_url', content.absolute_url],
     ['htmlTitle', 'html_title', s(content.html_title)],
