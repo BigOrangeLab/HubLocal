@@ -4,13 +4,13 @@
 HubDB and CRM data. The `blog_*` functions read them, and a template can render
 as a blog listing or post page.
 
-> **Partly checked on a portal.** The functions, the fields of posts,
-> authors, tags and blogs, how each prints, and post pages were compared with
-> a real blog in December 2026 (9 posts, rendered in template previews); they
-> match except where this page says otherwise. **Listing pages** (`contents`,
-> paging, tag, author and archive listings) and the default `limit` beyond 9
-> posts are **not checked yet** (#34). Report anything that renders differently
-> on HubSpot.
+> **Checked on HubSpot.** The functions, the fields of posts, authors, tags
+> and blogs, and how each prints were compared with a real blog in December
+> 2026 (template previews). Listing pages (paging, tag, author, archive and
+> `all` listings), post pages, post order and the default `limit` were
+> compared with a live test blog of 15 posts (3 to a page). They match except
+> where this page says otherwise. Report anything that renders differently on
+> HubSpot.
 
 ## Loading posts
 
@@ -58,7 +58,7 @@ posts are kept in the database but never rendered.
 
 | Function | Returns |
 |---|---|
-| `blog_recent_posts(blog, limit)` | The newest posts (at most 200). Without a limit, 10: HubSpot documents 10 for `blog_popular_posts`, and a portal gave all 9 of a blog's posts; more than 10 isn't checked. |
+| `blog_recent_posts(blog, limit)` | The newest posts (at most 200). Without a limit, 10. |
 | `blog_recent_tag_posts(blog, tags, limit, logical_operator)` | The newest posts with any of these tags, or with all of them when `logical_operator` is `"AND"`. A tag is its slug or its name, in any case (`"email-marketing"`, `"Email Marketing"`); give one, a list, or several separated by commas. `blog_recent_topic_posts` is the old name. |
 | `blog_recent_author_posts(blog, author_slug, limit)` | The author's newest posts. |
 | `blog_popular_posts(blog, limit, tags, time_frame)` | Posts by their `views` field, highest first, then newest. HubSpot ranks by its page-view analytics, which a local copy doesn't have, so the order differs unless you set `views` in the snapshot; without any, HubLocal warns. A `time_frame` is ignored, with a warning. |
@@ -66,7 +66,7 @@ posts are kept in the database but never rendered.
 | `blog_authors(blog, limit)` | The authors with posts in the blog, by name. |
 | `blog_total_post_count(blog)` | How many published posts the blog has. |
 | `blog_by_id(id)` | The blog (the fields `parent_blog` has, below). |
-| `blog_post_by_id(id)` | One published post, or nothing with a warning. |
+| `blog_post_by_id(id)` | Any post with that id: published, draft or scheduled (as on HubSpot). Nothing, with a warning, if there is none. |
 | `blog_all_posts_url(blog)` | `<blog URL>/all` |
 | `blog_tag_url(blog, slug)` | `<blog URL>/tag/<slug>`. The slug can be in any case; a tag's name or a slug that doesn't exist gives `''`. |
 | `blog_author_url(blog, slug)` | `<blog URL>/author/<slug>`, or `''` for a slug that doesn't exist. |
@@ -118,43 +118,63 @@ hublocal render templates/blog-post.html --blog default --blog-path analytical-e
 | `page/2` | The listing, page 2 |
 | `tag/<slug>`, `tag/<slug>/page/2` | A tag's listing |
 | `author/<slug>`, `author/<slug>/page/2` | An author's listing |
-| `archive/2026`, `archive/2026/09`, `archive/2026/09/01` (each can take `/page/2`) | Posts from that year, month or day, in the portal's time zone (`--timezone`) |
+| `archive/2026`, `archive/2026/09`, `archive/2026/09/01` | Every post from that year, month or day, on one page, in the portal's time zone (`--timezone`) |
 | `all` | Every post, on one page |
 | anything else | The post whose slug, after the blog's slug, is this (`analytical-engine` for `notes/analytical-engine`) |
 
-A path that names nothing, or a page past the last one, is an error for
-`render` and a 404 in `serve`, as HubSpot shows its 404 page.
+A path that names nothing, a page past the last one, or `page/N` after an
+archive is an error for `render` and a 404 in `serve`, as HubSpot shows its
+404 page.
+
+Posts go newest first. Posts published at the same moment go highest id
+first.
 
 Listing pages set:
 
 | Variable | Value |
 |---|---|
 | `contents` | This page's posts. `contents.total_count` is the number of posts in the listing, and `contents.total_page_count` the number of pages. |
-| `current_page_num` | This page's number |
-| `next_page_num` | The next (older) page's number, or nothing on the last page |
-| `last_page_num` | The previous (newer) page's number, or nothing on page 1 |
+| `current_page_num` | This page's number; 0 on `all` and archives |
+| `next_page_num` | The next (older) page's number; 0 on the last page, `all` and archives |
+| `last_page_num` | The previous (newer) page's number; 0 on page 1, `all` and archives |
 | `topic` | The tag's slug on a tag listing |
-| `tag` | The tag on a tag listing (`name`, `slug`, `id`) |
+| `tag` | The same as `topic`: the tag's slug, not the tag object (`tag.name` is empty) |
 | `blog_author` | The author on an author listing |
-| `contents_topics` | Every tag the blog's posts use |
-| `simple_list_page` | true on `all` |
+| `contents_topics` | The tags of the posts on this page, sorted by name; nothing on an empty listing |
+| `simple_list_page` | true on `all` (false on archives) |
 | `is_listing_view` | true |
 | `group` | The blog |
+| `content` | The blog's listing page (see below) |
 
-A page holds the blog's `postsPerListingPage` posts, or 10.
+A page holds the blog's `postsPerListingPage` posts, or 10. An empty listing
+has `total_page_count` 0. On `all` and archives, `blog_page_link(n)` gives the
+blog's own `/page/n`.
+
+On a listing, `content` is the blog's listing page. It prints as
+`BlogListingPage <id> <html_title>` (or the wrapped name when the title is
+empty). Its `id` is the blog's `listingPageId`. Its `name` is wrapped like a
+post's, and is `listingPageName` from the blog's data, or else
+"`<blog name>` listing page", which is what HubSpot calls the page it makes.
+Its `html_title` is the blog's `htmlTitle`, then ` | <tag name>` or
+` | <author name>`, then ` (<page>)` from page 2 on (not on `all` or
+archives). `page_meta.name` is the blog's public title.
+`builtin_body_classes` is `  hs-content-id-<listing page id> hs-blog-listing hs-blog-id-<blog id>`.
 
 On a post page, `content` is the post, with `previous_post_name`,
 `previous_post_slug`, `previous_post_featured_image` (and `_alt_text`) for the
-next older post and `next_post_*` for the next newer one. **Not checked:** for
-the newest post, a portal gave the blog's oldest post as `next_post_*`, where
-HubLocal gives nothing.
+newest post published before it, and `next_post_*` for the oldest post
+published after it. A post published at the same moment is neither. The
+newest post has no `next_post_*` on a live blog. A template preview on another
+portal gave the blog's oldest post there instead; HubLocal follows the live
+blog.
 
 On a post page, `content.name` (and `content.label`) and `content.post_body`
 print inside HubSpot's editor wrapper, as on HubSpot:
 `<span id="hs_cos_wrapper_name" class="hs_cos_wrapper hs_cos_wrapper_meta_field hs_cos_wrapper_type_text" ...>Title</span>`
 (`hs_cos_wrapper_type_rich_text` for the body). So `<h1>{{ content.name }}</h1>`
-holds a span. `page_meta.name` and the posts from `blog_*` functions aren't
-wrapped. `group` is the blog,
+holds a span. `content.post_list_content` is the same wrapped body.
+`page_meta.name` and the posts from `blog_*` functions aren't wrapped.
+`builtin_body_classes` is `  hs-content-id-<post id> hs-blog-post hs-blog-id-<blog id>`. `group` is the blog,
 and `is_listing_view` is false. `page_meta` and `request` follow the post.
 Fields in `--site`'s `content` are laid over the post.
 
@@ -196,6 +216,5 @@ const env = createHublEnvironment({
   (they render placeholders).
 - Multi-language blog groups, and listing pages limited by membership or
   password.
-- HubSpot's blog body classes (`hs-blog-post`, `hs-blog-id-N`, ...):
-  `builtin_body_classes` gives `hs-blog-page`.
-- Listing pages on HubSpot, and the default `limit` beyond 9 posts (see the note at the top).
+- `contents_topics` on a post page: HubLocal gives every tag the blog uses;
+  not checked.

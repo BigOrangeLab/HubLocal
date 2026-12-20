@@ -133,7 +133,7 @@ Early, but usable for templates that rely on core HubL and HubDB.
 | Drag-and-drop areas (`dnd_area` and the `dnd_*` tags) | ✅ markup checked against a real portal |
 | Dev server with live reload (`hublocal serve`) | ✅ |
 | Menus (`menu()`, `{% menu %}`, from `--site`) | ✅ |
-| Blogs (`blog_*` functions, listing and post pages) from SQLite, with `blog pull` and `blog import` | 🚧 draft: functions and post pages checked on a portal; listing pages not yet |
+| Blogs (`blog_*` functions, listing and post pages) from SQLite, with `blog pull` and `blog import` | 🚧 draft: functions, listing pages and post pages checked on HubSpot |
 | Forms | 🗓 placeholder only |
 
 ## License

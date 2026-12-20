@@ -17,21 +17,21 @@
 // Blog pages (site.blogPage: a blog and a path under it, as a URL would give):
 //   ""                    listing, page 1         "page/2"          listing, page 2
 //   "tag/news[/page/2]"   a tag's listing         "author/ada[/page/2]"  an author's listing
-//   "archive/2026[/11[/2]]"  posts from that year, month or day
+//   "archive/2026[/11[/2]]"  posts from that year, month or day, unpaged
 //   "all"                 every post, unpaged     anything else     the post with that slug
 // Listing pages set contents, contents_topics, current_page_num,
 // next_page_num, last_page_num (the previous page), topic, blog_author,
 // group and is_listing_view; a post page sets content to the post.
 //
-// Checked on a portal (December 2026, template previews of a real blog): the
-// functions, how posts, authors, tags and blogs print, and post pages. Not yet
-// checked: listing pages, and the default limit beyond 9 posts.
+// Checked on HubSpot (December 2026): the functions and how posts, authors,
+// tags and blogs print (template previews of a real blog), and listing pages,
+// post pages, post order and the default limit (a live test blog).
 // See docs/blog.md and #34.
 
 import type { Environment, RenderContext } from '../core/environment.ts';
 import { splitKwargs, toStr, isNum, withListAttrs, ZonedDate, TO_STRING } from '../core/runtime.ts';
 import { formatStyled } from '../core/dates.ts';
-import { MetaField } from './meta-field.ts';
+import { MetaField, PAGE_META_NAME, BODY_CLASSES } from './meta-field.ts';
 import type { BlogObject, BlogProvider } from '../providers/types.ts';
 
 type Obj = Record<string, unknown>;
@@ -53,6 +53,8 @@ export interface BlogPage {
   page: number;
   /** "all" for the unpaged list of every post. */
   all: boolean;
+  /** The listing shows every post at once, with no page numbers: "all" and the archives. */
+  unpaged: boolean;
   /** The listing's own URL path under the blog, without /page/N: "", "tag/news", ... */
   base: string;
 }
@@ -79,6 +81,11 @@ const ms = (v: unknown): number | null => {
   return null;
 };
 const slugOf = (o: BlogObject | null) => s(o?.data.slug);
+/** Numeric ids compare as numbers (they're too big for a double), others as text. */
+const compareIds = (a: string, b: string) => {
+  if (/^\d+$/.test(a) && /^\d+$/.test(b)) { const x = BigInt(a), y = BigInt(b); return x < y ? -1 : x > y ? 1 : 0; }
+  return a < b ? -1 : a > b ? 1 : 0;
+};
 /** An id argument as text: 100.0 (a Double) is "100". */
 const idText = (v: unknown) => (isNum(v) && Number.isInteger(Number(v)) ? String(Number(v)) : toStr(v).trim());
 
@@ -87,6 +94,8 @@ export class BlogIndex {
   readonly blogs: BlogObject[];
   /** Published posts, newest first. */
   readonly posts: BlogObject[];
+  /** Every post, drafts and scheduled posts too (blog_post_by_id finds them). */
+  readonly allPosts: BlogObject[];
   private readonly authors = new Map<string, BlogObject>();
   private readonly tags = new Map<string, BlogObject>();
 
@@ -97,7 +106,11 @@ export class BlogIndex {
     this.blogs = provider.list('blog');
     for (const a of provider.list('author')) this.authors.set(a.id, a);
     for (const t of provider.list('tag')) this.tags.set(t.id, t);
-    this.posts = provider.list('post').filter((p) => isPublished(p, now)).sort((a, b) => (ms(b.data.publishDate) ?? 0) - (ms(a.data.publishDate) ?? 0));
+    // Newest first; posts published at the same moment go highest id first
+    // (checked on a live blog).
+    this.allPosts = provider.list('post');
+    this.posts = this.allPosts.filter((p) => isPublished(p, now))
+      .sort((a, b) => (ms(b.data.publishDate) ?? 0) - (ms(a.data.publishDate) ?? 0) || compareIds(b.id, a.id));
   }
 
   /** A blog by id, or the default (lowest id) for "default" or nothing. */
@@ -292,12 +305,12 @@ export function resolveBlogPage(index: BlogIndex, cfg: BlogPageConfig): BlogPage
     // Past the last page is a 404 on HubSpot; page 1 of an empty listing still shows.
     const last = Math.max(1, Math.ceil(listed.length / pageSizeOf(blog)));
     if (n > last) throw new Error(`"${parts.join('/')}" is past the last page (${last})`);
-    return { blog, post: null, tag: null, author: null, listed, page: n, all: false, base, ...extra };
+    return { blog, post: null, tag: null, author: null, listed, page: n, all: false, unpaged: false, base, ...extra };
   };
   const [head, second, ...rest] = parts;
   if (!head) return page([], '', posts);
   if (head === 'page') return page(parts, '', posts);
-  if (head === 'all' && parts.length === 1) return { ...page([], 'all', posts), all: true };
+  if (head === 'all' && parts.length === 1) return { ...page([], 'all', posts), all: true, unpaged: true };
   if (head === 'tag' && second) {
     const tag = index.tagBySlug(second);
     if (!tag) throw new Error(`no tag has the slug "${second}"`);
@@ -320,23 +333,27 @@ export function resolveBlogPage(index: BlogIndex, cfg: BlogPageConfig): BlogPage
       const got = ymd(t, index.urls.timeZone);
       return date.every((x, i) => Number(x) === got[i]);
     };
-    return page(tail, `archive/${date.join('/')}`, posts.filter(match));
+    // An archive shows all its posts on one page, like "all" (checked on a live blog).
+    if (tail.length) throw new Error(`"${parts.join('/')}" isn't a blog page; an archive has no "page/N"`);
+    return { ...page([], `archive/${date.join('/')}`, posts.filter(match)), unpaged: true };
   }
   const want = parts.join('/');
   const post = posts.find((p) => index.relativeSlug(p, blog) === want);
   if (!post) throw new Error(`no published post in blog "${s(blog.data.name)}" has the slug "${want}"`);
-  return { blog, post, tag: null, author: null, listed: [], page: 1, all: false, base: '' };
+  return { blog, post, tag: null, author: null, listed: [], page: 1, all: false, unpaged: false, base: '' };
 }
 
 /** The page's own `content`: the post, or a listing page's name and URL. */
 export function blogPageContent(index: BlogIndex, page: BlogPage): Obj {
   if (page.post) {
     const view = index.postView(page.post);
-    // Older and newer posts in the same blog: "previous" is older, "next" newer.
+    // "previous" is the newest post published before this one, "next" the
+    // oldest published after it. A post published at the same moment is
+    // neither (checked on a live blog).
     const list = index.postsOf(page.blog);
-    const i = list.indexOf(page.post);
-    const newer = i > 0 ? list[i - 1] : null;
-    const older = i >= 0 && i < list.length - 1 ? list[i + 1] : null;
+    const when = ms(page.post.data.publishDate) ?? 0;
+    const older = list.find((p) => (ms(p.data.publishDate) ?? 0) < when) ?? null;
+    const newer = list.findLast((p) => (ms(p.data.publishDate) ?? 0) > when) ?? null;
     for (const [key, p] of [['next', newer], ['previous', older]] as const) {
       view[`${key}_post_name`] = p ? s(p.data.name) : null;
       view[`${key}_post_slug`] = p ? slugOf(p) : null;
@@ -347,12 +364,30 @@ export function blogPageContent(index: BlogIndex, page: BlogPage): Obj {
     // wrappers, as the editor does (checked in a blog template preview).
     // label is the same field as name, and wrapped too.
     view.name = view.label = new MetaField('name', 'text', s(view.name));
-    view.post_body = new MetaField('post_body', 'rich_text', s(view.post_body));
+    // post_list_content is the whole body, wrapped the same way.
+    view.post_body = view.post_list_content = new MetaField('post_body', 'rich_text', s(view.post_body));
+    (view as Record<symbol, unknown>)[BODY_CLASSES] = `  hs-content-id-${page.post.id} hs-blog-post hs-blog-id-${page.blog.id}`;
     return view;
   }
+  // A listing shows the blog's listing page: its own name (wrapped), and the
+  // blog's HTML title with the tag or author and the page number after it,
+  // as a live blog showed. page_meta.name stays the blog's title.
+  const d = page.blog.data;
   const group = index.groupView(page.blog);
+  const id = s(d.listingPageId) || page.blog.id;
+  // The listing page's name isn't in the blog's data. HubSpot names the page
+  // it makes "<blog name> listing page"; listingPageName overrides that.
+  const name = new MetaField('name', 'text', s(d.listingPageName) || `${s(d.name)} listing page`);
+  const who = page.tag ? s(page.tag.data.name) : page.author ? s(index.authorView(page.author, page.blog).display_name) : '';
+  const htmlTitle = page.unpaged ? s(d.htmlTitle) : `${s(d.htmlTitle)}${who ? ` | ${who}` : ''}${page.page > 1 ? ` (${page.page})` : ''}`;
   const url = `${index.blogUrl(page.blog)}${page.base ? `/${page.base}` : ''}${page.page > 1 ? `/page/${page.page}` : ''}`;
-  return { name: group.public_title, html_title: group.html_title, meta_description: group.description, absolute_url: url, slug: url.replace(/^\w+:\/\/[^/]+\/?/, '') };
+  return {
+    id: idNum(id), name, label: name, html_title: htmlTitle, meta_description: group.description,
+    absolute_url: url, slug: url.replace(/^\w+:\/\/[^/]+\/?/, ''), state: 'PUBLISHED',
+    [PAGE_META_NAME]: group.public_title,
+    [BODY_CLASSES]: `  hs-content-id-${id} hs-blog-listing hs-blog-id-${page.blog.id}`,
+    [TO_STRING]: () => `BlogListingPage ${id} ${htmlTitle || name.toString()}`,
+  };
 }
 
 export interface BlogOptions { provider?: BlogProvider; page?: BlogPageConfig; urls: Urls }
@@ -481,8 +516,9 @@ function registerGlobals(env: Environment, opts: BlogOptions, indexFor: (ctx: Re
   env.addGlobal('blog_post_by_id', function (this: RenderContext, id?: unknown) {
     const index = indexFor(this);
     if (!index) { this.warn('blog_post_by_id: no blog data source configured'); return null; }
-    const p = index.posts.find((x) => x.id === idText(id));
-    if (!p) { this.warn(`blog_post_by_id: no published post has the id "${toStr(id)}"`); return null; }
+    // Any post, drafts and scheduled posts too (checked on a portal).
+    const p = index.allPosts.find((x) => x.id === idText(id));
+    if (!p) { this.warn(`blog_post_by_id: no post has the id "${toStr(id)}"`); return null; }
     return index.postView(p);
   });
 
@@ -518,15 +554,18 @@ function registerGlobals(env: Environment, opts: BlogOptions, indexFor: (ctx: Re
     const index = indexFor(this);
     const num = toStr(n ?? '');
     if (!page || !index) return `/page/${num}`;
-    return `${index.blogUrl(page.blog)}${page.base ? `/${page.base}` : ''}/page/${num}`;
+    // The all-posts page and the archives link to the blog's own pages.
+    const base = page.unpaged ? '' : page.base;
+    return `${index.blogUrl(page.blog)}${base ? `/${base}` : ''}/page/${num}`;
   });
 
   if (!opts.page) return;
   // Blog page variables. contents is the listing's page of posts, with
   // total_count and total_page_count; it's empty on a post page.
   const listing = (ctx: RenderContext) => { const p = pageFor(ctx); return p && !p.post ? p : null; };
-  const pageSize = (p: BlogPage) => (p.all ? Math.max(p.listed.length, 1) : pageSizeOf(p.blog));
-  const lastPage = (p: BlogPage) => Math.max(1, Math.ceil(p.listed.length / pageSize(p)));
+  const pageSize = (p: BlogPage) => (p.unpaged ? Math.max(p.listed.length, 1) : pageSizeOf(p.blog));
+  // An empty listing has 0 pages (checked on a live blog's empty archive).
+  const lastPage = (p: BlogPage) => Math.ceil(p.listed.length / pageSize(p));
   env.addLazyGlobal('contents', (ctx) => {
     const p = listing(ctx);
     const index = indexFor(ctx);
@@ -535,19 +574,29 @@ function registerGlobals(env: Environment, opts: BlogOptions, indexFor: (ctx: Re
     const list = p.listed.slice((p.page - 1) * size, p.page * size).map((x) => index.postView(x));
     return withListAttrs(list, { total_count: p.listed.length, total_page_count: lastPage(p) });
   });
+  // The tags of the posts on this page of the listing, by name (a live blog
+  // showed only the shown posts' tags). Elsewhere, every tag the blog uses.
   env.addLazyGlobal('contents_topics', (ctx) => {
     const p = pageFor(ctx);
     const index = indexFor(ctx);
     if (!p || !index) return [];
+    const size = pageSize(p);
+    const shown = p.post ? index.postsOf(p.blog) : p.listed.slice((p.page - 1) * size, p.page * size);
     const used = new Set<BlogObject>();
-    for (const post of index.postsOf(p.blog)) for (const t of index.tagsOf(post)) used.add(t);
-    return [...used].map((t) => index.tagView(t));
+    for (const post of shown) for (const t of index.tagsOf(post)) used.add(t);
+    // With no posts there's no list at all: it prints as nothing, not [].
+    if (!shown.length) return null;
+    return [...used].sort((x, y) => s(x.data.name).localeCompare(s(y.data.name))).map((t) => index.tagView(t));
   });
-  env.addLazyGlobal('current_page_num', (ctx) => listing(ctx)?.page ?? null);
-  env.addLazyGlobal('next_page_num', (ctx) => { const p = listing(ctx); return p && p.page < lastPage(p) ? p.page + 1 : null; });
-  env.addLazyGlobal('last_page_num', (ctx) => { const p = listing(ctx); return p && p.page > 1 ? p.page - 1 : null; });
+  // On a listing, a page number that doesn't exist is 0, and the all-posts
+  // page and archives have no page numbers: all three are 0 (checked on a
+  // live blog).
+  env.addLazyGlobal('current_page_num', (ctx) => { const p = listing(ctx); return p ? (p.unpaged ? 0 : p.page) : null; });
+  env.addLazyGlobal('next_page_num', (ctx) => { const p = listing(ctx); return p ? (!p.unpaged && p.page < lastPage(p) ? p.page + 1 : 0) : null; });
+  env.addLazyGlobal('last_page_num', (ctx) => { const p = listing(ctx); return p ? (p.unpaged ? 0 : p.page - 1) : null; });
+  // topic and tag are both the tag's slug: tag isn't the tag object.
   env.addLazyGlobal('topic', (ctx) => slugOf(listing(ctx)?.tag ?? null) || null);
-  env.addLazyGlobal('tag', (ctx) => { const p = listing(ctx); const i = indexFor(ctx); return p?.tag && i ? i.tagView(p.tag) : null; });
+  env.addLazyGlobal('tag', (ctx) => slugOf(listing(ctx)?.tag ?? null) || null);
   env.addLazyGlobal('blog_author', (ctx) => { const p = listing(ctx); const i = indexFor(ctx); return p?.author && i ? i.authorView(p.author, p.blog) : null; });
   env.addLazyGlobal('is_listing_view', (ctx) => !!listing(ctx));
   env.addLazyGlobal('simple_list_page', (ctx) => !!listing(ctx)?.all);

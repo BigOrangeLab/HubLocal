@@ -18,7 +18,7 @@ import { HUBL_OBJECT } from './functions.ts';
 import { checkMenus, type MenuConfig } from './menus.ts';
 import { currentDynamicPage, type DynamicPageConfig } from './dynamic-pages.ts';
 import type { BlogPageConfig } from './blog.ts';
-import { unwrapMetaField } from './meta-field.ts';
+import { unwrapMetaField, PAGE_META_NAME, BODY_CLASSES } from './meta-field.ts';
 import { SITE_SETTINGS_DEFAULTS } from './site-settings-defaults.ts';
 import { copyTree } from './theme.ts';
 import { beanPropertyName, JAVA_BEAN, JAVA_TYPE, repr, TO_JSON, TO_STRING } from '../core/runtime.ts';
@@ -228,7 +228,7 @@ function pageMetaFor(content: Values, site: SiteConfig): Values {
     ['htmlTitle', 'html_title', s(content.html_title)],
     ['metaDescription', 'meta_description', s(content.meta_description)],
     ['metaKeywords', 'meta_keywords', s(content.meta_keywords)],
-    ['name', 'name', s(content.name)],
+    ['name', 'name', s(PAGE_META_NAME in content ? (content as Record<symbol, unknown>)[PAGE_META_NAME] : content.name)],
     ['featuredImageUrl', 'featured_image_url', s(content.featured_image)],
     ['featuredImageAltText', 'featured_image_alt_text', s(content.featured_image_alt_text)],
     ['featuredImageWidth', 'featured_image_width', 0],
@@ -264,7 +264,10 @@ export function registerSite(env: Environment, site: SiteConfig = {}, opts: { lo
   env.addLazyGlobal('request', (ctx) => requestFor(content(ctx), site));
   env.addLazyGlobal('page_meta', (ctx) => pageMetaFor(content(ctx), site));
   // An email has no "-page" classes (hs_email_content).
-  env.addLazyGlobal('builtin_body_classes', (ctx) => (site.pageType === 'email' ? `  hs-content-id-${String(content(ctx).id)} hs-email ` : `  hs-content-id-${String(content(ctx).id)} hs-${site.pageType ?? 'landing'}-page hs-page `));
+  env.addLazyGlobal('builtin_body_classes', (ctx) => {
+    const own = (content(ctx) as Record<symbol, unknown>)[BODY_CLASSES];
+    return typeof own === 'string' ? own : site.pageType === 'email' ? `  hs-content-id-${String(content(ctx).id)} hs-email ` : `  hs-content-id-${String(content(ctx).id)} hs-${site.pageType ?? 'landing'}-page hs-page `;
+  });
   const portal = site.portalId ?? 0;
   // site.variables can replace any global of the same name, functions included.
   env.addGlobal('hub_id', portal);

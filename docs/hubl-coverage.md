@@ -113,11 +113,11 @@ Methods on lists and dicts (`append`, `pop`, `update`, ...) aren't listed; see
 | `blog_all_posts_url` | yes, from a local blog ([Blogs](blog.md)), checked on a portal |
 | `blog_author_url` | yes, from a local blog ([Blogs](blog.md)), checked on a portal |
 | `blog_authors` | yes, from a local blog ([Blogs](blog.md)), checked on a portal |
-| `blog_by_id` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_by_id` | yes, from a local blog ([Blogs](blog.md)), checked on a portal |
 | `blog_page_link` | yes, from a local blog ([Blogs](blog.md)), checked on a portal |
 | `blog_popular_posts` | yes, from a local blog ([Blogs](blog.md)); HubSpot's ranking uses page views, which a local copy lacks |
 | `blog_post_archive_url` | yes, from a local blog ([Blogs](blog.md)), checked on a portal |
-| `blog_post_by_id` | yes, from a local blog ([Blogs](blog.md)); not checked on a portal |
+| `blog_post_by_id` | yes, from a local blog ([Blogs](blog.md)), checked on a portal |
 | `blog_recent_author_posts` | yes, from a local blog ([Blogs](blog.md)), checked on a portal |
 | `blog_recent_posts` | yes, from a local blog ([Blogs](blog.md)), checked on a portal |
 | `blog_recent_tag_posts` | yes, from a local blog ([Blogs](blog.md)), checked on a portal |

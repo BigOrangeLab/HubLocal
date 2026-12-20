@@ -125,7 +125,7 @@ hublocal render templates/blog-post.html --blog default --blog-path my-post
 
 In `serve`, a route `{"/blog": {"template": "...listing.html", "postTemplate": "...post.html", "blog": "default"}}`
 serves the listing, `page/N`, `tag/<slug>`, `author/<slug>` and posts. Only
-published posts render. Functions and post pages are checked against a real blog; listing pages aren't yet. On a post page `content.name` and `content.post_body` print inside HubSpot's `hs_cos_wrapper` span. See `docs/blog.md`.
+published posts render. Functions, listing pages and post pages are checked against HubSpot. Archives and `all` are unpaged (page numbers 0), and `tag` is the tag's slug. On a post page `content.name` and `content.post_body` print inside HubSpot's `hs_cos_wrapper` span. See `docs/blog.md`.
 
 ## HubDB data
 

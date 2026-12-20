@@ -17,3 +17,13 @@ export class MetaField extends SafeString {
 
 /** A field's own value: a MetaField without its wrapper, anything else as it is. */
 export const unwrapMetaField = (v: unknown): unknown => (v instanceof MetaField ? v.plain : v);
+
+/**
+ * Keys a page's content object can carry for what site.ts builds from it,
+ * when that differs from content's own fields. A blog listing page's
+ * page_meta.name is the blog's title, not the listing page's name, and blog
+ * pages have their own body classes (both checked on a live blog). Symbol
+ * keys survive the spread into content and don't show when it prints.
+ */
+export const PAGE_META_NAME = Symbol('hubl.page-meta-name');
+export const BODY_CLASSES = Symbol('hubl.body-classes');

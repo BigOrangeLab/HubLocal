@@ -100,7 +100,10 @@ describe('blog functions', () => {
   test('unknown blog or post warns and gives nothing', () => {
     assert.equal(out('{{ blog_recent_posts(999, 5)|length }}'), '0');
     assert.match(warnings('{{ blog_recent_posts(999, 5) }}')[0], /no blog with id "999"/);
-    assert.match(warnings('{{ blog_post_by_id(403) }}')[0], /no published post has the id "403"/);
+    assert.match(warnings('{{ blog_post_by_id(999) }}')[0], /no post has the id "999"/);
+  });
+  test('blog_post_by_id finds drafts and scheduled posts too', () => {
+    assert.equal(out('{{ blog_post_by_id(403).name }}|{{ blog_post_by_id(404).name }}|{{ blog_recent_posts("default", 10)|length }}'), 'Draft|Scheduled|3');
   });
   test('without a blog provider, functions warn', () => {
     const env = createHublEnvironment({ loader: new MemoryLoader({ 't.html': '{{ blog_recent_posts("default", 3)|length }}' }) });
@@ -113,25 +116,61 @@ describe('blog functions', () => {
 describe('blog pages', () => {
   test('listing: contents, paging, group', () => {
     const t = '{{ is_listing_view }}|{{ group.public_title }}|{{ contents|map(attribute="id")|join(",") }}|{{ current_page_num }}|{{ next_page_num }}|{{ last_page_num }}|{{ contents.total_page_count }}|{{ contents.total_count }}';
-    assert.equal(out(t, { blog: 'default' }), 'true|Field Notes|402,401|1|2||2|3');
-    assert.equal(out(t, { blog: 'default', path: 'page/2' }), 'true|Field Notes|400|2||1|2|3');
+    // A page number that doesn't exist is 0 (last_page_num is the previous page).
+    assert.equal(out(t, { blog: 'default' }), 'true|Field Notes|402,401|1|2|0|2|3');
+    assert.equal(out(t, { blog: 'default', path: 'page/2' }), 'true|Field Notes|400|2|0|1|2|3');
     assert.equal(out('{{ blog_page_link(2) }}', { blog: 'default', path: 'tag/engines' }), 'https://www.example.com/notes/tag/engines/page/2');
   });
   test('tag, author, archive and all listings', () => {
-    assert.equal(out('{{ topic }}|{{ tag.name }}|{{ contents|map(attribute="id")|join(",") }}', { path: 'tag/engines' }), 'engines|Engines|402,400');
+    // tag is the tag's slug, like topic, not the tag object.
+    assert.equal(out('{{ topic }}|{{ tag }}|{{ tag.name }}|{{ contents|map(attribute="id")|join(",") }}', { path: 'tag/engines' }), 'engines|engines||402,400');
     assert.equal(out('{{ blog_author.display_name }}|{{ contents|map(attribute="id")|join(",") }}', { path: 'author/grace-hopper' }), 'Grace Hopper|401');
     assert.equal(out('{{ contents|map(attribute="id")|join(",") }}', { path: 'archive/2026/10' }), '401');
-    assert.equal(out('{{ contents|map(attribute="id")|join(",") }}|{{ last_page_num }}', { path: 'archive/2026/page/2' }), '400|1');
-    assert.equal(out('{{ contents|map(attribute="id")|join(",") }}', { path: 'archive/2026/9/page/1' }), '400');
-    assert.equal(out('{{ simple_list_page }}|{{ contents|length }}|{{ next_page_num }}', { path: 'all' }), 'true|3|');
+    // Archives and "all" show every post on one page, with no page numbers.
+    const unpaged = '{{ contents|map(attribute="id")|join(",") }}|{{ current_page_num }}|{{ next_page_num }}|{{ last_page_num }}|{{ contents.total_page_count }}|{{ simple_list_page }}|{{ blog_page_link(2) }}';
+    assert.equal(out(unpaged, { path: 'archive/2026' }), '402,401,400|0|0|0|1|false|https://www.example.com/notes/page/2');
+    assert.equal(out(unpaged, { path: 'archive/2026/9' }), '400|0|0|0|1|false|https://www.example.com/notes/page/2');
+    assert.equal(out(unpaged, { path: 'all' }), '402,401,400|0|0|0|1|true|https://www.example.com/notes/page/2');
+    assert.match(warnings('{{ contents|length }}', { path: 'archive/2026/page/2' })[0], /an archive has no "page\/N".*404/);
+    // An empty listing has no pages and no topics.
+    assert.equal(out('{{ contents|length }}|{{ contents.total_page_count }}|{{ next_page_num }}|{{ contents_topics }}', { path: 'archive/2025' }), '0|0|0|');
   });
   test('post page: content is the post, with neighbours', () => {
     const t = '{{ is_listing_view }}|{{ content.name|striptags }}|{{ content.id }}|{{ content.previous_post_slug }}|{{ content.next_post_slug }}|{{ page_meta.html_title }}|{{ request.path }}';
     assert.equal(out(t, { path: 'a-0' }), 'false|A-0 and After|401|notes/analytical-engine|notes/note-g|A-0 and After|/notes/a-0');
-    assert.match(out('{{ builtin_body_classes }}', { path: 'a-0' }), /hs-blog-page/);
+    assert.equal(out('{{ builtin_body_classes }}', { path: 'a-0' }), '  hs-content-id-401 hs-blog-post hs-blog-id-100');
     // On a post page, name and post_body come in HubSpot's meta-field wrappers.
     assert.equal(out('{{ content.name }}', { path: 'a-0' }), '<span id="hs_cos_wrapper_name" class="hs_cos_wrapper hs_cos_wrapper_meta_field hs_cos_wrapper_type_text" style="" data-hs-cos-general-type="meta_field" data-hs-cos-type="text" >A-0 and After</span>');
     assert.match(out('{{ content.post_body }}', { path: 'a-0' }), /^<span id="hs_cos_wrapper_post_body" class="hs_cos_wrapper hs_cos_wrapper_meta_field hs_cos_wrapper_type_rich_text" [^>]* >[\s\S]*<\/span>$/);
+  });
+  test('post page: post_list_content is the wrapped body', () => {
+    assert.equal(out('{{ content.post_list_content == content.post_body }}|{{ content.post_list_content|striptags|trim }}', { path: 'a-0' }), 'true|The first compiler.');
+  });
+  test('listing page: content is the blog\'s listing page', () => {
+    const t = '{{ content }}|{{ content.html_title }}|{{ content.name|striptags }}|{{ page_meta.name }}|{{ page_meta.html_title }}|{{ builtin_body_classes }}';
+    // The HTML title is the blog's, then the tag or author and the page number.
+    assert.equal(out(t, { path: '' }), 'BlogListingPage 100 Field Notes | Example Co|Field Notes | Example Co|Field Notes listing page|Field Notes|Field Notes | Example Co|  hs-content-id-100 hs-blog-listing hs-blog-id-100');
+    assert.equal(out('{{ content.html_title }}', { path: 'page/2' }), 'Field Notes | Example Co (2)');
+    assert.equal(out('{{ content.html_title }}', { path: 'tag/engines' }), 'Field Notes | Example Co | Engines');
+    assert.equal(out('{{ content }}', { path: 'author/ada-lovelace' }), 'BlogListingPage 100 Field Notes | Example Co | Ada Lovelace');
+    assert.equal(out('{{ content.html_title }}', { path: 'all' }), 'Field Notes | Example Co');
+    // The name comes wrapped, as a post's does.
+    assert.match(out('{{ content.name }}', { path: '' }), /^<span id="hs_cos_wrapper_name" [^>]* >Field Notes listing page<\/span>$/);
+  });
+  test('contents_topics: the tags of the posts on this page, by name', () => {
+    assert.equal(out('{{ contents_topics|map(attribute="slug")|join(",") }}', { path: 'page/2' }), 'engines');
+    assert.equal(out('{{ contents_topics|map(attribute="name")|join(",") }}', { path: 'all' }), 'Compilers,Engines');
+  });
+  test('posts published at the same moment: highest id first, and never each other\'s neighbours', () => {
+    const s = new SqliteBlog();
+    const at = (id: number, publishDate: string) => ({ id, contentGroupId: '1', name: `p${id}`, slug: `b/p${id}`, publishDate, state: 'PUBLISHED' });
+    importBlogJson(s, { blogs: [{ id: 1, slug: 'b' }], posts: [at(5, '2026-01-01T00:00:00Z'), at(30, '2026-02-01T00:00:00Z'), at(200, '2026-02-01T00:00:00Z'), at(40, '2026-02-01T00:00:00Z'), at(7, '2026-03-01T00:00:00Z')] });
+    const show = (src: string, path: string) => createHublEnvironment({ loader: new MemoryLoader({ 't.html': src }), providers: { blog: s }, site: { blogPage: { path } } }).getTemplate('t.html').renderWithDetails({}).output;
+    assert.equal(show('{{ contents|map(attribute="id")|join(",") }}', 'all'), '7,200,40,30,5');
+    // 200 and 30 were published with 40: previous is older, next is newer.
+    assert.equal(show('{{ content.previous_post_name }}|{{ content.next_post_name }}', 'p40'), 'p5|p7');
+    assert.equal(show('{{ content.previous_post_name }}', 'p7'), 'p200');
+    assert.equal(show('{{ content.next_post_name }}', 'p5'), 'p30');
   });
   test('a path that names nothing warns once, as HubSpot 404s', () => {
     const w = warnings('{{ content.name }}{{ contents|length }}', { path: 'nope' });
@@ -208,16 +247,16 @@ describe('blog archives use the portal time zone everywhere', async () => {
 
   test('render --timezone', () => {
     const cli = fileURLToPath(new URL('../src/cli/index.ts', import.meta.url));
-    const r = spawnSync(process.execPath, [cli, 'render', 'l.html', '--db', db, '--timezone', 'America/New_York', '--blog', 'default', '--blog-path', 'archive/2026/10/page/2'], { cwd: dir, encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [cli, 'render', 'l.html', '--db', db, '--timezone', 'America/New_York', '--blog', 'default', '--blog-path', 'archive/2026/10'], { cwd: dir, encoding: 'utf8' });
     assert.equal(r.stderr, '');
-    assert.equal(r.stdout, '3');
+    assert.equal(r.stdout, '2,3');
   });
   test('serve with a time zone', async () => {
     const dev = createDevServer({ root: dir, reload: false, routes: { '/t': { template: 'l.html', blog: 'default' } }, env: { providers: { blog: new SqliteBlog(db, { readOnly: true }) }, timeZone: 'America/New_York' } });
     await new Promise<void>((done) => dev.server.listen(0, '127.0.0.1', () => done()));
     const base = `http://127.0.0.1:${(dev.server.address() as { port: number }).port}`;
     try {
-      assert.equal(await (await fetch(`${base}/t/archive/2026/10/page/2`)).text(), '3');
+      assert.equal(await (await fetch(`${base}/t/archive/2026/10`)).text(), '2,3');
       assert.equal((await fetch(`${base}/t/archive/2026/13`)).status, 404);
     } finally { await dev.close(); }
   });
