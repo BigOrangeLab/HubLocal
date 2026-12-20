@@ -186,7 +186,7 @@ export function contentFor(ctx: RenderContext, site: SiteConfig, page: Values | 
  * On a dynamic page's row, the page title is the row's hs_name, as a
  * published row page's page_meta.html_title showed; the listing page keeps
  * the page's own. (content.html_title follows it here, since page_meta is
- * built from content; that part is unverified.)
+ * built from content, as a published row page showed.)
  */
 function rowTitle(ctx: RenderContext, site: SiteConfig): Values {
   if (!site.dynamicPage) return {};
@@ -258,7 +258,10 @@ export function registerSite(env: Environment, site: SiteConfig = {}, opts: { lo
     if (!isObj(given)) return base;
     const slug = typeof given.slug === 'string' ? given.slug : base.slug;
     const scheme = site.scheme ?? 'https';
-    return { ...base, absolute_url: `${scheme}://${site.domain ?? 'localhost'}/${String(slug)}`, ...given };
+    const out: Values = { ...base, absolute_url: `${scheme}://${site.domain ?? 'localhost'}/${String(slug)}`, ...given };
+    // A given name replaces the page's, so page_meta.name follows it too.
+    if ('name' in given) delete (out as Record<symbol, unknown>)[PAGE_META_NAME];
+    return out;
   };
   env.addLazyGlobal('content', (ctx) => contentFor(ctx, site, pageContent(ctx)));
   env.addLazyGlobal('request', (ctx) => requestFor(content(ctx), site));

@@ -4,7 +4,7 @@
   label: HubLocal dynamic page check
 -->
 <!doctype html>
-<html><head><meta charset="utf-8"><title>{{ content.html_title }}</title>{{ standard_header_includes }}</head>
+<html><head><meta charset="utf-8"><title>{{ content.html_title }}</title><meta name="robots" content="noindex, nofollow">{{ standard_header_includes }}</head>
 <body>
 <pre id="hublocal-check"><!--hl-->
 table={{ dynamic_page_hubdb_table_id }}|{{ dynamic_page_hubdb_table_id is number }}
@@ -12,7 +12,7 @@ level={{ dynamic_page_route_level }}
 {% set r = dynamic_page_hubdb_row %}row={{ r is defined }}|{{ r is none }}|{{ r.hs_id is number }}|{{ r.hs_path }}|{{ r.hs_name }}|{{ r.title }}|{{ r.num }}|{{ r.hs_child_table_id }}
 {% if dynamic_page_route_level == 0 %}listing={% for x in hubdb_table_rows(dynamic_page_hubdb_table_id) %}{{ x.hs_path }}:{{ x.hs_child_table_id }},{% endfor %}{% endif %}
 path={{ request.path }}|{{ request.path_param_dict }}
-title={{ page_meta.html_title }}
+title={{ page_meta.html_title }}|{{ content.html_title }}|{{ content.name }}|{{ content.label }}|{{ page_meta.meta_description }}
 <!--/hl--></pre>
 {{ standard_footer_includes }}
 </body></html>

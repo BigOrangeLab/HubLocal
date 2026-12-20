@@ -18,6 +18,7 @@ import type { Environment, RenderContext } from '../core/environment.ts';
 import type { ContentProvider } from '../providers/types.ts';
 import type { SiteConfig } from './site.ts';
 import { namelessTagId, parseLiteral, type ArgValue } from './modules.ts';
+import { MetaField, PAGE_META_NAME } from './meta-field.ts';
 
 export type PageRecord = Record<string, unknown>;
 type Obj = Record<string, unknown>;
@@ -252,10 +253,14 @@ export function pageSiteConfig(p: PageRecord, site: SiteConfig = {}): SiteConfig
   const created = date(p.createdAt ?? p.created);
   const updated = date(p.updatedAt ?? p.updated);
   const tpl = pageTemplate(p);
+  // A published page wraps its name (and label, the same field) in a meta-field
+  // wrapper, dynamic or not; page_meta.name stays plain (checked on published pages, #36).
+  const name = typeof p.name === 'string' ? new MetaField('name', 'text', p.name) : null;
   const content: Obj = {
     id,
-    name: p.name ?? null,
-    label: p.name ?? null,
+    name,
+    label: name,
+    ...(name ? { [PAGE_META_NAME]: p.name } : {}),
     html_title: p.htmlTitle ?? '',
     meta_description: p.metaDescription ?? null,
     slug,

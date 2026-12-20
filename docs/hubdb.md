@@ -307,18 +307,21 @@ A dynamic page pulled with `content pull` knows its table: `hublocal render
 in the page's editor (see [Rendering a pulled page](content.md#rendering-a-pulled-page)).
 
 In a template preview, where there's no dynamic page, all three variables
-are undefined, as on HubSpot (checked on a portal). The values on a real
-dynamic page come from HubSpot's documentation and haven't been checked
-against a published page yet. Neither has the table id on a child row page,
-whether `hs_path` matches ignoring case (it does here), or
-`request.path_param_dict` on a dynamic page (`{}` here).
+are undefined, as on HubSpot (checked on a portal). On a published dynamic
+page, the listing page and its row pages give the values above, checked with
+`oracle/hubspot/dynamic-check.ts` (#36): the table id (a number), the route
+level, the row and its columns, `hs_child_table_id` 0, the listing's rows,
+and `request.path_param_dict` `{}`. Still unchecked: child-table pages (the
+table id on a child row page), and whether `hs_path` matches ignoring case
+(it does here).
 
 On a row page (and a child row page), the page title is the row's `hs_name`:
-`page_meta.html_title` gives it, as published row pages showed (#36). The
-listing page keeps the page's own title, and so does a row whose `hs_name` is
-empty. Locally `content.html_title` gives the row's title too, which hasn't
-been checked; `content.name` and the meta description stay the page's (also
-unchecked).
+`page_meta.html_title` and `content.html_title` both give it. The listing
+page keeps the page's own title, and so does a row whose `hs_name` is empty.
+`content.name` (and `content.label`) stay the page's name, and the meta
+description stays the page's. As on any published page, `content.name` is
+in a meta-field wrapper (`<span id="hs_cos_wrapper_name" ...>`) when a
+pulled page is rendered; `page_meta.name` is plain.
 
 ## Not yet supported
 
