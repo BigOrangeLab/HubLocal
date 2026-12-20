@@ -197,7 +197,7 @@ export function registerContent(env: Environment, provider: ContentProvider | un
     if (!found) {
       ctx.warn(provider
         ? `${fn}(${key}): no ${kind} with that id in the database; HubSpot gives null for a missing ${kind}`
-        : `${fn}(${key}): no ${kind}s are loaded; import some with "hublocal content import" or "hublocal content pull"`);
+        : `${fn}(${key}): no ${kind}s are loaded${kind === 'page' ? ', and no blog post or listing page has that id' : ''}; import some with "hublocal content import" or "hublocal content pull"`);
       return null;
     }
     return kind === 'page' ? pageContent(found, site) : fileValue(found, site);
@@ -217,7 +217,7 @@ export function registerContent(env: Environment, provider: ContentProvider | un
       else if (found) out.set(key, kind === 'page' ? pageContent(found, site) : fileValue(found, site));
       else ctx.warn(provider
         ? `${fn}: no ${kind} with id ${key} in the database, so HubSpot leaves it out`
-        : `${fn}: no ${kind}s are loaded; import some with "hublocal content import" or "hublocal content pull"`);
+        : `${fn}: no ${kind}s are loaded${kind === 'page' ? `, and no blog post or listing page has id ${key}` : ''}; import some with "hublocal content import" or "hublocal content pull"`);
     }
     // Both are a Java HashMap of Long ids on HubSpot (hs_file_by_id_print; content_by_ids with 16 blog posts on a portal).
     if (out.size > 1) {
