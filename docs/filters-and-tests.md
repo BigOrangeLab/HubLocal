@@ -48,7 +48,7 @@ as on HubSpot.
 
 | Filter | Description |
 |---|---|
-| `escape`, `e`, `escape_html`, `escape_attr`, `forceescape` | HTML-escape `& < > " '`. The result is marked safe. |
+| `escape`, `e`, `escape_html`, `escape_attr`, `forceescape` | HTML-escape `& < > " '`. The result is marked safe. Unlike Jinja2, `escape` and `e` escape a value that's already marked safe (`"<b>"\|safe\|escape` gives `&lt;b&gt;`), and escaping twice escapes twice. |
 | `safe` | Mark a value as safe, so `autoescape` won't escape it. |
 | `unescape_html` | Decode HTML entities. |
 | `escapejs` | Escape for a JS string. `"` and `\` get backslashes. Control characters, non-ASCII and `< > & '` become `\uXXXX`, as on HubSpot. |

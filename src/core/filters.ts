@@ -780,8 +780,10 @@ export const defaultFilters: Record<string, Filter> = {
 
   // ---- escaping ---------------------------------------------------------
   safe: (v) => markSafe(v),
-  escape: (v) => (v instanceof SafeString ? v : new SafeString(escapeHtml(toStr(v)))),
-  e: (v) => (v instanceof SafeString ? v : new SafeString(escapeHtml(toStr(v)))),
+  // escape escapes a value even when it's marked safe, and escapes it again
+  // when it's already escaped (Jinjava and HubSpot both do).
+  escape: (v) => new SafeString(escapeHtml(toStr(v))),
+  e: (v) => new SafeString(escapeHtml(toStr(v))),
   escape_html: (v) => new SafeString(escapeHtml(toStr(v))),
   forceescape: (v) => new SafeString(escapeHtml(toStr(v))),
   escape_attr: (v) => new SafeString(escapeHtml(toStr(v))),

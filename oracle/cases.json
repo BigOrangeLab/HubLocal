@@ -2546,5 +2546,10 @@
   "name": "cycle_parse_error",
   "template": "A{% for i in [1,2,3] %}{% cycle \"a\"|lower is string, \"b\" %}{% endfor %}B{% for i in [1,2] %}{% cycle 1 < 2 < 3, \"b\" %}{% endfor %}C",
   "context": {}
+ },
+{
+  "name": "f_escape_safe",
+  "template": "[{{ '<b>x</b>'|safe|escape }}][{{ '<b>'|safe|e }}][{{ '<b>'|safe|forceescape }}][{{ '<b>'|escape|escape }}][{% set s = '<i>'|safe %}{{ s|escape_html }}]",
+  "context": {}
  }
 ]

@@ -32,6 +32,10 @@ describe('string filters', () => {
 
 describe('escaping', () => {
   test('escape / safe', () => assert.equal(r('{{ "<a>"|escape }}'), '&lt;a&gt;'));
+  // Unlike Jinja2, a value marked safe is escaped too, and escaping twice
+  // escapes twice (the f_escape_safe oracle case, on Jinjava and a portal).
+  test('escape escapes safe values, and escapes again', () =>
+    assert.equal(r('{{ "<b>"|safe|escape }}|{{ "<b>"|safe|e }}|{{ "<b>"|escape|escape }}'), '&lt;b&gt;|&lt;b&gt;|&amp;lt;b&amp;gt;'));
   test('urlencode (Java URLEncoder rules)', () => assert.equal(r('{{ "a b&c/d"|urlencode }} {{ {"q": "x y"}|urlencode }}'), 'a+b%26c%2Fd q=x+y'));
   // As a portal renders it (the escape_url_* cases in oracle/hubspot-cases.json).
   test('escape_url normalises an http(s) URL as a URL parser does, with & as &amp;', () =>

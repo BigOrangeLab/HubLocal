@@ -1,6 +1,7 @@
 {
   "string_methods": "Jinjava prints a Java array's memory address for 'a,b'.split(','); hublocal prints the list. Iterating it works the same.",
   "f_reverse": "Jinjava 2.8.3's reverse filter returns a Java array, which prints as a memory address. HubSpot prints the list, as hublocal does.",
+  "f_escape_safe": "The last part uses escape_html, a HubSpot-only filter that open-source Jinjava lacks (it prints nothing). The rest matches Jinjava, and all of it is checked against a real portal.",
   "f_currency": "format_currency_value is a HubSpot-only filter that open-source Jinjava lacks. It is checked against a real portal (npm run oracle -- --against hubspot).",
   "float_context": "Context values come from JSON in this harness, so 2.0 arrives as the integer 2. Real HubSpot values can carry the float type.",
   "f_escapejs": "HubSpot escapes < > & and ' as \\uXXXX in escapejs; open-source Jinjava 2.8.3 doesn't. hublocal follows HubSpot.",
