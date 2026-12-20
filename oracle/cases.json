@@ -2553,6 +2553,81 @@
   "context": {}
  },
 {
+ "name": "cycle_values_text",
+ "template": "{% for i in [1,2,3] %}[{% cycle 1<2<3,\"b\" %}]{% endfor %}|{% for i in [1,2,3] %}[{% cycle (1<2<3),\"b\" %}]{% endfor %}|{% for i in [1,2] %}[{% cycle 1+1,a-b %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_values_vars",
+ "template": "{% set x = 'X' %}{% set d = {'k': 'K'} %}{% set z = none %}{% for i in [1,2,3,4,5,6] %}[{% cycle x,d.k,d.nope,nope,'q\\'s',z %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_values_list",
+ "template": "{% set l = ['a','b'] %}{% for i in [1,2,3] %}[{% cycle l %}]{% endfor %}[{% cycle 'solo' %}][{% cycle l %}][{% cycle nope %}]",
+ "context": {}
+},
+{
+ "name": "cycle_values_as",
+ "template": "{% set x = 'X' %}{% cycle x,'b',3,nope as c %}{{ c }}|{{ c|length }}|{{ c[2] is string }}",
+ "context": {}
+},
+{
+ "name": "cycle_values_empty",
+ "template": "{% for i in [1,2,3] %}[{% cycle 'a',,'b' %}]{% endfor %}|{% for i in [1,2,3] %}[{% cycle ,'a', %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_values_number",
+ "template": "{% set n = 2.0 %}{% set m = [1, 2] %}{% for i in [1,2,3] %}[{% cycle n,m,'b' %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_single_string",
+ "template": "A{% set s = 'abc' %}{% for i in [1,2] %}[{% cycle s %}]{% endfor %}B",
+ "context": {}
+},
+{
+ "name": "cycle_unbalanced",
+ "template": "A{% for i in [1,2] %}{% cycle \"x\"|lower,\"b\" %}{% endfor %}B",
+ "context": {}
+},
+{
+ "name": "cycle_unbalanced_not_run",
+ "template": "A{% if false %}{% cycle \"x\"|lower,\"b\" %}{% endif %}B",
+ "context": {}
+},
+{
+ "name": "cycle_unbalanced_macro",
+ "template": "A{% macro m() %}{% cycle \"x\"|y,\"b\" %}{% endmacro %}[{{ m() }}]B",
+ "context": {}
+},
+{
+ "name": "cycle_values_list_items",
+ "template": "A{% set m = [1, 2] %}{% for i in [1,2] %}[{% cycle m %}]{% endfor %}B",
+ "context": {}
+},
+{
+ "name": "cycle_values_list_none",
+ "template": "{% set m = ['a', none] %}{% for i in [1,2,3] %}[{% cycle m %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_values_quotes",
+ "template": "{% for i in [1,2,3] %}[{% cycle 'a'b'c',\"q\\\"r\",'d\\'' %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_values_index",
+ "template": "{% set l = ['a','b'] %}{% set d = {'k': ['x']} %}{% for i in [1,2,3] %}[{% cycle l.0,d.k.0,l.5 %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_values_autoescape",
+ "template": "{% set s = '<i>' %}{% set l = ['<u>'] %}{% autoescape %}{% for i in [1,2] %}[{% cycle s,'<b>' %}]{% endfor %}[{% cycle l %}][{% cycle '<a>' %}]{% endautoescape %}",
+ "context": {}
+},
+{
  "name": "f_striptags_entities",
  "template": "[{{ '<p>Quote &quot;q&quot; amp &amp; nbsp&nbsp;x rsquo&rsquo;s café <a href=\"/x?a=1&amp;b=2\">link</a></p>\\n<!-- a comment -->\\n<p>Line<br>break &lt;tag&gt;</p>\\n<ul>\\n<li>one</li>\\n<li>two</li>\\n</ul>\\n<p>   spaced   out   </p>'|striptags }}][{{ '<p>Quote &quot;q&quot; amp &amp; nbsp&nbsp;x</p><p>break &lt;tag&gt; end</p>'|striptags|length }}]",
  "context": {}

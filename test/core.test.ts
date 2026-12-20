@@ -59,14 +59,32 @@ describe('expressions', () => {
     assert.equal(res.output, 'A[][2]B[]C');
     assert.equal(res.warnings.length, 2);
   });
-  test('a bad cycle value warns instead of stopping the render', () => {
-    // Jinjava reads cycle values as text or variable names (1<2<3 prints as
-    // written); HubLocal parses expressions, so it only warns here.
-    const res = env.fromString('A{% for i in [1,2] %}[{% cycle 1<2<3,"b" %}]{% endfor %}B').renderWithDetails();
-    assert.equal(res.output, 'A[][]B');
-    assert.match(res.warnings[0].message, /Chained comparisons/);
-    const fatal = env.fromString('A{% for i in [1,2] %}{% cycle "a"|lower is string, "b" %}{% endfor %}B').renderWithDetails();
+  // Jinjava reads cycle values as text or variable names, never expressions
+  // (cycle_values_* and cycle_unbalanced* oracle cases, on Jinjava and a portal).
+  test('cycle values are text or variable names', () => {
+    assert.equal(r('{% for i in [1,2,3] %}[{% cycle 1<2<3,"b" %}]{% endfor %}'), '[1<2<3][b][1<2<3]');
+    assert.equal(r("{% set x = 'X' %}{% set d = {'k': 'K'} %}{% for i in range(5) %}[{% cycle x,d.k,d.nope,nope,'q\\'s' %}]{% endfor %}"), "[X][K][d.nope][nope][q's]");
+    assert.equal(r("{% set l = ['a','b'] %}{% for i in range(3) %}[{% cycle l %}]{% endfor %}[{% cycle 'solo' %}][{% cycle ,'a', %}]"), '[a][b][a][solo][a]');
+    assert.equal(r("{% cycle x,'b',3 as c %}{{ c }}|{{ c[2] is string }}", { x: 'X' }), '[X, b, 3]|true');
+  });
+  test('cycle: quotes inside, list indexes, and autoescape', () => {
+    assert.equal(r(`{% for i in [1,2,3] %}[{% cycle 'a'b'c',"q\\"r",'d\\'' %}]{% endfor %}`), `['a'b'c'][q"r][d']`);
+    assert.equal(r("{% set l = ['a','b'] %}{% for i in [1,2,3] %}[{% cycle l.0,l.1,l.5 %}]{% endfor %}"), '[a][b][l.5]');
+    // A tag's output: autoescape leaves it alone.
+    assert.equal(r("{% autoescape %}{% for i in [1,2] %}[{% cycle s,'<b>' %}]{% endfor %}{% endautoescape %}", { s: '<i>' }), '[<i>][<b>]');
+  });
+  test('a cycle value with unbalanced quotes blanks the page, but only when it runs', () => {
+    const fatal = env.fromString('A{% for i in [1,2] %}{% cycle "x"|lower,"b" %}{% endfor %}B').renderWithDetails();
     assert.equal(fatal.output, '');
+    assert.match(fatal.warnings[0].message, /unbalanced quotes.*renders nothing at all/);
+    assert.equal(r('A{% if false %}{% cycle "x"|lower,"b" %}{% endif %}B'), 'AB');
+    // Inside a macro, only that call renders nothing.
+    assert.equal(r('A{% macro m() %}{% cycle "x"|y,"b" %}{% endmacro %}[{{ m() }}]B'), 'A[]B');
+    // A list of anything but strings fails too (none prints "null").
+    assert.equal(r('A{% set m = [1, 2] %}{% for i in [1,2] %}{% cycle m %}{% endfor %}B'), '');
+    assert.equal(r("{% set m = ['a', none] %}{% for i in [1,2] %}[{% cycle m %}]{% endfor %}"), '[a][null]');
+    // One value that names something other than a list fails too.
+    assert.equal(r("A{% set s = 'abc' %}{% for i in [1,2] %}{% cycle s %}{% endfor %}B"), '');
   });
   test('not binds tighter than == (JUEL)', () => assert.equal(r('{{ not "a" == "b" }} {{ not 1 in [2] }} {{ not [1]|length }}'), 'false false false'));
   test('in / not in', () => assert.equal(r('{{ 2 in [1,2] }} {{ "z" not in "abc" }} {{ "k" in {"k": 1} }}'), 'true true true'));

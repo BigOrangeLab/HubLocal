@@ -6,6 +6,7 @@ import { tokenize } from './lexer.ts';
 import { TemplateError, TemplateNotFoundError, ExpressionAbort, type RenderWarning } from './errors.ts';
 import { replaceLoneSurrogates } from './java.ts';
 import {
+  isNone,
   Undefined, undef, isUndefined, SafeString, Kwargs, MACRO, LIST_ATTRS, type Callable,
   isTruthy, toStr, toNumber, elEquals, elContains, compare, toList, contains, isDict, dictGet, dictKeys, setOwn, hasOwn,
   builtinMethod, ATTR_FALLBACK, escapeHtml, markSafe, splitKwargs, isString, str, length,
@@ -272,8 +273,12 @@ function asExpressionError(e: unknown, what: string): unknown {
   return new ExpressionAbort(`${what} failed: ${msg}`);
 }
 
-/** break/continue outside a loop: an ordinary error to macro calls and filters, page-fatal at the top. */
-class NotInLoop extends Error {}
+/**
+ * An error Jinjava raises when a tag runs (break or continue outside a loop,
+ * a cycle value with unbalanced quotes): an ordinary error to macro calls and
+ * filters, so only that call renders nothing, but page-fatal at the top.
+ */
+class FatalWhenRun extends Error {}
 
 /** Thrown when a template HubSpot can't render at all is reached; see TemplateAST.fatal. */
 class PageFatal extends Error {
@@ -471,7 +476,7 @@ export class Renderer {
         const loop = this.ctx.loops[this.ctx.loops.length - 1];
         // Jinjava checks for an enclosing loop when the tag renders. Without one, the
         // error fails the macro call or |render it's in, or else the whole page.
-        if (!loop) throw new NotInLoop(`"${n.type.toLowerCase()}" is only allowed inside a for loop`);
+        if (!loop) throw new FatalWhenRun(`"${n.type.toLowerCase()}" is only allowed inside a for loop`);
         loop.skipRest = true;
         if (n.type === 'Break') loop.stop = true;
         return;
@@ -570,11 +575,26 @@ export class Renderer {
       case 'Cycle': {
         const loop = this.ctx.resolve('loop') as { index0?: number } | Undefined;
         const idx = loop && !(loop instanceof Undefined) && typeof loop.index0 === 'number' ? loop.index0 : 0;
-        const vals = n.values.length === 1 ? toList(this.eval(n.values[0])) : n.values.map((v) => this.eval(v));
-        const v = vals.length ? vals[idx % vals.length] : '';
-        // `cycle ... as c` stores the whole list, as Jinjava does, and prints nothing.
-        if (n.alias) this.scope.set(n.alias, vals);
-        else this.output(v, out);
+        // `cycle ... as c` stores the values as text, as Jinjava does, and prints nothing.
+        if (n.alias !== null) { this.scope.set(n.alias, n.items.map((it) => this.cycleText(it))); return; }
+        if (n.items.length === 1) {
+          // One value: a variable holding a list to cycle through, or else text.
+          const found = this.cycleLookup(n.items[0]);
+          if (found === null) { out.push(this.cycleText(n.items[0])); return; }
+          if (!Array.isArray(found) || !found.length) throw new FatalWhenRun(`"cycle ${n.items[0]}": with one value, cycle wants a list to go through, and ${n.items[0]} ${Array.isArray(found) ? 'is empty' : 'isn\'t a list'}`);
+          // Jinjava takes the item as a Java String: none prints "null", and
+          // anything else that isn't a plain string fails (cycle_values_list_items).
+          const item = found[idx % found.length];
+          if (item === null || isUndefined(item)) { out.push('null'); return; }
+          if (typeof item !== 'string') throw new FatalWhenRun(`"cycle ${n.items[0]}": the list must hold strings, and item ${idx % found.length} is ${toStr(item)}`);
+          out.push(item);
+          return;
+        }
+        if (!n.items.length) throw new FatalWhenRun('"cycle" has no values');
+        // Every value is read, as Jinjava does, so a bad one fails even when it isn't the one printed.
+        const vals = n.items.map((it) => this.cycleText(it));
+        // A tag's output, so autoescape doesn't touch it (cycle_values_autoescape).
+        out.push(vals[idx % vals.length]);
         return;
       }
 
@@ -861,6 +881,40 @@ export class Renderer {
     return undef('');
   }
 
+  /**
+   * A cycle value's variable, as Jinjava's retraceVariable finds it: a name,
+   * then attributes or list indexes after dots (d.k, l.0). null when it isn't
+   * there or is none.
+   */
+  cycleLookup(raw: string): unknown {
+    const [name, ...chain] = raw.split('.');
+    let v: unknown = this.ctx.resolve(name);
+    for (const part of chain) {
+      if (isNone(v)) return null;
+      v = Array.isArray(v) && /^\d+$/.test(part) ? (Number(part) < v.length ? v[Number(part)] : null) : this.getAttr(v, part);
+    }
+    return isNone(v) ? null : v;
+  }
+
+  /**
+   * A cycle value as text (Jinjava's resolveString): quoted text without its
+   * quotes, else the variable's value, else the value as written. A value
+   * that opens a quote it doesn't close fails, and blanks the page.
+   */
+  cycleText(raw: string): string {
+    if (!raw.trim()) return '';
+    const q = raw[0];
+    if (q === '"' || q === "'") {
+      if (!raw.endsWith(q)) throw new FatalWhenRun(`"cycle" value ${raw} has unbalanced quotes (Unbalanced quotes)`);
+      // Jinjava's isExpressionQuoted: the same quote unescaped inside ('a'b'c'),
+      // or a lone quote, leaves the value as written.
+      if (raw.length === 1 || /^(?:[^\\]|\\.)*$/s.test(raw.slice(1, -1)) === false || raw.slice(1, -1).replace(/\\./gs, '').includes(q)) return raw.trim();
+      return raw.slice(1, -1).replace(/\\"/g, '"').replace(/\\'/g, "'").replace(/\\\\/g, '\\');
+    }
+    const v = this.cycleLookup(raw);
+    return v === null ? raw : toStr(v);
+  }
+
   /** `forCall` is true when the attribute is about to be called, e.g. `list.append(x)`. */
   getAttr(obj: unknown, name: string, forCall = false): unknown {
     if (isUndefined(obj) || obj === null) return undef(name);
@@ -1006,7 +1060,7 @@ export class Template {
     try {
       new Renderer(ctx).renderTemplate(this.ast, out);
     } catch (e) {
-      if (e instanceof NotInLoop) {
+      if (e instanceof FatalWhenRun) {
         ctx.warn(`${e.message}. HubSpot renders nothing at all for a page with this error`);
         return { output: '', warnings: ctx.warnings, extras: ctx.extras };
       }

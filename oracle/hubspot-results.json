@@ -3814,31 +3814,94 @@
   "output": "[&lt;b&gt;x&lt;/b&gt;][&lt;b&gt;][&lt;b&gt;][&amp;lt;b&amp;gt;][&lt;i&gt;]"
  },
  {
-  "name": "f_striptags_entities",
-  "output": "[Quote \"q\" amp &amp; nbsp x rsquo’s café link Line break one two spaced out][36]"
+  "name": "cycle_values_text",
+  "output": "[1<2<3][b][1<2<3]|[(1<2<3)][b][(1<2<3)]|[1+1][a-b]"
  },
  {
-  "name": "f_striptags_text",
-  "output": "[a &lt; b &amp; c &gt; d][&lt;b&gt;][x y z][t u][a b][end][© © ☺]"
+  "name": "cycle_values_vars",
+  "output": "[X][K][d.nope][nope][q's][z]"
  },
  {
-  "name": "f_striptags_unclosed",
-  "output": "[a bold d &lt; e][x][adf][&lt;&lt;&lt;][a]"
+  "name": "cycle_values_list",
+  "output": "[a][b][a][solo][a][nope]"
  },
  {
-  "name": "f_striptags_html5_entities",
-  "output": "[→ next][♥][ x][Šœ†][→][–€Ÿ][© 2026 ©2026 ¬it; ² x fj ≂̸][a  b]"
+  "name": "cycle_values_as",
+  "output": "[X, b, 3, nope]|4|true"
  },
  {
-  "name": "f_striptags_markup",
-  "output": "[x][x][x][x][x][][x][x][t][a&lt;/][ab][ab][c][ab c]"
+  "name": "cycle_values_empty",
+  "output": "[a][b][a]|[a][a][a]"
  },
  {
-  "name": "f_striptags_nbsp_controls",
-  "output": "[a  b][x   y][a b][p q][no][c&#x1;d][e&#x1;f&#xb;g][h&#x1;i]"
+  "name": "cycle_values_number",
+  "output": "[2.0][[1, 2]][b]"
  },
  {
-  "name": "f_striptags_rawtext",
-  "output": "[bc][cd][z][y][y][b--&gt;c][z\"&gt;w][y\"&gt;z][e]"
- }
+  "name": "cycle_unbalanced_not_run",
+  "output": "AB"
+ },
+ {
+  "name": "cycle_single_string",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "cycle_unbalanced",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "cycle_unbalanced_macro",
+  "output": "A[]B"
+ },
+ {
+  "name": "cycle_values_list_items",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "cycle_values_list_none",
+  "output": "[a][null][a]"
+ },
+ {
+  "name": "cycle_values_quotes",
+  "output": "['a'b'c'][q\"r][d']"
+ },
+ {
+  "name": "cycle_values_index",
+  "output": "[a][x][l.5]"
+ },
+ {
+  "name": "cycle_values_autoescape",
+  "output": "[<i>][<b>][<u>][<a>]"
+ },
+{
+ "name": "f_striptags_entities",
+ "output": "[Quote \"q\" amp &amp; nbsp x rsquo’s café link Line break one two spaced out][36]"
+},
+{
+ "name": "f_striptags_text",
+ "output": "[a &lt; b &amp; c &gt; d][&lt;b&gt;][x y z][t u][a b][end][© © ☺]"
+},
+{
+ "name": "f_striptags_unclosed",
+ "output": "[a bold d &lt; e][x][adf][&lt;&lt;&lt;][a]"
+},
+{
+ "name": "f_striptags_html5_entities",
+ "output": "[→ next][♥][ x][Šœ†][→][–€Ÿ][© 2026 ©2026 ¬it; ² x fj ≂̸][a  b]"
+},
+{
+ "name": "f_striptags_markup",
+ "output": "[x][x][x][x][x][][x][x][t][a&lt;/][ab][ab][c][ab c]"
+},
+{
+ "name": "f_striptags_nbsp_controls",
+ "output": "[a  b][x   y][a b][p q][no][c&#x1;d][e&#x1;f&#xb;g][h&#x1;i]"
+},
+{
+ "name": "f_striptags_rawtext",
+ "output": "[bc][cd][z][y][y][b--&gt;c][z\"&gt;w][y\"&gt;z][e]"
+}
 ]

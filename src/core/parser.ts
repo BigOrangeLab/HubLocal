@@ -409,21 +409,27 @@ export class ExprParser {
 
 type TagSeg = Extract<Segment, { kind: 'tag' }>;
 
-/** Statement parser over the lexed segment list. */
-/** How many parts Jinjava's HelperStringTokenizer splits a tag's text into: whitespace outside quotes separates them. */
-function helperCount(text: string): number {
-  let count = 0, inToken = false, quote = '', escaped = false;
+/**
+ * Jinjava's HelperStringTokenizer: split on whitespace (and commas, with
+ * `commas`) outside quotes; a backslash escapes a quote. Empty parts are
+ * skipped.
+ */
+function helperTokens(text: string, commas = false): string[] {
+  const out: string[] = [];
+  let cur = '', quote = '', escaped = false;
   for (const c of text) {
     if ((c === '"' || c === "'") && !escaped) {
       if (!quote) quote = c; else if (quote === c) quote = '';
     }
     escaped = c === '\\' && !escaped;
-    if (/\s/.test(c) && !quote) { inToken = false; continue; }
-    if (!inToken) { count++; inToken = true; }
+    if (!quote && (/\s/.test(c) || (commas && c === ','))) { if (cur) out.push(cur); cur = ''; continue; }
+    cur += c;
   }
-  return count;
+  if (cur) out.push(cur);
+  return out;
 }
 
+/** Statement parser over the lexed segment list. */
 export class Parser {
   segs: Segment[];
   i = 0;
@@ -677,24 +683,15 @@ export class Parser {
         // Jinjava splits the tag's text on whitespace (outside quotes) and wants
         // one part ('a','b') or three ('a','b' as x). So {% cycle 'a', 'b' %},
         // with a space after the comma, is a syntax error that blanks the page.
-        const helpers = helperCount(seg.source.replace(/^\{%[-+]?\s*cycle\b/, '').replace(/[-+]?%\}$/, ''));
-        if (helpers !== 1 && helpers !== 3) {
+        const helpers = helperTokens(seg.source.replace(/^\{%[-+]?\s*cycle\b/, '').replace(/[-+]?%\}$/, ''));
+        if (helpers.length !== 1 && helpers.length !== 3) {
           this.fatal.push({ message: `"cycle" values must be separated by commas without spaces, as in {% cycle 'odd','even' %}`, line });
         }
-        // A bad expression becomes an Error node: the tag already blanks the
-        // page above, or Jinjava reports the expression and keeps rendering.
-        const values: Expr[] = [];
-        let alias: string | null = null;
-        try {
-          values.push(p.parseExpr());
-          while (p.skipOp(',')) values.push(p.parseExpr());
-          alias = p.skipName('as') ? p.expectName() : null;
-          p.expectEnd();
-        } catch (e) {
-          if (!(e instanceof TemplateSyntaxError)) throw e;
-          values.push({ type: 'Error', message: e.message });
-        }
-        return { type: 'Cycle', values, alias, line };
+        // The values aren't expressions: each is quoted text or a variable
+        // name, read when the tag runs (cycle_values_* oracle cases). Jinjava
+        // doesn't check the word before the alias.
+        const items = helpers.length ? helperTokens(helpers[0], true) : [];
+        return { type: 'Cycle', items, alias: helpers.length === 3 ? helpers[2] : null, line };
       }
 
       case 'autoescape': {

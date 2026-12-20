@@ -2522,6 +2522,89 @@
  "errors": []
 },
 {
+ "name": "cycle_values_text",
+ "output": "[1<2<3][b][1<2<3]|[(1<2<3)][b][(1<2<3)]|[1+1][a-b]",
+ "errors": []
+},
+{
+ "name": "cycle_values_vars",
+ "output": "[X][K][d.nope][nope][q's][z]",
+ "errors": []
+},
+{
+ "name": "cycle_values_list",
+ "output": "[a][b][a][solo][a][nope]",
+ "errors": []
+},
+{
+ "name": "cycle_values_as",
+ "output": "[X, b, 3, nope]|4|true",
+ "errors": []
+},
+{
+ "name": "cycle_values_empty",
+ "output": "[a][b][a]|[a][a][a]",
+ "errors": []
+},
+{
+ "name": "cycle_values_number",
+ "output": "[2.0][[1, 2]][b]",
+ "errors": []
+},
+{
+ "name": "cycle_single_string",
+ "output": "",
+ "errors": [
+  "FATAL: InterpretException: Error rendering tag"
+ ]
+},
+{
+ "name": "cycle_unbalanced",
+ "output": "",
+ "errors": [
+  "FATAL: InterpretException: Unbalanced quotes: \"x\"|lower"
+ ]
+},
+{
+ "name": "cycle_unbalanced_not_run",
+ "output": "AB",
+ "errors": []
+},
+{
+ "name": "cycle_unbalanced_macro",
+ "output": "A[]B",
+ "errors": [
+  "FATAL: Error invoking function 'm'"
+ ]
+},
+{
+ "name": "cycle_values_list_items",
+ "output": "",
+ "errors": [
+  "FATAL: InterpretException: Error rendering tag"
+ ]
+},
+{
+ "name": "cycle_values_list_none",
+ "output": "[a][null][a]",
+ "errors": []
+},
+{
+ "name": "cycle_values_quotes",
+ "output": "['a'b'c'][q\"r][d']",
+ "errors": []
+},
+{
+ "name": "cycle_values_index",
+ "output": "[a][x][l.5]",
+ "errors": []
+},
+{
+ "name": "cycle_values_autoescape",
+ "output": "[<i>][<b>][<u>][<a>]",
+ "errors": []
+},
+{
  "name": "f_striptags_entities",
  "output": "[Quote \"q\" amp &amp; nbsp x rsquo’s café link Line break one two spaced out][36]",
  "errors": []
