@@ -781,11 +781,13 @@ export const defaultFilters: Record<string, Filter> = {
   // ---- escaping ---------------------------------------------------------
   safe: (v) => markSafe(v),
   // escape escapes a value even when it's marked safe, and escapes it again
-  // when it's already escaped (Jinjava and HubSpot both do).
-  escape: (v) => new SafeString(escapeHtml(toStr(v))),
-  e: (v) => new SafeString(escapeHtml(toStr(v))),
+  // when it's already escaped (Jinjava and HubSpot both do). The result is
+  // marked safe only when the value was, so inside {% autoescape %} plain
+  // text is escaped twice (ae_escape_filters).
+  escape: (v) => keepSafe(v, escapeHtml(toStr(v))),
+  e: (v) => keepSafe(v, escapeHtml(toStr(v))),
   escape_html: (v) => new SafeString(escapeHtml(toStr(v))),
-  forceescape: (v) => new SafeString(escapeHtml(toStr(v))),
+  forceescape: (v) => keepSafe(v, escapeHtml(toStr(v))),
   escape_attr: (v) => new SafeString(escapeHtml(toStr(v))),
   escapejs: (v) => escapeJs(toStr(v)),
   escape_js: (v) => escapeJsHex(toStr(v)),

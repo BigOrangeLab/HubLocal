@@ -2551,5 +2551,25 @@
   "name": "f_escape_safe",
   "template": "[{{ '<b>x</b>'|safe|escape }}][{{ '<b>'|safe|e }}][{{ '<b>'|safe|forceescape }}][{{ '<b>'|escape|escape }}][{% set s = '<i>'|safe %}{{ s|escape_html }}]",
   "context": {}
- }
+ },
+{
+ "name": "ae_escape_filters",
+ "template": "{% set s = '<b>&' %}{% autoescape %}[{{ s|escape }}][{{ s|e }}][{{ s|forceescape }}][{{ s|escape|escape }}][{{ s|safe|escape }}][{{ s|escape|safe }}][{{ s }}][{{ s|safe }}]{% endautoescape %}|[{{ s|escape }}][{{ s|escape|escape }}]",
+ "context": {}
+},
+{
+ "name": "ae_macro_output",
+ "template": "{% macro m(x) %}<i>{{ x }}</i>{% endmacro %}{% autoescape %}[{{ m('<b>') }}][{{ m('a')|safe }}]{% set y = m('c') %}[{{ y }}]{% endautoescape %}|[{{ m('<b>') }}]",
+ "context": {}
+},
+{
+ "name": "ae_caller_and_set",
+ "template": "{% macro w() %}<p>{{ caller() }}</p>{% endmacro %}{% autoescape %}{% call w() %}<u>{{ '<x>' }}</u>{% endcall %}{% set b %}<s>t</s>{% endset %}[{{ b }}]{% endautoescape %}",
+ "context": {}
+},
+{
+ "name": "ae_false_inside",
+ "template": "{% autoescape %}[{{ '<a>' }}]{% autoescape false %}[{{ '<b>' }}][{{ '<c>'|escape }}]{% endautoescape %}[{{ '<d>' }}]{% endautoescape %}",
+ "context": {}
+}
 ]

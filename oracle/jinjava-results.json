@@ -2520,5 +2520,25 @@
  "name": "f_escape_safe",
  "output": "[&lt;b&gt;x&lt;/b&gt;][&lt;b&gt;][&lt;b&gt;][&amp;lt;b&amp;gt;][]",
  "errors": []
+},
+{
+ "name": "ae_escape_filters",
+ "output": "[&amp;lt;b&amp;gt;&amp;amp;][&amp;lt;b&amp;gt;&amp;amp;][&amp;lt;b&amp;gt;&amp;amp;][&amp;amp;lt;b&amp;amp;gt;&amp;amp;amp;][&lt;b&gt;&amp;][&lt;b&gt;&amp;][&lt;b&gt;&amp;][<b>&]|[&lt;b&gt;&amp;][&amp;lt;b&amp;gt;&amp;amp;]",
+ "errors": []
+},
+{
+ "name": "ae_macro_output",
+ "output": "[&lt;i&gt;&amp;lt;b&amp;gt;&lt;/i&gt;][<i>a</i>][&lt;i&gt;c&lt;/i&gt;]|[<i><b></i>]",
+ "errors": []
+},
+{
+ "name": "ae_caller_and_set",
+ "output": "&lt;p&gt;&amp;lt;u&amp;gt;&amp;amp;lt;x&amp;amp;gt;&amp;lt;/u&amp;gt;&lt;/p&gt;[&lt;s&gt;t&lt;/s&gt;]",
+ "errors": []
+},
+{
+ "name": "ae_false_inside",
+ "output": "[&lt;a&gt;][<b>][&lt;c&gt;][&lt;d&gt;]",
+ "errors": []
 }
 ]

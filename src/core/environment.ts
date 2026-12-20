@@ -707,7 +707,9 @@ export class Renderer {
         scope.set('kwargs', extraKw);
         const prevBlocks = this.ctx.blocks;
         return this.guardDepth(() => this.withScope(scope, () => {
-          try { return new SafeString(this.renderToString(body)); } finally { this.ctx.blocks = prevBlocks; }
+          // A plain string, as in Jinjava: inside {% autoescape %}, {{ m() }}
+          // and {{ caller() }} are escaped (ae_macro_output, ae_caller_and_set).
+          try { return this.renderToString(body); } finally { this.ctx.blocks = prevBlocks; }
         }));
       } finally {
         this.ctx.importScope = prevImport;

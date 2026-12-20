@@ -295,6 +295,12 @@ is a syntax error that blanks the whole page on HubSpot (and in **HubL**ocal).
 `{% cycle 'odd','even' as c %}` prints nothing and sets `c` to the whole list
 (`[odd, even]`), not the current value.
 
+Inside `autoescape`, as on HubSpot, everything printed with `{{ }}` is escaped
+unless it's marked `|safe`, and that includes a macro's output (`{{ m() }}`),
+`{{ caller() }}` and `{% set %}` blocks. The HTML a macro writes is escaped
+too, so call macros outside `autoescape`, or mark them `{{ m()|safe }}`.
+`|escape` on plain text is escaped twice there.
+
 `ifchanged` needs a variable to watch. Without one it's an error, as on HubSpot.
 
 ### Not HubL (warned and ignored)
