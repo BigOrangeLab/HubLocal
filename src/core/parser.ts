@@ -409,8 +409,6 @@ export class ExprParser {
 
 type TagSeg = Extract<Segment, { kind: 'tag' }>;
 
-/** Statement parser over the lexed segment list. */
-/** How many parts Jinjava's HelperStringTokenizer splits a tag's text into: whitespace outside quotes separates them. */
 /**
  * Jinjava's HelperStringTokenizer: split on whitespace (and commas, with
  * `commas`) outside quotes; a backslash escapes a quote. Empty parts are
@@ -431,6 +429,7 @@ function helperTokens(text: string, commas = false): string[] {
   return out;
 }
 
+/** Statement parser over the lexed segment list. */
 export class Parser {
   segs: Segment[];
   i = 0;

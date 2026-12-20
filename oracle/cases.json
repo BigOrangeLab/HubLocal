@@ -2601,5 +2601,30 @@
  "name": "cycle_unbalanced_macro",
  "template": "A{% macro m() %}{% cycle \"x\"|y,\"b\" %}{% endmacro %}[{{ m() }}]B",
  "context": {}
+},
+{
+ "name": "cycle_values_list_items",
+ "template": "A{% set m = [1, 2] %}{% for i in [1,2] %}[{% cycle m %}]{% endfor %}B",
+ "context": {}
+},
+{
+ "name": "cycle_values_list_none",
+ "template": "{% set m = ['a', none] %}{% for i in [1,2,3] %}[{% cycle m %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_values_quotes",
+ "template": "{% for i in [1,2,3] %}[{% cycle 'a'b'c',\"q\\\"r\",'d\\'' %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_values_index",
+ "template": "{% set l = ['a','b'] %}{% set d = {'k': ['x']} %}{% for i in [1,2,3] %}[{% cycle l.0,d.k.0,l.5 %}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "cycle_values_autoescape",
+ "template": "{% set s = '<i>' %}{% set l = ['<u>'] %}{% autoescape %}{% for i in [1,2] %}[{% cycle s,'<b>' %}]{% endfor %}[{% cycle l %}][{% cycle '<a>' %}]{% endautoescape %}",
+ "context": {}
 }
 ]

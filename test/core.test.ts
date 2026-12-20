@@ -67,6 +67,12 @@ describe('expressions', () => {
     assert.equal(r("{% set l = ['a','b'] %}{% for i in range(3) %}[{% cycle l %}]{% endfor %}[{% cycle 'solo' %}][{% cycle ,'a', %}]"), '[a][b][a][solo][a]');
     assert.equal(r("{% cycle x,'b',3 as c %}{{ c }}|{{ c[2] is string }}", { x: 'X' }), '[X, b, 3]|true');
   });
+  test('cycle: quotes inside, list indexes, and autoescape', () => {
+    assert.equal(r(`{% for i in [1,2,3] %}[{% cycle 'a'b'c',"q\\"r",'d\\'' %}]{% endfor %}`), `['a'b'c'][q"r][d']`);
+    assert.equal(r("{% set l = ['a','b'] %}{% for i in [1,2,3] %}[{% cycle l.0,l.1,l.5 %}]{% endfor %}"), '[a][b][l.5]');
+    // A tag's output: autoescape leaves it alone.
+    assert.equal(r("{% autoescape %}{% for i in [1,2] %}[{% cycle s,'<b>' %}]{% endfor %}{% endautoescape %}", { s: '<i>' }), '[<i>][<b>]');
+  });
   test('a cycle value with unbalanced quotes blanks the page, but only when it runs', () => {
     const fatal = env.fromString('A{% for i in [1,2] %}{% cycle "x"|lower,"b" %}{% endfor %}B').renderWithDetails();
     assert.equal(fatal.output, '');
@@ -74,6 +80,9 @@ describe('expressions', () => {
     assert.equal(r('A{% if false %}{% cycle "x"|lower,"b" %}{% endif %}B'), 'AB');
     // Inside a macro, only that call renders nothing.
     assert.equal(r('A{% macro m() %}{% cycle "x"|y,"b" %}{% endmacro %}[{{ m() }}]B'), 'A[]B');
+    // A list of anything but strings fails too (none prints "null").
+    assert.equal(r('A{% set m = [1, 2] %}{% for i in [1,2] %}{% cycle m %}{% endfor %}B'), '');
+    assert.equal(r("{% set m = ['a', none] %}{% for i in [1,2] %}[{% cycle m %}]{% endfor %}"), '[a][null]');
     // One value that names something other than a list fails too.
     assert.equal(r("A{% set s = 'abc' %}{% for i in [1,2] %}{% cycle s %}{% endfor %}B"), '');
   });

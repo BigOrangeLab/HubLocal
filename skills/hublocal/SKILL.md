@@ -209,7 +209,7 @@ When a template looks right but renders wrong, it's usually one of these
 | `x|plus_time(1, 'half_days')` | renders nothing (HubSpot's docs are wrong) | `'halfdays'` |
 | HubDB `col__not_in=a`, `col__range=1,5` | not operators; the call returns nothing | `col__nin=a`; `col__gte=1&col__lte=5` |
 | `{% cycle 'odd', 'even' %}` | **blanks the whole page** (the space after the comma) | `{% cycle 'odd','even' %}` |
-| `{% cycle x\|lower,'b' %}`, `{% cycle 1+1,'b' %}` | cycle values aren't expressions: text or variable names only (`1+1` prints as written; a filter after a quote blanks the page) | `{% set y = x\|lower %}{% cycle y,'b' %}` |
+| `{% cycle "x"\|lower,'b' %}`, `{% cycle 1+1,'b' %}` | cycle values aren't expressions, only text or variable names: a filter after a quote **blanks the page**, and `1+1` prints as written | `{% set y = x\|lower %}{% cycle y,'b' %}` |
 | `today()` on a portal in another zone | midnight **UTC** | `today('America/New_York')` |
 | `today().strftime(...)` | HubSpot won't save the template (today() is a ZonedDateTime) | `today()\|datetimeformat(...)` |
 | `{% module "m" path="x" count=7 show=false %}` | unquoted values swallow the next argument; none set | quote every value (`count="7" show="false"`), or separate them with commas |

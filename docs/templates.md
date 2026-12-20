@@ -301,7 +301,9 @@ variable name (with dots, like `row.color`), or else printed as written:
 a variable that's missing or `none` prints its own name. Filters don't work
 there: `{% cycle "x"|lower,"b" %}` opens a quote it doesn't close, which blanks
 the whole page when the tag runs. A single value that names a list cycles
-through that list (`{% cycle colors %}`); naming anything else blanks the page.
+through that list (`{% cycle colors %}`), which must hold strings: naming
+anything else, or a list of numbers, blanks the page. Dots reach into dicts
+and lists (`row.color`, `colors.0`). `autoescape` doesn't escape cycle's output.
 Inside a macro, these errors make only that call render nothing.
 
 `ifchanged` needs a variable to watch. Without one it's an error, as on HubSpot.

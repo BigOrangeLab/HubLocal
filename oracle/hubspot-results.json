@@ -3854,5 +3854,26 @@
  {
   "name": "cycle_unbalanced_macro",
   "output": "A[]B"
+ },
+ {
+  "name": "cycle_values_list_items",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "cycle_values_list_none",
+  "output": "[a][null][a]"
+ },
+ {
+  "name": "cycle_values_quotes",
+  "output": "['a'b'c'][q\"r][d']"
+ },
+ {
+  "name": "cycle_values_index",
+  "output": "[a][x][l.5]"
+ },
+ {
+  "name": "cycle_values_autoescape",
+  "output": "[<i>][<b>][<u>][<a>]"
  }
 ]

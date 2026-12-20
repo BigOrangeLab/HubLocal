@@ -580,15 +580,21 @@ export class Renderer {
         if (n.items.length === 1) {
           // One value: a variable holding a list to cycle through, or else text.
           const found = this.cycleLookup(n.items[0]);
-          if (found === null) { this.output(this.cycleText(n.items[0]), out); return; }
+          if (found === null) { out.push(this.cycleText(n.items[0])); return; }
           if (!Array.isArray(found) || !found.length) throw new FatalWhenRun(`"cycle ${n.items[0]}": with one value, cycle wants a list to go through, and ${n.items[0]} ${Array.isArray(found) ? 'is empty' : 'isn\'t a list'}`);
-          this.output(found[idx % found.length], out);
+          // Jinjava takes the item as a Java String: none prints "null", and
+          // anything else that isn't a plain string fails (cycle_values_list_items).
+          const item = found[idx % found.length];
+          if (item === null || isUndefined(item)) { out.push('null'); return; }
+          if (typeof item !== 'string') throw new FatalWhenRun(`"cycle ${n.items[0]}": the list must hold strings, and item ${idx % found.length} is ${toStr(item)}`);
+          out.push(item);
           return;
         }
         if (!n.items.length) throw new FatalWhenRun('"cycle" has no values');
         // Every value is read, as Jinjava does, so a bad one fails even when it isn't the one printed.
         const vals = n.items.map((it) => this.cycleText(it));
-        this.output(vals[idx % vals.length], out);
+        // A tag's output, so autoescape doesn't touch it (cycle_values_autoescape).
+        out.push(vals[idx % vals.length]);
         return;
       }
 
@@ -875,17 +881,17 @@ export class Renderer {
     return undef('');
   }
 
-  /** `forCall` is true when the attribute is about to be called, e.g. `list.append(x)`. */
   /**
    * A cycle value's variable, as Jinjava's retraceVariable finds it: a name,
-   * then attributes after dots (d.k). null when it isn't there or is none.
+   * then attributes or list indexes after dots (d.k, l.0). null when it isn't
+   * there or is none.
    */
   cycleLookup(raw: string): unknown {
     const [name, ...chain] = raw.split('.');
     let v: unknown = this.ctx.resolve(name);
     for (const part of chain) {
       if (isNone(v)) return null;
-      v = this.getAttr(v, part);
+      v = Array.isArray(v) && /^\d+$/.test(part) ? (Number(part) < v.length ? v[Number(part)] : null) : this.getAttr(v, part);
     }
     return isNone(v) ? null : v;
   }
@@ -900,12 +906,16 @@ export class Renderer {
     const q = raw[0];
     if (q === '"' || q === "'") {
       if (!raw.endsWith(q)) throw new FatalWhenRun(`"cycle" value ${raw} has unbalanced quotes (Unbalanced quotes)`);
+      // Jinjava's isExpressionQuoted: the same quote unescaped inside ('a'b'c'),
+      // or a lone quote, leaves the value as written.
+      if (raw.length === 1 || /^(?:[^\\]|\\.)*$/s.test(raw.slice(1, -1)) === false || raw.slice(1, -1).replace(/\\./gs, '').includes(q)) return raw.trim();
       return raw.slice(1, -1).replace(/\\"/g, '"').replace(/\\'/g, "'").replace(/\\\\/g, '\\');
     }
     const v = this.cycleLookup(raw);
     return v === null ? raw : toStr(v);
   }
 
+  /** `forCall` is true when the attribute is about to be called, e.g. `list.append(x)`. */
   getAttr(obj: unknown, name: string, forCall = false): unknown {
     if (isUndefined(obj) || obj === null) return undef(name);
     if (isJavaBean(obj)) name = beanPropertyName(name);
