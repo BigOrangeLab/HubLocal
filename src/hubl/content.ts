@@ -108,7 +108,7 @@ function fileValue(file: Obj, site: SiteConfig): Obj {
     access: FILE_ACCESS[toStr(file.access)] ?? file.access ?? null,
   };
   const q = (v: unknown) => `'${v === null || v === undefined ? 'null' : toStr(v)}'`;
-  return javaBean(o, 'FileMetadata', () => `FileMetadata{id=${toStr(o.id)}, portalId=${portalId}, name=${q(o.name)}, type=${q(o.type)}, fileAccess=null, encoding=${q(encoding)}, size=${toStr(o.size)}, cloudKey=${q(o.cloudKey)}}`);
+  return javaBean(o, 'FileMetadata', () => `FileMetadata{id=${toStr(o.id)}, portalId=${portalId}, name=${q(o.name)}, type=${q(o.type)}, fileAccess=null, encoding=${q(encoding)}, size=${o.size ?? 'null'}, cloudKey=${q(o.cloudKey)}}`);
 }
 
 /** The Files API's access values, as the bean names them (PUBLIC_INDEXABLE was VISIBLE_IN_APP_PUBLIC_TO_ALL_INDEXABLE). */

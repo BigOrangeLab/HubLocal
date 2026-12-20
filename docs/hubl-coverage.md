@@ -136,8 +136,8 @@ Methods on lists and dicts (`append`, `pop`, `update`, ...) aren't listed; see
 | `crm_property_definition` | yes |
 | `crm_property_definitions` | yes |
 | `cta` | stand-in: `""` with a warning |
-| `file_by_id` | yes (`hublocal content`; file fields not checked on a portal) |
-| `files_by_ids` | yes (`hublocal content`; file fields not checked on a portal) |
+| `file_by_id` | yes (`hublocal content`; the FileMetadata bean a portal gives) |
+| `files_by_ids` | yes (`hublocal content`; in Java HashMap order of the ids) |
 | `flag_content_for_access_check` | yes (preview values) |
 | `follow_me_links` | yes (`followMeLinks` in `--site`) |
 | `format_address` | yes |
