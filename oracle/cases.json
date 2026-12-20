@@ -2661,5 +2661,30 @@
  "name": "f_striptags_rawtext",
  "template": "{% for s in ['<script>a</script>b</script>c','<script>a<script>b</script>c</script>d','<iframe>&amp;lt;b&amp;gt;</iframe>z','<xmp><i>x</i></xmp>y','<noembed><i>x</i></noembed>y','<!--a--!>b-->c','<a href=x=\"y>z\">w','<a =\"x>y\">z','<a b = \"c>d\">e'] %}[{{ s|striptags }}]{% endfor %}",
  "context": {}
+},
+{
+ "name": "ae_escape_filters",
+ "template": "{% set s = '<b>&' %}{% autoescape %}[{{ s|escape }}][{{ s|e }}][{{ s|forceescape }}][{{ s|escape|escape }}][{{ s|safe|escape }}][{{ s|escape|safe }}][{{ s }}][{{ s|safe }}]{% endautoescape %}|[{{ s|escape }}][{{ s|escape|escape }}]",
+ "context": {}
+},
+{
+ "name": "ae_macro_output",
+ "template": "{% macro m(x) %}<i>{{ x }}</i>{% endmacro %}{% autoescape %}[{{ m('<b>') }}][{{ m('a')|safe }}]{% set y = m('c') %}[{{ y }}]{% endautoescape %}|[{{ m('<b>') }}]",
+ "context": {}
+},
+{
+ "name": "ae_caller_and_set",
+ "template": "{% macro w() %}<p>{{ caller() }}</p>{% endmacro %}{% autoescape %}{% call w() %}<u>{{ '<x>' }}</u>{% endcall %}{% set b %}<s>t</s>{% endset %}[{{ b }}]{% endautoescape %}",
+ "context": {}
+},
+{
+ "name": "ae_false_inside",
+ "template": "{% autoescape %}[{{ '<a>' }}]{% autoescape false %}[{{ '<b>' }}][{{ '<c>'|escape }}]{% endautoescape %}[{{ '<d>' }}]{% endautoescape %}",
+ "context": {}
+},
+{
+ "name": "ae_html_filters",
+ "template": "{% set s = '<i>xyzxyz</i>' %}{% autoescape %}[{{ s|truncatehtml(3) }}][{{ s|safe|truncatehtml(3) }}]{% endautoescape %}",
+ "context": {}
 }
 ]

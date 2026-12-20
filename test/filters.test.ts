@@ -56,6 +56,20 @@ describe('escaping', () => {
   // escapes twice (the f_escape_safe oracle case, on Jinjava and a portal).
   test('escape escapes safe values, and escapes again', () =>
     assert.equal(r('{{ "<b>"|safe|escape }}|{{ "<b>"|safe|e }}|{{ "<b>"|escape|escape }}'), '&lt;b&gt;|&lt;b&gt;|&amp;lt;b&amp;gt;'));
+  // escape marks its result safe only when the value was, and macro and
+  // caller() output is plain text, so autoescape escapes them (ae_* oracle
+  // cases; Jinjava and HubSpot agree).
+  test('truncatehtml, escape_html and escape_attr keep safe only when the value had it', () => {
+    // ae_html_filters (Jinjava and HubSpot); ae_escape_html_attr and f_escape_attr_chars (HubSpot).
+    assert.equal(r("{% autoescape %}[{{ '<i>xyzxyz</i>'|truncatehtml(3) }}][{{ '<i>xyzxyz</i>'|safe|truncatehtml(3) }}]{% endautoescape %}"), '[&lt;i&gt;...&lt;/i&gt;][<i>...</i>]');
+    assert.equal(r("{% autoescape %}[{{ '<b>'|escape_html }}][{{ '<b>'|escape_attr }}]{% endautoescape %}"), '[&amp;lt;b&amp;gt;][&amp;lt;b&gt;]');
+    assert.equal(r(`{{ '<b> & "q" \\'s\\' >'|escape_attr }}`), '&lt;b> &amp; &#34;q&#34; &#39;s&#39; >');
+  });
+  test('autoescape escapes |escape on plain text, and macro output', () => {
+    assert.equal(r("{% autoescape %}[{{ '<b>'|escape }}][{{ '<b>'|forceescape }}][{{ '<b>'|safe|escape }}]{% endautoescape %}"), '[&amp;lt;b&amp;gt;][&amp;lt;b&amp;gt;][&lt;b&gt;]');
+    assert.equal(r("{% macro m() %}<i>x</i>{% endmacro %}{% autoescape %}[{{ m() }}][{{ m()|safe }}]{% endautoescape %}[{{ m() }}]"), '[&lt;i&gt;x&lt;/i&gt;][<i>x</i>][<i>x</i>]');
+    assert.equal(r("{% macro w() %}<p>{{ caller() }}</p>{% endmacro %}{% autoescape %}{% call w() %}<u>{% endcall %}{% endautoescape %}"), '&lt;p&gt;&amp;lt;u&amp;gt;&lt;/p&gt;');
+  });
   test('urlencode (Java URLEncoder rules)', () => assert.equal(r('{{ "a b&c/d"|urlencode }} {{ {"q": "x y"}|urlencode }}'), 'a+b%26c%2Fd q=x+y'));
   // As a portal renders it (the escape_url_* cases in oracle/hubspot-cases.json).
   test('escape_url normalises an http(s) URL as a URL parser does, with & as &amp;', () =>

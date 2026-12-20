@@ -2885,5 +2885,15 @@
   "name": "video_player_ca_unicode",
   "template": "{% set v %}{% video_player \"e\" player_id=\"123456789\" conversion_asset='{\"type\":\"CTA\",\"id\":\"é\",\"position\":\"POST\"}' %}{% endset %}{{ v|regex_replace('embed-id=\"[^\"]*\"', 'embed-id=\"E\"')|regex_replace('/v/[0-9]+/id/', '/v/P/id/') }}",
   "context": {}
- }
+ },
+{
+ "name": "ae_escape_html_attr",
+ "template": "{% autoescape %}[{{ '<b>'|escape_html }}][{{ '<b>'|escape_attr }}][{{ '<b>'|safe|escape_html }}]{% endautoescape %}",
+ "context": {}
+},
+{
+ "name": "f_escape_attr_chars",
+ "template": "[{{ '<b> & \"q\" \\'s\\' >'|escape_attr }}][{{ '<b>'|safe|escape_attr }}]{% autoescape %}[{{ '<b>'|safe|escape_attr }}]{% endautoescape %}",
+ "context": {}
+}
 ]

@@ -306,6 +306,12 @@ anything else, or a list of numbers, blanks the page. Dots reach into dicts
 and lists (`row.color`, `colors.0`). `autoescape` doesn't escape cycle's output.
 Inside a macro, these errors make only that call render nothing.
 
+Inside `autoescape`, as on HubSpot, everything printed with `{{ }}` is escaped
+unless it's marked `|safe`, and that includes a macro's output (`{{ m() }}`),
+`{{ caller() }}` and `{% set %}` blocks. The HTML a macro writes is escaped
+too, so call macros outside `autoescape`, or mark them `{{ m()|safe }}`.
+`|escape` on plain text is escaped twice there.
+
 `ifchanged` needs a variable to watch. Without one it's an error, as on HubSpot.
 
 ### Not HubL (warned and ignored)
