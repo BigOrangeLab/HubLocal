@@ -41,7 +41,7 @@ describe('template annotations', () => {
     assert.equal(render('theme/templates/later.html'), '<p>a</p>\n<!-- templateType: page -->\n<p>b</p>');
   });
 
-  test('an annotation with HubL in it is not recognised', () => {
+  test('an annotation with HubL in it is not recognized', () => {
     assert.equal(render('theme/templates/hubl-annotation.html'), '<!-- templateType: page -->x');
   });
 

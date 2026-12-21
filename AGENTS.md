@@ -46,9 +46,9 @@ website/        GitHub Pages docs site: build.ts turns docs/*.md into HTML (own 
 1. **Match HubSpot, then Jinjava, never Jinja2.** HubSpot renders HubL with
    Jinjava, which differs from Jinja2 in many ways (see `docs/fidelity.md`).
    When you're unsure, add a case to `oracle/cases.json` and run `oracle/run.sh`.
-   For HubSpot-only behaviour, add it to `oracle/hubspot-cases.json` instead. If
+   For HubSpot-only behavior, add it to `oracle/hubspot-cases.json` instead. If
    real HubSpot output (`oracle/hubspot-results.json`) disagrees with open-source
-   Jinjava, follow HubSpot. Never "fix" behaviour that matches them just
+   Jinjava, follow HubSpot. Never "fix" behavior that matches them just
    because Jinja2 does it differently.
 2. **Where HubSpot errors, output the same thing and warn.** If Jinjava errors or
    silently drops output, **HubL**ocal produces the same output and calls
@@ -70,7 +70,7 @@ website/        GitHub Pages docs site: build.ts turns docs/*.md into HTML (own 
    parameter properties. Import with `.ts` extensions, and use `import type` for types.
 7. **License.** Every source file starts with `// SPDX-License-Identifier: GPL-3.0-or-later`.
    Don't paste HubSpot documentation into the repo. Reading Jinjava's
-   Apache-2.0 source to learn its behaviour is fine; if you port code from it,
+   Apache-2.0 source to learn its behavior is fine; if you port code from it,
    say so in a comment and keep Apache's attribution.
 
 ## Adding things
@@ -94,7 +94,7 @@ website/        GitHub Pages docs site: build.ts turns docs/*.md into HTML (own 
 
 ## Tests
 
-- Each behaviour change needs a unit test, and an oracle case if Jinjava can
+- Each behavior change needs a unit test, and an oracle case if Jinjava can
   confirm it.
 - `oracle/known-differences.json` lists accepted differences, each with its
   reason. Add an entry only for a deliberate difference, never to hide a bug.
@@ -107,8 +107,11 @@ website/        GitHub Pages docs site: build.ts turns docs/*.md into HTML (own 
 ## Before you finish
 
 `npm run typecheck && npm test && npm run oracle && npm run oracle:hubspot` must
-all pass. Update the docs in `docs/` whenever user-visible behaviour changes,
+all pass. Update the docs in `docs/` whenever user-visible behavior changes,
 and `skills/hublocal/SKILL.md` when it changes how the tool is used. If you
 changed the docs, `node website/build.ts` (after `npm ci` in `website/`) must
 build: it fails on broken links and anchors. A new page in `docs/` also needs
 an entry in `NAV` in `website/build.ts`.
+
+Write in US English (behavior, color, normalize) in docs, comments, messages
+and names.

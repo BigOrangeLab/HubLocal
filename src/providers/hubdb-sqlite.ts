@@ -220,7 +220,7 @@ export class SqliteHubDb implements HubDbProvider {
           if (!ft) throw new HubDbQueryError(`Foreign table "${c.foreignTable}" for column "${c.name}" does not exist yet`);
           foreignTableId = ft.id;
         }
-        const options = c.options ? normaliseOptions(c.options) : (type === 'SELECT' || type === 'MULTISELECT' ? [] : null);
+        const options = c.options ? normalizeOptions(c.options) : (type === 'SELECT' || type === 'MULTISELECT' ? [] : null);
         this.db.prepare('INSERT INTO hubdb_columns (table_id, id, name, label, type, options, foreign_table_id, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
           id, c.id ?? i + 1, c.name, c.label ?? c.name, type, options ? JSON.stringify(options) : null, foreignTableId, i,
         );
@@ -356,7 +356,7 @@ export class SqliteHubDb implements HubDbProvider {
   }
 }
 
-function normaliseOptions(opts: Array<string | Partial<HubDbOption>>): HubDbOption[] {
+function normalizeOptions(opts: Array<string | Partial<HubDbOption>>): HubDbOption[] {
   return opts.map((o, i) => {
     if (typeof o === 'string') return { id: String(i + 1), name: o, label: o, type: 'option', order: i };
     const name = String(o.name ?? o.label ?? '');

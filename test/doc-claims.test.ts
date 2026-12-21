@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Behaviour found by checking HubSpot's HubL documentation against a real
+// Behavior found by checking HubSpot's HubL documentation against a real
 // portal (the dv_* cases in oracle/cases.json and oracle/hubspot-cases.json).
 // Where the documentation and HubSpot disagree, these follow HubSpot.
 import { test, describe } from 'node:test';

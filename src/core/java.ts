@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Small emulations of Java behaviour that HubL inherits from running on the JVM:
+// Small emulations of Java behavior that HubL inherits from running on the JVM:
 // RE2/J regex syntax and java.util.regex replacement strings, Double.toString,
 // and the "?" that lone UTF-16 surrogates become when a page is encoded.
 

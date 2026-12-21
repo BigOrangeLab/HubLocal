@@ -157,7 +157,7 @@ describe('blog pages', () => {
     // An empty listing has no pages and no topics.
     assert.equal(out('{{ contents|length }}|{{ contents.total_page_count }}|{{ next_page_num }}|{{ contents_topics }}', { path: 'archive/2025' }), '0|0|0|');
   });
-  test('post page: content is the post, with neighbours', () => {
+  test('post page: content is the post, with neighbors', () => {
     const t = '{{ is_listing_view }}|{{ content.name|striptags }}|{{ content.id }}|{{ content.previous_post_slug }}|{{ content.next_post_slug }}|{{ page_meta.html_title }}|{{ request.path }}';
     assert.equal(out(t, { path: 'a-0' }), 'false|A-0 and After|401|notes/analytical-engine|notes/note-g|A-0 and After|/notes/a-0');
     assert.equal(out('{{ builtin_body_classes }}', { path: 'a-0' }), '  hs-content-id-401 hs-blog-post hs-blog-id-100');
@@ -183,7 +183,7 @@ describe('blog pages', () => {
     assert.equal(out('{{ contents_topics|map(attribute="slug")|join(",") }}', { path: 'page/2' }), 'engines');
     assert.equal(out('{{ contents_topics|map(attribute="name")|join(",") }}', { path: 'all' }), 'Compilers,Engines');
   });
-  test('posts published at the same moment: highest id first, and never each other\'s neighbours', () => {
+  test('posts published at the same moment: highest id first, and never each other\'s neighbors', () => {
     const s = new SqliteBlog();
     const at = (id: number, publishDate: string) => ({ id, contentGroupId: '1', name: `p${id}`, slug: `b/p${id}`, publishDate, state: 'PUBLISHED' });
     importBlogJson(s, { blogs: [{ id: 1, slug: 'b' }], posts: [at(5, '2026-01-01T00:00:00Z'), at(30, '2026-02-01T00:00:00Z'), at(200, '2026-02-01T00:00:00Z'), at(40, '2026-02-01T00:00:00Z'), at(7, '2026-03-01T00:00:00Z')] });

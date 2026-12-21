@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// CRM functions over the SQLite store. The behaviour follows the crm_* cases
+// CRM functions over the SQLite store. The behavior follows the crm_* cases
 // in oracle/hubspot-cases.json; these tests cover the same rules on made-up
 // records, plus what the portal couldn't show.
 

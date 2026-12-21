@@ -30,7 +30,7 @@
 1. **Lexing** (`lexer.ts`). The source is split into text, output (`{{ }}`), tag
    (`{% %}`) and comment segments, and whitespace control (`-`, `trimBlocks`,
    `lstripBlocks`) is applied. `{% raw %}` is handled here. The body of each tag
-   or output is then tokenised into names, numbers, strings and operators.
+   or output is then tokenized into names, numbers, strings and operators.
 2. **Parsing** (`parser.ts`).
    - `ExprParser` is a recursive-descent expression parser that follows Jinjava's
      precedence (see [templates.md](templates.md#expressions)).
@@ -64,7 +64,7 @@ when a file's mtime changes.
 
 ## Error model
 
-| Situation | Behaviour |
+| Situation | Behavior |
 |---|---|
 | Structural problem (unclosed block, bad tag head) | `TemplateSyntaxError` is thrown; the render stops. |
 | Bad expression, unknown filter or tag, missing include, provider error | A warning is recorded; the node renders as Jinjava would (usually nothing). |

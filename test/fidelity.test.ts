@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Behaviour checked against open-source Jinjava and a HubSpot portal (see the
+// Behavior checked against open-source Jinjava and a HubSpot portal (see the
 // fx_* cases in oracle/cases.json). These tests pin it without either.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -72,7 +72,7 @@ describe('truncatehtml', () => {
   test('a "<" that starts no tag is text', () => {
     assert.equal(out("{{ 'a < b and c'|truncatehtml(7) }}|{{ 'x < y <i>zz</i>'|truncatehtml(20) }}"), 'a &lt; b...|x &lt; y <i>zz</i>');
   });
-  test('untruncated HTML is re-serialised too', () => {
+  test('untruncated HTML is re-serialized too', () => {
     assert.equal(out("{{ '<div>a &amp; b</div><p>c</p>'|truncatehtml(100) }}"), '<div>a &amp; b</div>\n<p>c</p>');
   });
 });

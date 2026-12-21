@@ -3,7 +3,7 @@
 // Custom modules: {% module "name" path="../modules/hero" heading="Hi" %}.
 // The module's folder (hero.module/) holds module.html, rendered with `module`
 // set to the field values: the defaults from fields.json, with the tag's
-// arguments laid over them. The behaviour here was worked out against a real
+// arguments laid over them. The behavior here was worked out against a real
 // portal (the md_*, mp_*, mq_* and mr_* cases in oracle/hubspot-cases.json).
 
 import type { Environment, RenderContext, TagCall } from '../core/environment.ts';

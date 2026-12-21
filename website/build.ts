@@ -232,7 +232,7 @@ ${o.home ? `<main id="main">${o.body}</main>` : `
 <footer class="footer">
   <div class="footer-inner">
     <a class="bol" href="https://www.bigorangelab.com/"><img src="assets/bol-logo.svg" alt="" width="44" height="44"><span>Big Orange Lab</span></a>
-    <p><strong>HubLocal</strong> is free software from <a href="https://www.bigorangelab.com/">Big Orange Lab</a>, a full-service digital agency specialising in WordPress and HubSpot website design, development, branding, and UX for B2B organisations.</p>
+    <p><strong>HubLocal</strong> is free software from <a href="https://www.bigorangelab.com/">Big Orange Lab</a>, a full-service digital agency specializing in WordPress and HubSpot website design, development, branding, and UX for B2B organizations.</p>
     <p class="fineprint">Licensed under the <a href="${REPO_URL}/blob/${BRANCH}/LICENSE">GPL-3.0-or-later</a>. HubLocal is an independent project, not made or endorsed by HubSpot. “HubSpot” and “HubL” are trademarks of HubSpot, Inc.</p>
   </div>
 </footer>

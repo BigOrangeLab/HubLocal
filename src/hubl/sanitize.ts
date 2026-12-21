@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // |sanitize_html: HubSpot's HTML sanitizer, rebuilt from its output on a portal
-// (the sanitize_* cases in oracle/hubspot-cases.json). Its behaviour matches the
+// (the sanitize_* cases in oracle/hubspot-cases.json). Its behavior matches the
 // OWASP Java HTML Sanitizer with a fixed policy: an allowlist of tags and
 // attributes, a URL protocol check, rel="noopener noreferrer" on links with a
 // target, and a CSS allowlist for style. No code is ported from it.

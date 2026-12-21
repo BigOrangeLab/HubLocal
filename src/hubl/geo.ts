@@ -11,7 +11,7 @@ import { ExpressionAbort } from '../core/errors.ts';
 import { dbl, isNum, isUndefined, toStr } from '../core/runtime.ts';
 import { hubdbLocations } from './hubdb.ts';
 
-/** Metres to each unit HubSpot accepts. No unit means metres. */
+/** Meters to each unit HubSpot accepts. No unit means meters. */
 const UNITS: Record<string, number> = { M: 1, KM: 0.001, MI: 0.000621371, FT: 3.28084 };
 
 /**
@@ -32,11 +32,11 @@ function normalize(lat: number, lon: number): [number, number] {
 }
 
 /**
- * Distance in metres on the WGS84 ellipsoid (Vincenty's inverse formula).
+ * Distance in meters on the WGS84 ellipsoid (Vincenty's inverse formula).
  * HubSpot's results match this with every coordinate rounded to a 32-bit
- * float, to within a few micrometres.
+ * float, to within a few micrometers.
  */
-export function vincentyMetres(lat1: number, lon1: number, lat2: number, lon2: number): number {
+export function vincentyMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
   [lat1, lon1, lat2, lon2] = [lat1, lon1, lat2, lon2].map(Math.fround);
   [lat1, lon1] = normalize(lat1, lon1);
   [lat2, lon2] = normalize(lat2, lon2);
@@ -100,7 +100,7 @@ export function registerGeo(env: Environment): void {
         : 'geo_distance: the latitude and longitude must be numbers; HubSpot renders nothing');
       return undefined;
     }
-    return dbl(vincentyMetres(v.lat, v.lon, la, lo) * factor);
+    return dbl(vincentyMeters(v.lat, v.lon, la, lo) * factor);
   });
 
   // As a function, geo_distance doesn't measure anything on HubSpot. With a

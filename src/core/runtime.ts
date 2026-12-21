@@ -3,7 +3,7 @@
 // Value model. Template values are plain JS values:
 //   strings, numbers, booleans, null (None), arrays (lists/tuples),
 //   plain objects or Maps (dicts), functions (callables), plus the
-//   classes below. Behaviour follows Jinjava where it differs from Jinja2:
+//   classes below. Behavior follows Jinjava where it differs from Jinja2:
 //   undefined values render as "", booleans render as "true"/"false".
 
 import { ExpressionAbort } from './errors.ts';
