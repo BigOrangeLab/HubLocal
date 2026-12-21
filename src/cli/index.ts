@@ -10,7 +10,7 @@
 //   hublocal hubdb list [--db FILE]
 //   hublocal hubdb import <file.json|file.csv> [--db FILE] [--name NAME] [--id ID] [--replace] [--type col=TYPE ...]
 //   hublocal hubdb query <table> [query] [--db FILE]
-//   hublocal hubdb pull <table>|--all [--db FILE] [--draft] [--account NAME]
+//   hublocal hubdb pull <table>|--all [--db FILE] [--draft] [--account NAME] [--name NAME] [--id ID]
 //   hublocal crm list [--db FILE]
 //   hublocal crm import <file.json> [--db FILE] [--replace]
 //   hublocal crm query <type> [query] [--db FILE]
@@ -47,13 +47,13 @@ const HELP = `hublocal — render HubL templates locally
 
 Usage:
   hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict] [--raw-html]
-                  [--hubdb-table TABLE [--hubdb-path PATH]]
+                  [--hubdb-table TABLE [--hubdb-path PATH]] [--blog BLOG [--blog-path PATH]]
   hublocal render --page ID|PATH [<template>] [render options]
   hublocal serve [--root DIR] [--port N] [--host HOST] [--routes FILE] [--pages] [--no-reload] [--no-overlay] [render options]
   hublocal hubdb list [--db FILE]
   hublocal hubdb import <file.json|file.csv> [--db FILE] [--name NAME] [--id ID] [--replace] [--type col=TYPE]...
   hublocal hubdb query <table> [query] [--db FILE]
-  hublocal hubdb pull <table>|--all [--db FILE] [--draft] [--account NAME]
+  hublocal hubdb pull <table>|--all [--db FILE] [--draft] [--account NAME] [--name NAME] [--id ID]
   hublocal crm list [--db FILE]
   hublocal crm import <file.json> [--db FILE] [--replace]
   hublocal crm query <type> [query] [--db FILE]
@@ -97,8 +97,10 @@ Options:
   --no-overlay    serve: don't show render warnings in the page
   --replace       Replace tables that already exist when importing
   --type col=T    Column type for CSV import, e.g. --type category=SELECT
+  --name NAME     hubdb import, hubdb pull: store a single table under this name
   --id ID         Table id to use when the file has none (hs hubdb fetch files don't)
   --all           hubdb pull: every table in the account
+  --draft         hubdb pull: copy the draft version of the tables, not the published one
   --account NAME  hubdb pull, crm pull, content pull, blog pull: use this HubSpot CLI account ("hs api"), not a token
   --out FILE      crm pull, content pull, blog pull: write a snapshot file (for crm/content/blog import) instead of the database
 
@@ -189,7 +191,7 @@ async function main(argv: string[]): Promise<void> {
   const dbPath = values.db ?? DEFAULT_DB;
   // Rendering and querying only read the database: never create one, or write a schema into some other file.
   const openExisting = (): SqliteHubDb => {
-    if (!existsSync(dbPath)) fail(`no database at ${dbPath}; create one with "hublocal hubdb import", "hublocal hubdb pull", "hublocal crm import", "hublocal crm pull" or "hublocal blog import", or pass --db`);
+    if (!existsSync(dbPath)) fail(`no database at ${dbPath}; create one with "hublocal hubdb import", "hublocal hubdb pull", "hublocal crm import", "hublocal crm pull", "hublocal content import", "hublocal content pull", "hublocal blog import" or "hublocal blog pull", or pass --db`);
     return new SqliteHubDb(dbPath, { readOnly: true });
   };
 
@@ -412,7 +414,7 @@ async function main(argv: string[]): Promise<void> {
       case 'query': {
         const [type, query] = rest;
         if (!type) fail('crm query needs an object type, such as contact');
-        if (!existsSync(dbPath)) fail(`no database at ${dbPath}`);
+        if (!existsSync(dbPath)) fail(`no database at ${dbPath}; create one with "hublocal crm import" or "hublocal crm pull", or pass --db`);
         const db = new SqliteCrm(dbPath, { readOnly: true });
         if (!db.types().includes(crmType(type))) fail(`no ${type} records or properties in ${dbPath}; types are singular (contact, company), and "hublocal crm list" shows what's there`);
         const records = db.listRecords(type);

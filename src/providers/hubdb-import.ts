@@ -71,7 +71,7 @@ export function importJson(store: SqliteHubDb, data: unknown, opts: ImportOption
     const id = opts.id ?? (isId(t.id) ? Number(t.id) : undefined);
     const missingRowIds = rows.filter((r) => !isId(r.id ?? r.hs_id)).length;
     if (id === undefined || missingRowIds) {
-      const what = id === undefined && missingRowIds ? 'a table id or row ids' : id === undefined ? 'a table id' : `ids for ${missingRowIds} of ${rows.length} rows`;
+      const what = id === undefined && missingRowIds ? 'table id or row ids' : id === undefined ? 'table id' : `ids for ${missingRowIds} of ${rows.length} rows`;
       opts.onWarning?.(`Table "${t.name}" has no ${what} (files from "hs hubdb fetch" don't), so new ones were made up. `
         + 'Templates that look tables or rows up by HubSpot id, and FOREIGN_ID columns, won\'t find them. '
         + 'Use "hublocal hubdb pull", or import the API\'s JSON (GET /cms/v3/hubdb/tables/<id> plus its /rows).');

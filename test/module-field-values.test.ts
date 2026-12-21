@@ -135,6 +135,18 @@ describe('links to pages (url.type CONTENT)', () => {
       .fromString('{% module "a" path="../modules/links" %}{% module "b" path="../modules/links" %}', PAGE).renderWithDetails({});
     assert.deepEqual(two.warnings.map((w) => w.message.slice(0, 12)), ['module "a": ', 'module "b": ']);
   });
+  test('a page that isn\'t loaded keeps href_with_scheme whether href is null or not saved at all', () => {
+    const fields = [
+      { name: 'missing', type: 'url', default: { type: 'CONTENT', content_id: 5, href_with_scheme: 'https://example.com/old' } },
+      { name: 'nulled', type: 'url', default: { type: 'CONTENT', content_id: 5, href: null, href_with_scheme: 'https://example.com/old' } },
+      { name: 'external', type: 'url', default: { type: 'EXTERNAL', href_with_scheme: 'https://example.com/old' } },
+    ];
+    const e = createHublEnvironment({ loader: new MemoryLoader({
+      'k.module/module.html': '{{ module.missing.href_with_scheme }}|{{ module.nulled.href_with_scheme }}|{{ module.external.href_with_scheme }}',
+      'k.module/fields.json': JSON.stringify(fields),
+    }) });
+    assert.equal(e.fromString('{% module "m" path="/k" no_wrapper="true" %}').render(), 'https://example.com/old|https://example.com/old|');
+  });
 });
 
 describe('hubdbrow columns', () => {

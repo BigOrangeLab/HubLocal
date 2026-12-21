@@ -96,7 +96,7 @@ as on HubSpot.
 | `first`, `last` | | First or last item. A string counts as a single item, so it is returned whole. |
 | `list` | | Convert to a list. A string becomes a list of its characters. A dict or a number becomes a one-item list: `{'a': 1}\|list` is `[{a=1}]`. |
 | `join` | `separator="", attribute` | Join items, optionally taking an attribute of each. |
-| `sort` | `reverse=false, case_sensitive=false, attribute` | Sort; `attribute` can be a dotted path. The sort is stable, `reverse=true` included: tied items keep their input order, so two sorts in a row give a secondary order. |
+| `sort` | `reverse=false, case_sensitive=false, attribute` | Sort; `attribute` can be a dotted path. The sort is stable, `reverse=true` included: tied items keep their input order, so two sorts in a row give a secondary order. Dicts, lists and `.items()` pairs count as equal, as in Jinjava, so they stay in input order unless you give an `attribute`. A `none` item, or an item without the `attribute`, renders nothing and warns (drop them first with `\|reject("none")` or `\|selectattr("n")`). |
 | `dictsort` | `case_sensitive=false, by="key"` | Sorted `(key, value)` pairs, ascending. There's no `reverse` argument (a third argument is ignored, with a warning); add `\|reverse`. |
 | `unique` | `attr` | Remove duplicates. |
 | `sum` | `attribute, start=0` | Add items up; gives a float if any item is a float. |

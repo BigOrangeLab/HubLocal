@@ -196,6 +196,8 @@ case `hs_bare_import` confirms that HubSpot does the same.
 | `[3,1]\|max`, `\|min` | `3`, `1` | not filters (render nothing) |
 | `"hello world"\|truncate(5, "~")` | `he~` | `h...`: the second argument is `killwords`, read as a Java boolean (`true`, `yes`, `1`, ...), so `"~"` means false |
 | `{'b': 1, 'a': 1}\|dictsort(false, 'value', true)` | descending | ascending (`b`, `a`): there's no `reverse` argument. Add `\|reverse` |
+| `[{'n': 2}, {'n': 1}]\|sort` | an error: dicts can't be compared | unchanged: Jinjava only compares numbers, strings and the like, and calls dicts, lists and `.items()` pairs equal |
+| `[3, none, 1]\|sort` | an error: `None` can't be compared with a number | nothing at all, and an error: a list with `none` in it can't be sorted |
 | `items\|sort(attribute="n")` | sorted by `n` | **not sorted by `n`**: older filters ignore keyword names and take the values in order, so `"n"` becomes `reverse`. Write `sort(false, false, "n")` |
 | `""\|default("x", boolean=true)` | `x` | nothing: the only names are `default_value` and `truthy` |
 | `items\|map("name")` | error (no filter `name`) | each item's `name`: a name that isn't a filter reads that attribute |

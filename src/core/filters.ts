@@ -1050,7 +1050,23 @@ export const defaultFilters: Record<string, Filter> = {
     // Negate the comparison rather than reversing the result: Jinjava's sort
     // stays stable with reverse=true, so tied items keep their input order.
     const dir = reverse ? -1 : 1;
-    items.sort((x, y) => dir * compare(key(attr !== null ? getPath(x, attr) : x), key(attr !== null ? getPath(y, attr) : y)));
+    // As in Jinjava's SortFilter: a none item, or an item whose attribute is none or missing, is an
+    // error for the whole expression, but only once a comparison reaches it (a one-item list is fine).
+    const sortKeyOf = (x: unknown) => {
+      if (isNone(x) || isUndefined(x)) throw new ExpressionAbort('sort: the list contains a none item, which HubL can\'t sort; drop it first, e.g. |reject("none")');
+      if (attr === null) return key(x);
+      const k = getPath(x, attr);
+      if (isNone(k) || isUndefined(k)) throw new ExpressionAbort(`sort: an item has no value for "${toStr(attr)}", which HubL can't sort; drop those items first, e.g. |selectattr("${toStr(attr)}")`);
+      return key(k);
+    };
+    // Its comparator (ObjectComparator) only compares two Comparable values and calls anything else
+    // equal, so dicts, lists and dict items (Map.Entry) keep their input order, reverse or not.
+    const uncomparable = (k: unknown) => isDict(k) || Array.isArray(k) || k instanceof MapEntry;
+    items.sort((x, y) => {
+      const kx = sortKeyOf(x);
+      const ky = sortKeyOf(y);
+      return uncomparable(kx) || uncomparable(ky) ? 0 : dir * compare(kx, ky);
+    });
     return items;
   },
   dictsort: (v, a, kw, ctx) => {

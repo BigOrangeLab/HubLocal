@@ -2696,5 +2696,15 @@
  "name": "f_string_none",
  "template": "{% set x = none %}{% set d = {'k': none} %}[{{ x|string }}][{{ none|string }}][{{ d.k|string }}][{{ nope|string }}][{{ (none|string)|length }}][{{ [none]|string }}]",
  "context": {}
-}
+},
+ {
+  "name": "sort_dicts_no_attribute",
+  "template": "[{{ [{'n':2},{'n':3},{'n':1}]|sort|map(attribute='n')|join(',') }}][{{ [{'n':2},{'n':3},{'n':1}]|sort(true)|map(attribute='n')|join(',') }}][{{ [[2],[3],[1]]|sort|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "sort_items_and_none",
+  "template": "{% set d = {'b':1,'a':2,'c':3} %}[{{ d.items()|sort|join(',') }}][{{ [3, none, 1]|sort|join(',') }}][{{ [none, 3, 1]|sort|join(',') }}][{{ ['b', none, 'a']|sort|join(',') }}][{{ [none]|sort|length }}][{{ [{'n':1},{}]|sort(false,false,'n')|length }}][{{ [3, none, 1]|reject('none')|sort|join(',') }}][{{ [{'n':2},{},{'n':1}]|selectattr('n')|sort(false,false,'n')|map(attribute='n')|join(',') }}]",
+  "context": {}
+ }
 ]

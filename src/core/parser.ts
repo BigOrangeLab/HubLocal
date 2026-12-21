@@ -385,7 +385,7 @@ export class ExprParser {
         else if (depth === 0 && this.isOp(',')) break;
         this.i++;
       }
-      return { type: 'Error', message: e.message };
+      return { type: 'Error', message: e.detail };
     }
   }
 
@@ -457,7 +457,7 @@ export class Parser {
    */
   safe(fn: () => Expr): Expr {
     try { return fn(); } catch (e) {
-      if (e instanceof TemplateSyntaxError) return { type: 'Error', message: e.message };
+      if (e instanceof TemplateSyntaxError) return { type: 'Error', message: e.detail };
       throw e;
     }
   }
@@ -728,7 +728,7 @@ export class Parser {
         parsed = p.parseTagArgs();
       } catch (e) {
         if (!(e instanceof TemplateSyntaxError)) throw e;
-        parsed = { args: [{ type: 'Error', message: e.message }], kwargs: [] };
+        parsed = { args: [{ type: 'Error', message: e.detail }], kwargs: [] };
       }
       const { args, kwargs } = parsed;
       let body: Node[] | null = null;
