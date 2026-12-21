@@ -76,7 +76,7 @@ All notable changes to this project are documented here. The format follows
   - `extends`/`block`/`super()`, `include`, `import`/`from`, `macro`/`call`.
   - `if`/`elif`/`unless`, `for`, `set`, `do`, `cycle`, `autoescape`, `ifchanged`, `raw`.
 - About 100 filters, 40 tests, and date formatting (strftime and Java patterns).
-- Behaviour that matches Jinjava, checked by a comparison harness (`oracle/`) that
+- Behavior that matches Jinjava, checked by a comparison harness (`oracle/`) that
   renders test cases with real Jinjava 2.8.3: 147 of 152 cases match, and the
   differences are documented.
 - Non-fatal error handling: bad expressions, unknown tags and unknown filters
@@ -152,7 +152,7 @@ All notable changes to this project are documented here. The format follows
 - A template loses the whitespace at the end of its file, as a portal showed
   for included files (`x\n\n` printed as `x`).
 - `escape_url` follows what a portal renders (#85): an `http(s)` URL is
-  normalised (`http://example.com` gives `http://example.com/`), `&` is `&amp;`,
+  normalized (`http://example.com` gives `http://example.com/`), `&` is `&amp;`,
   a `/`, `#` or `?` path is kept as written, and anything that isn't a valid
   `http(s)`, `mailto` or `tel` URL or such a path (`page.html`, `javascript:...`,
   a number) gives `""`. Checked with nine portal cases.

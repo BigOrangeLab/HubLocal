@@ -88,7 +88,7 @@ there are portal data, so only the shapes are checked.
 - **`builtin_body_classes`** is `  hs-content-id-<id> hs-<pageType>-page hs-page `. The leading and trailing spaces are intentional; HubSpot includes them too.
 - **Editor flags**: `is_in_editor`, `is_in_previewer`, `is_in_template_previewer`, `is_listing_view` and the other `is_in_*` flags are `false`, because a local render is never in HubSpot's editor. (A probe of a HubSpot template preview showed `is_in_previewer` true.) `is_in_page_editor` and `group` are none.
 
-Not modelled: `content.keys()` lists the fields locally, but on HubSpot it
+Not modeled: `content.keys()` lists the fields locally, but on HubSpot it
 prints nothing, because `content` is a Java object there. `type(hub_id)` is
 `long` locally and `int` on HubSpot.
 
@@ -133,7 +133,7 @@ objects, so:
 Both are built for each render, so a change a template makes (such as
 `{% do site_settings.body.update(...) %}`) stays in that render.
 
-Not modelled. Jinjava treats a Java object differently from a dict in ways
+Not modeled. Jinjava treats a Java object differently from a dict in ways
 HubLocal doesn't copy yet. These come from Jinjava's source and haven't been
 checked on a portal:
 
@@ -145,7 +145,7 @@ checked on a portal:
   a dict you give in `brandSettings`) are probably Java objects on HubSpot
   too, read in camelCase. Locally they are plain dicts.
 
-What a set brand kit value looks like on HubSpot (a colour, font or logo) and
+What a set brand kit value looks like on HubSpot (a color, font or logo) and
 how it prints hasn't been checked, because the test portal has no brand kit.
 Give the shape your templates expect, such as
 `{"color": "#0055aa", "opacity": 100}`.

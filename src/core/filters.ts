@@ -2,7 +2,7 @@
 //
 // Filters. This covers the Jinja2 built-ins plus the extra filters that
 // Jinjava and HubL provide. Argument names and defaults follow HubL's
-// documentation; behaviour follows Jinjava where it differs from Jinja2.
+// documentation; behavior follows Jinjava where it differs from Jinja2.
 
 import { createHash } from 'node:crypto';
 import type { Filter, RenderContext } from './environment.ts';
@@ -397,7 +397,7 @@ export function truncateHtml(html: string, len: number, end = '...', breakword =
   for (const t of htmlTokens(html)) {
     if (t.kind === 'other') { out += t.raw; continue; }
     if (t.kind === 'tag') {
-      // HubSpot re-serialises the HTML with jsoup, which puts top-level block
+      // HubSpot re-serializes the HTML with jsoup, which puts top-level block
       // elements on their own lines. (Nested indentation isn't emulated.)
       if (!t.closing && open.length === 0 && out !== '' && BLOCK_TAGS.has(t.name)) out += '\n';
       if (t.closing) { const idx = open.lastIndexOf(t.name); if (idx >= 0) open.splice(idx, 1); }
@@ -717,7 +717,7 @@ function toJson(v: unknown): string {
 /** URL schemes `escape_url` leaves readable. */
 /**
  * escape_url as a portal renders it (the escape_url_* cases): an http(s) URL
- * is normalised as a URL parser does it (lower-case host, punycode, "%20" for
+ * is normalized as a URL parser does it (lower-case host, punycode, "%20" for
  * a space, a "/" path when there's none); a mailto: URL is kept, but nothing
  * if it has a space; a tel: URL loses its spaces; a "/", "#" or "?" path is
  * kept as written. Anything else (another scheme, a relative "x/y" or "./x",

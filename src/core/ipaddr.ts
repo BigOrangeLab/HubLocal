@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The ipaddr filter. Its behaviour follows Jinjava's IpAddrFilter
+// The ipaddr filter. Its behavior follows Jinjava's IpAddrFilter
 // (Apache-2.0); this is an independent implementation.
 //
 //   "1.2.3.4"|ipaddr              true / false: is it an IPv4 or IPv6 address?

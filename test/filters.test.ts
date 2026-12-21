@@ -78,7 +78,7 @@ describe('escaping', () => {
   });
   test('urlencode (Java URLEncoder rules)', () => assert.equal(r('{{ "a b&c/d"|urlencode }} {{ {"q": "x y"}|urlencode }}'), 'a+b%26c%2Fd q=x+y'));
   // As a portal renders it (the escape_url_* cases in oracle/hubspot-cases.json).
-  test('escape_url normalises an http(s) URL as a URL parser does, with & as &amp;', () =>
+  test('escape_url normalizes an http(s) URL as a URL parser does, with & as &amp;', () =>
     assert.equal(r(`{{ "https://www.example.com/a/b?x=1&y=2#f"|escape_url }}|{{ "http://example.com"|escape_url }}|{{ "HTTPS://EXAMPLE.COM/A"|escape_url }}|{{ "https:/x"|escape_url }}|{{ "https://example.com/a b"|escape_url }}|{{ "https://example.com/it's"|escape_url }}|{{ "https://example.com/?q=<b>"|escape_url }}`),
       "https://www.example.com/a/b?x=1&amp;y=2#f|http://example.com/|https://example.com/A|https://x/|https://example.com/a%20b|https://example.com/it's|https://example.com/?q=%3Cb%3E"));
   test('escape_url keeps a /, # or ? path as written, mailto (unless it has a space) and tel (without spaces)', () =>

@@ -39,7 +39,7 @@ When you change how something renders:
 
 ## The HubSpot comparison
 
-Some behaviour exists only on HubSpot: the `hubdb_*` functions,
+Some behavior exists only on HubSpot: the `hubdb_*` functions,
 `format_currency_value`, portal locales, include paths. HubSpot also runs a
 newer Jinjava than the published one. `oracle/hubspot-cases.json` covers these,
 and `oracle/hubspot-results.json` records what a real portal rendered for them

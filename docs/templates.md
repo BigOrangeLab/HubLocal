@@ -2,7 +2,7 @@
 
 HubL is HubSpot's dialect of Jinja, rendered by HubSpot's Java engine, Jinjava.
 This page lists what **HubL**ocal supports. Where Jinjava behaves differently from
-Python's Jinja2, **HubL**ocal follows Jinjava. The differences are summarised in
+Python's Jinja2, **HubL**ocal follows Jinjava. The differences are summarized in
 [Fidelity](fidelity.md).
 
 ## Syntax
@@ -246,7 +246,7 @@ page does, inside a `div` that names the partial's path from `--root`:
 - A partial without the `templateType: global_partial` annotation at the top
   renders nothing, not even the `div`, as on HubSpot, and **HubL**ocal warns.
   The annotation must be plain text: one with HubL in it (`{{ ... }}`) isn't
-  recognised.
+  recognized.
 - The partial sees the template's variables. A `{% set %}` inside it doesn't
   carry over to the template, unlike an `include`.
 - Unlike an `include`, the partial shares the page's blocks. When a block

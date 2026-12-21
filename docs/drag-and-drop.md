@@ -24,7 +24,7 @@ renders a template's drag-and-drop area before anyone edits the page:
 
 The output is HubSpot's grid of nested `<div>`s (`container-fluid`,
 `row-fluid-wrapper`, `widget-span`, ...), with the same numbering, class names
-and blank lines. The behaviour described here was checked on a real HubSpot
+and blank lines. The behavior described here was checked on a real HubSpot
 portal (the `dnd_*` cases in `oracle/hubspot-cases.json`) unless it says
 otherwise.
 

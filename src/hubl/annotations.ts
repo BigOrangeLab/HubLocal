@@ -11,7 +11,7 @@ import type { TemplateAST } from '../core/ast.ts';
 /**
  * A leading `<!-- ... -->` comment, and the whitespace after it. Only plain
  * text is matched: an annotation with HubL in it (`{{ ... }}`) splits into
- * several nodes, so it isn't recognised. Real annotations hold plain text.
+ * several nodes, so it isn't recognized. Real annotations hold plain text.
  */
 const ANNOTATION = /^\s*<!--([\s\S]*?)-->\s*/;
 

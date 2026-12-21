@@ -210,7 +210,7 @@ case `hs_bare_import` confirms that HubSpot does the same.
 | `"Hi"\|regex_replace("(?i)h", "$0!")` | — | `H!i`: RE2 regex syntax, Java replacement syntax |
 | `"aa"\|regex_replace("(a)\\1", "x")` | — | nothing: RE2 has no backreferences, lookahead, lookbehind, atomic groups, possessive quantifiers or `\Z` |
 | `x\|plus_time(1, "day")` | — | error: units are Java names (`days`, `months`, `halfdays`, ...) |
-| `"a < b"\|truncatehtml(10)` | — | `a &lt; b`: the HTML is re-serialised |
+| `"a < b"\|truncatehtml(10)` | — | `a &lt; b`: the HTML is re-serialized |
 | a macro that calls itself | works | works on HubSpot (open-source Jinjava 2.8.3 stops it) |
 
 ### Locale

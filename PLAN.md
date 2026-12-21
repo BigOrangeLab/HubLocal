@@ -30,9 +30,9 @@ or CI) and compares the output with hublocal's (`npm run oracle`). Where
 HubSpot would error or silently drop output, hublocal produces the same output
 **and** records a warning, so problems show up locally before you deploy.
 
-Jinjava behaviours this has already pinned down, many of them different from Jinja2:
+Jinjava behaviors this has already pinned down, many of them different from Jinja2:
 
-| Behaviour | HubL / Jinjava |
+| Behavior | HubL / Jinjava |
 |---|---|
 | `{% for x in dict %}` | iterates **values** |
 | `{% for c in "abc" %}` | runs once, with the whole string |
