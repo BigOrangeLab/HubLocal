@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Blogs (#123, for #34): blogs, posts, authors and tags in the SQLite file,
+  filled by `hublocal blog pull` or `blog import`; the `blog_*` functions; and
+  `render --blog`/`--blog-path` and `serve` routes for listing pages (paging,
+  tag, author, archive, `all`) and post pages. Checked against a real blog. See
+  [docs/blog.md](docs/blog.md).
+- A documentation site on GitHub Pages, built from `docs/` by
+  `website/build.ts` (#135): https://bigorangelab.github.io/HubLocal/
 - `hublocal render` and `serve` write the page out as a published HubSpot page
   has it, parsed as HTML and written again as jsoup does (#107): names in lower
   case (SVG too), double-quoted attributes, no `/` on void elements, `&` and
@@ -128,6 +135,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `sort` keeps dicts, lists and `.items()` pairs in their input order, and a
+  list with a `none` item (or an item without the sort attribute) renders
+  nothing with a warning, as in Jinjava (#136). It used to sort them.
+- A link to a page that isn't loaded keeps `href_with_scheme` when `href` was
+  never saved; syntax errors name their place once, not twice (#136).
 - A theme field named `body` (or `name`) warns too, as a module's does: a
   portal refused a theme with one ("field name cannot be 'body'"), and the
   module warning now quotes that error.

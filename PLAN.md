@@ -74,7 +74,7 @@ The known differences we accept are listed in `oracle/known-differences.json`.
    - Dynamic pages and child-table pages: done (`dynamic_page_hubdb_row`, `dynamic_page_hubdb_table_id`, `dynamic_page_route_level`; `render --hubdb-table`, `hubdbTable` routes). Still to check on a published page (`oracle/hubspot/dynamic-check.ts`, draft for #36).
 5. **Other providers.**
    - CRM: `crm_object(s)`, `crm_associations`, `crm_property_definition(s)`, stored as a generic SQLite object store, with `crm pull`/`crm import` (done, checked on a portal).
-   - Blogs: `blog_*` functions and listing/post pages from a SQLite store, with `blog pull`/`blog import` (#34, in draft; functions, fields, listing pages and post pages checked on HubSpot: template previews of a real blog and a live test blog).
+   - Blogs: `blog_*` functions and listing/post pages from a SQLite store, with `blog pull`/`blog import` (done in #123, for #34; functions, fields, listing pages and post pages checked on HubSpot: template previews of a real blog and a live test blog).
    - Forms (stub embed). Per-route `request` and `contact` come from `--site` (done).
    - A recorder for each.
 6. **Email templates and polish.**
