@@ -138,7 +138,7 @@ Early, but usable for templates that rely on core HubL and HubDB.
 | CRM objects (`crm_object(s)`, `crm_associations`, property definitions) from SQLite, with `crm pull` and `crm import` | ✅ checked against a real portal |
 | `require_css`/`require_js`, module CSS/JS, `standard_header_includes`/`standard_footer_includes` | ✅ markup and order from a real portal's preview |
 | `get_asset_url` (local paths) | ✅ |
-| HubL globals and functions (`today`, `local_dt`, `format_currency`, `color_variant`, `load_translations`, ...) | ✅ most checked against a real portal; content lookups (`content_by_id`, ...) added; `blog_*` in progress (see [HubL coverage](docs/hubl-coverage.md)) |
+| HubL globals and functions (`today`, `local_dt`, `format_currency`, `color_variant`, `load_translations`, ...) | ✅ most checked against a real portal, `blog_*` included; content lookups (`content_by_id`, ...) added (see [HubL coverage](docs/hubl-coverage.md)) |
 | Site and page variables (`content`, `request`, `page_meta`, `site_settings`, ...) from `--site` | ✅ shapes checked against a real portal |
 | Built-in widget tags, `{% widget_block %}` and `@hubspot/...` default modules | ✅ markup checked against a real portal; server-rendered ones (`form`, `icon`, ...) are placeholders |
 | Email templates (`pageType: "email"`) | ✅ checked against a portal's email preview |
@@ -146,7 +146,7 @@ Early, but usable for templates that rely on core HubL and HubDB.
 | Drag-and-drop areas (`dnd_area` and the `dnd_*` tags) | ✅ markup checked against a real portal |
 | Dev server with live reload (`hublocal serve`) | ✅ |
 | Menus (`menu()`, `{% menu %}`, from `--site`) | ✅ |
-| Blogs (`blog_*` functions, listing and post pages) from SQLite, with `blog pull` and `blog import` | 🚧 draft: functions, listing pages and post pages checked on HubSpot |
+| Blogs (`blog_*` functions, listing and post pages) from SQLite, with `blog pull` and `blog import` | ✅ functions, listing pages and post pages checked against a real blog |
 | Forms | 🗓 placeholder only |
 
 ## License
