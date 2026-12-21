@@ -2696,5 +2696,10 @@
  "name": "f_string_none",
  "template": "{% set x = none %}{% set d = {'k': none} %}[{{ x|string }}][{{ none|string }}][{{ d.k|string }}][{{ nope|string }}][{{ (none|string)|length }}][{{ [none]|string }}]",
  "context": {}
-}
+},
+ {
+  "name": "sort_dicts_no_attribute",
+  "template": "[{{ [{'n':2},{'n':3},{'n':1}]|sort|map(attribute='n')|join(',') }}][{{ [{'n':2},{'n':3},{'n':1}]|sort(true)|map(attribute='n')|join(',') }}][{{ [[2],[3],[1]]|sort|join(',') }}]",
+  "context": {}
+ }
 ]

@@ -119,3 +119,19 @@ describe('page-fatal errors blank the page however the template is reached', () 
     });
   }
 });
+
+describe('error locations', () => {
+  const files = { 'w.html': 'ok\n{{ 1 < x < 5 }}' };
+  test('a syntax error that becomes a warning names its place once', () => {
+    const res = new Environment({ loader: new MemoryLoader(files) }).getTemplate('w.html').renderWithDetails({});
+    assert.equal(res.warnings[0].message, 'Chained comparisons (a < b < c) are not supported by HubL; use "and"');
+    assert.equal(res.warnings[0].line, 2);
+  });
+  test('under strict, the error names its place once', () => {
+    const env = new Environment({ loader: new MemoryLoader(files), strict: true });
+    assert.throws(() => env.getTemplate('w.html').render({}), (e: Error) => {
+      assert.equal(e.message, 'Chained comparisons (a < b < c) are not supported by HubL; use "and" (w.html:2)');
+      return true;
+    });
+  });
+});

@@ -124,6 +124,14 @@ describe('sequences', () => {
   test('join with attribute', () => assert.equal(r('{{ p|join(", ", "n") }}', { p: people }), 'b, a, c'));
   test('sort by attribute', () => assert.equal(r('{{ p|sort(false, false, "age")|map(attribute="n")|join }}', { p: people }), 'abc'));
   test('sort reverse', () => assert.equal(r('{{ [3,1,2]|sort(true) }}'), '[3, 2, 1]'));
+  test('sort leaves dicts and lists in input order, as Jinjava does', () => {
+    // Jinjava only compares two Comparable values; maps and lists count as equal.
+    assert.equal(r("{{ [{'n':2},{'n':3},{'n':1}]|sort|map(attribute='n')|join(',') }}"), '2,3,1');
+    assert.equal(r("{{ [{'n':2},{'n':3},{'n':1}]|sort(true)|map(attribute='n')|join(',') }}"), '2,3,1');
+    assert.equal(r('{{ [[2],[3],[1]]|sort|join(",") }}'), '[2],[3],[1]');
+    // Sorting by an attribute still compares the attribute's values.
+    assert.equal(r("{{ [{'n':2},{'n':1}]|sort(false, false, 'n')|map(attribute='n')|join(',') }}"), '1,2');
+  });
   test('selectattr / rejectattr', () => {
     assert.equal(r('{{ p|selectattr("team", "equalto", "x")|map(attribute="n")|join }}', { p: people }), 'bc');
     assert.equal(r('{{ p|rejectattr("age", "gt", 25)|map(attribute="n")|join }}', { p: people }), 'a');

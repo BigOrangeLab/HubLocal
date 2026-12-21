@@ -88,6 +88,13 @@ describe('HubDB: import', () => {
     importJson(db, { id: 8, name: 'g', columns: [], rows: [{ id: 1, values: {} }] }, { onWarning: (m) => quiet.push(m) });
     assert.deepEqual(quiet, []);
   });
+  test('the missing-ids warning reads well when both are missing, and a second import suggests --replace', () => {
+    const db = new SqliteHubDb();
+    const warnings: string[] = [];
+    importJson(db, { name: 'h', columns: [], rows: [{ values: {} }] }, { onWarning: (m) => warnings.push(m) });
+    assert.match(warnings[0], /^Table "h" has no table id or row ids /);
+    assert.throws(() => importJson(db, { name: 'h', columns: [] }), /already exists; import with --replace/);
+  });
   test('bad ids and locations are reported', () => {
     const db = new SqliteHubDb();
     db.createTable({ name: 'v', columns: [{ name: 'loc', type: 'LOCATION' }] });

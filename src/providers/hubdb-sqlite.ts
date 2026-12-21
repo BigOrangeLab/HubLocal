@@ -194,7 +194,7 @@ export class SqliteHubDb implements HubDbProvider {
   createTable(def: TableDefinition, opts: { replace?: boolean } = {}): HubDbTable {
     if (!VALID_NAME.test(def.name)) throw new HubDbQueryError(`Table name "${def.name}" must be lowercase letters, numbers and underscores`);
     const existing = this.tableRow(def.name) ?? (def.id ? this.tableRow(def.id) : undefined);
-    if (existing && !opts.replace) throw new HubDbQueryError(`Table "${def.name}" already exists`);
+    if (existing && !opts.replace) throw new HubDbQueryError(`Table "${def.name}" already exists; import with --replace (replace: true in code) to overwrite it`);
     const now = Date.now();
 
     // The old table is dropped inside the transaction, so a bad definition leaves it in place.

@@ -18,6 +18,14 @@ const out = (src: string, page?: BlogPageConfig) => render(src, page).output;
 const warnings = (src: string, page?: BlogPageConfig) => render(src, page).warnings.map((w) => w.message);
 
 describe('blog store and import', () => {
+  test('the example listing template names the tag on a tag listing, without warnings', () => {
+    const tpl = readFileSync(new URL('../examples/blog/templates/blog-listing.html', import.meta.url), 'utf8');
+    for (const path of ['tag/engines', 'tag/ENGINES']) {
+      const res = render(tpl, { blog: 'default', path });
+      assert.match(res.output, /<h1>Field Notes: Engines<\/h1>/);
+      assert.deepEqual(res.warnings, []);
+    }
+  });
   test('importBlogJson counts each kind, and accepts API responses', () => {
     const s = new SqliteBlog();
     assert.deepEqual(importBlogJson(s, { tags: { results: [{ id: 1, name: 'A', slug: 'a' }] } }), { blogs: 0, posts: 0, authors: 0, tags: 1 });

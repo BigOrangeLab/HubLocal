@@ -2673,5 +2673,10 @@
  "name": "f_string_none",
  "output": "[null][null][null][null][4][[null]]",
  "errors": []
-}
+},
+ {
+  "name": "sort_dicts_no_attribute",
+  "output": "[2,3,1][2,3,1][[2],[3],[1]]",
+  "errors": []
+ }
 ]

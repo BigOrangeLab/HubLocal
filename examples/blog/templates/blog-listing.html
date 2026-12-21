@@ -1,6 +1,6 @@
 {# A blog listing template. Render with:
    hublocal render templates/blog-listing.html --blog default --blog-path tag/engines #}
-<h1>{{ group.public_title }}{% if topic %}: {{ tag.name }}{% endif %}{% if blog_author %}: {{ blog_author.display_name }}{% endif %}</h1>
+<h1>{{ group.public_title }}{% if topic %}: {{ (contents_topics|selectattr("slug", "equalto", topic)|first).name }}{% endif %}{% if blog_author %}: {{ blog_author.display_name }}{% endif %}</h1>
 {% for post in contents %}
 <article>
   <h2><a href="{{ post.absolute_url }}">{{ post.name }}</a></h2>

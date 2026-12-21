@@ -1050,7 +1050,14 @@ export const defaultFilters: Record<string, Filter> = {
     // Negate the comparison rather than reversing the result: Jinjava's sort
     // stays stable with reverse=true, so tied items keep their input order.
     const dir = reverse ? -1 : 1;
-    items.sort((x, y) => dir * compare(key(attr !== null ? getPath(x, attr) : x), key(attr !== null ? getPath(y, attr) : y)));
+    // Jinjava's comparator (SortFilter.ObjectComparator) only compares two Comparable values and
+    // calls anything else equal, so dicts and lists keep their input order, reverse or not.
+    const uncomparable = (k: unknown) => isDict(k) || Array.isArray(k);
+    items.sort((x, y) => {
+      const kx = key(attr !== null ? getPath(x, attr) : x);
+      const ky = key(attr !== null ? getPath(y, attr) : y);
+      return uncomparable(kx) || uncomparable(ky) ? 0 : dir * compare(kx, ky);
+    });
     return items;
   },
   dictsort: (v, a, kw, ctx) => {

@@ -306,7 +306,9 @@ function colorValue(v: Values): Values {
 function urlValue(v: Values): Values {
   // A link pointed at a page HubLocal can't find keeps the href_with_scheme it
   // had, with href null, as a portal printed it (module_hubdbrow_and_content_link_args).
-  return { content_id: null, type: 'EXTERNAL', ...v, href_with_scheme: v.href ?? (v.href === null && typeof v.href_with_scheme === 'string' ? v.href_with_scheme : '') };
+  // A CONTENT link is saved with no href at all, which counts the same as null.
+  const noHref = v.href === null || (v.href === undefined && v.type === 'CONTENT');
+  return { content_id: null, type: 'EXTERNAL', ...v, href_with_scheme: v.href ?? (noHref && typeof v.href_with_scheme === 'string' ? v.href_with_scheme : '') };
 }
 
 /** HubSpot adds rel, sponsored and user_generated_content to a link value. */

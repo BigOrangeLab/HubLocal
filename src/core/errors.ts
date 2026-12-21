@@ -3,9 +3,12 @@
 export class TemplateError extends Error {
   line?: number;
   template?: string;
+  /** The message without the location, for turning the error into a warning (which adds its own). */
+  detail: string;
   constructor(message: string, line?: number, template?: string) {
     const where = template ? ` (${template}${line ? `:${line}` : ''})` : line ? ` (line ${line})` : '';
     super(message + where);
+    this.detail = message;
     this.line = line;
     this.template = template;
   }
