@@ -2678,5 +2678,15 @@
   "name": "sort_dicts_no_attribute",
   "output": "[2,3,1][2,3,1][[2],[3],[1]]",
   "errors": []
+ },
+ {
+  "name": "sort_items_and_none",
+  "output": "[b=1,a=2,c=3][][][][1][][1,3][1,2]",
+  "errors": [
+   "FATAL: Invalid input for 'sort': input of type 'list' cannot contain a null item",
+   "FATAL: Invalid input for 'sort': input of type 'list' cannot contain a null item",
+   "FATAL: Invalid input for 'sort': input of type 'list' cannot contain a null item",
+   "FATAL: Invalid argument in 'sort': 3rd argument with value 'n' must be a valid attribute of every item in the list"
+  ]
  }
 ]
