@@ -5,8 +5,7 @@
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
-    "build": "node build.ts",
-    "serve": "node build.ts && node serve.ts"
+    "build": "node build.ts"
   },
   "dependencies": {
     "marked": "^18.4.2"

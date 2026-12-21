@@ -77,14 +77,17 @@ const stripTags = (s: string) => decode(s.replace(/<[^>]*>/g, ''));
 
 /** GitHub's heading-anchor algorithm (github-slugger), so links written for github.com keep working. */
 function makeSlugger() {
-  const seen = new Map<string, number>();
+  // Same loop as github-slugger's slug(): the second "Examples" is examples-1.
+  const occurrences = new Map<string, number>();
   return (text: string) => {
     const base = text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, '').replace(/ /g, '-');
     let slug = base;
-    let n = seen.get(base) ?? 0;
-    while (seen.has(slug) && n >= 0) slug = `${base}-${n++}`;
-    seen.set(base, n);
-    seen.set(slug, 0);
+    while (occurrences.has(slug)) {
+      const n = (occurrences.get(base) ?? 0) + 1;
+      occurrences.set(base, n);
+      slug = `${base}-${n}`;
+    }
+    occurrences.set(slug, 0);
     return slug;
   };
 }
