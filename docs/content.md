@@ -36,8 +36,9 @@ Java `HashMap` order of the ids (not the order asked), as on HubSpot. Its keys a
 
 Ids can be numbers or numeric strings. A missing page gives null
 (`content_by_id`), or is left out of `content_by_ids` (so none found gives
-`{}`), as on HubSpot. Each missing or invalid id gets a warning, and so does
-passing `content_by_ids` something other than a list.
+`{}`), as on HubSpot. Each missing or invalid id gets a warning. A single id
+given to `content_by_ids` is read as a list of one; a dict gives `{}`, with a
+warning.
 
 Both also find blog posts, drafts included, when a blog is loaded (see
 [blog.md](blog.md)): a post is the same object `blog_post_by_id` gives, and
@@ -53,8 +54,6 @@ the missing-page results, since real page ids are portal-specific.
 Module link and url fields that point to a page (`type` `CONTENT`, with a
 `content_id`) get their `href` from the same store: see
 [Modules](modules.md#inside-modulehtml).
-
-Blog posts aren't in this store yet; see #34 (the draft is #66).
 
 ## Rendering a pulled page
 
@@ -95,7 +94,7 @@ With `serve`, `--pages` renders each pulled page at its own path, and
 "templates/new.html"}}`. See [serve](cli.md#hublocal-serve).
 
 In the library, pass the record as `page` to `createHublEnvironment()`;
-`findPage(contentProvider, "/about")` looks one up. See
+`findPage(contentProvider, "/about")?.page` looks one up. See
 [Library API](library-api.md#rendering-a-pulled-page).
 
 ### Module values

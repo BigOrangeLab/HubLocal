@@ -9,10 +9,13 @@ keyword arguments are added after the positional ones, in the order written. So
 `truncate(length=12)` works (it's the first argument anyway), but
 `sort(attribute="name")` passes `"name"` as `reverse` and doesn't sort by name;
 write `sort(false, false, "name")`. HubSpot behaves the same. The filters that
-do read names are `default` (`default_value`, `truthy`), `map`, `select`,
-`selectattr`, `rejectattr`, `sum`, `divide`, `multiply`, `indent`,
-`format`, `truncatehtml`, the set filters (`union`, ...), the date filters
-(`format_date`, ...) and HubSpot's own filters such as `format_currency_value`.
+do read names are `default` and `d` (`default_value`, `truthy`), `map`
+(`attribute`), `selectattr` and `rejectattr` (`attr`, `exp_test`), `sum`,
+`divide`, `multiply`, `indent`, `truncatehtml`, the set filters (`union`, ...),
+`format_date`, `format_time`, `format_datetime`, `plus_time`, `minus_time`,
+`between_times`, and HubSpot's own filters such as `format_currency_value`.
+`datetimeformat`, `strtotime` and `strtodate` take their arguments by
+position, and `select`, `reject` and `format` ignore keyword arguments.
 
 A filter name that isn't listed here renders **nothing** and produces a warning,
 as on HubSpot.
@@ -51,7 +54,7 @@ as on HubSpot.
 | `escape`, `e`, `escape_html`, `escape_attr`, `forceescape` | HTML-escape `& < > " '` (`escape_attr`, as on HubSpot, leaves `>` alone and writes quotes as `&#34;` and `&#39;`). The result is marked safe only when the value was, as in Jinjava and on HubSpot, so inside `{% autoescape %}`, `{{ '<b>'\|escape }}` is escaped twice (`&amp;lt;b&amp;gt;`). Unlike Jinja2, `escape` and `e` escape a value that's already marked safe (`"<b>"\|safe\|escape` gives `&lt;b&gt;`), and escaping twice escapes twice. |
 | `safe` | Mark a value as safe, so `autoescape` won't escape it. |
 | `unescape_html` | Decode HTML entities. |
-| `escapejs` | Escape for a JS string. `"` and `\` get backslashes. Control characters, non-ASCII and `< > & '` become `\uXXXX`, as on HubSpot. |
+| `escapejs` | Escape for a JS string. `"` and `\` get backslashes, and `\n \r \t \b \f` are named. Other control characters, non-ASCII and `< > & '` become `\uXXXX`, as on HubSpot. |
 | `escape_js` | A different escaper, as on HubSpot: `' " &` and control characters become `\xNN`; `\`, `/` and `-` get backslashes; non-ASCII and `< >` are left alone. |
 | `escapejson`, `escape_json` | Escape for a JSON string, plus `/` as `\/` and non-ASCII as `\uXXXX`. |
 | `escape_jinjava` | Replace `{` and `}` with entities. |
@@ -98,7 +101,7 @@ as on HubSpot.
 | `unique` | `attr` | Remove duplicates. |
 | `sum` | `attribute, start=0` | Add items up; gives a float if any item is a float. |
 | `batch` | `linecount, fill_with=none` | Chunks of `linecount` items. **The last chunk is padded with `fill_with`** (none by default, which prints as `null`). A `linecount` that isn't a whole number, such as `2.5`, gives `[]`; a negative one gives one unpadded chunk. |
-| `slice` | `slices, fill_with` | In Jinjava this makes **chunks of `slices` items** (not `slices` chunks, as in Jinja2). The size must be positive and is capped at 1000; a size that isn't a whole number means 3. |
+| `slice` | `slices=3, fill_with` | In Jinjava this makes **chunks of `slices` items** (not `slices` chunks, as in Jinja2). The size must be positive and is capped at 1000; a size that isn't a whole number means 3. |
 | `groupby` | `attribute` | A list of `{grouper, list}` objects, in first-seen order. |
 | `map` | `attribute=` or `filter_name, *args` | `items\|map(attribute="name")` or `items\|map("upper")`. A name that isn't a filter reads that attribute: `items\|map("name")`. |
 | `select`, `reject` | `test, *args` | Keep or drop items that pass a test: `nums\|select("odd")`. |
@@ -171,7 +174,7 @@ the `locale` argument or else the environment's [locale](fidelity.md#locale).
 
 | Filter | Arguments | Description |
 |---|---|---|
-| `datetimeformat` | `format="%H:%M / %d-%m-%Y", timezone="UTC", locale` | strftime formatting. The codes are `%a %A %b %B %c %d %e %f %h %H %I %j %k %l %m %M %p %S %U %w %W %x %X %y %Y %z %Z %%`, plus `%OB` (the standalone month name, which differs in some languages). Any other code makes the expression render nothing. As in Jinjava, each code stands for a Java pattern, and `%-` drops the pattern's first letter. That removes the padding from `%-d` and `%-H`, but `%-e`, `%-k`, `%-p` and `%-z` print nothing, `%-y` is the four-digit year, `%-b` is the month number, and `%-a`/`%-A` are the short day name. `%w`, `%U` and `%W` follow the locale's week, so `%w` is 1 on the first day of the locale's week (Sunday in en-US, Monday in most of Europe). `%c`, `%x` and `%X` are the locale's medium date and time, short date, and medium time. The locale must be a hyphenated tag (`de-DE`): as in Jinjava, one Java can't read, such as `de_DE`, gives the root locale (`Dec`, `Thu`, `2026-12-03`). A bare language such as `fr` has Sunday-first weeks. A format without `%` is a Java pattern (an invalid one, such as `hello`, makes the expression render nothing), and `short`, `medium`, `long` and `full` are localized styles. `long` and `full` join the date and time the way Java does, which isn't always what other tools print: `December 3, 2026, 5:05:09 PM UTC` (not "at"), `3 dicembre 2026 17:05:09 UTC` in Italian. `%Y` prints a year past 9999 with a `+` (`+275760`), as Java does. |
+| `datetimeformat` | `format="%H:%M / %d-%m-%Y", timezone, locale` | strftime formatting. The codes are `%a %A %b %B %c %d %e %f %h %H %I %j %k %l %m %M %p %S %U %w %W %x %X %y %Y %z %Z %%`, plus `%OB` (the standalone month name, which differs in some languages). Any other code makes the expression render nothing. As in Jinjava, each code stands for a Java pattern, and `%-` drops the pattern's first letter. That removes the padding from `%-d` and `%-H`, but `%-e`, `%-k`, `%-p` and `%-z` print nothing, `%-y` is the four-digit year, `%-b` is the month number, and `%-a`/`%-A` are the short day name. `%w`, `%U` and `%W` follow the locale's week, so `%w` is 1 on the first day of the locale's week (Sunday in en-US, Monday in most of Europe). `%c`, `%x` and `%X` are the locale's medium date and time, short date, and medium time. The locale must be a hyphenated tag (`de-DE`): as in Jinjava, one Java can't read, such as `de_DE`, gives the root locale (`Dec`, `Thu`, `2026-12-03`). A bare language such as `fr` has Sunday-first weeks. A format without `%` is a Java pattern (an invalid one, such as `hello`, makes the expression render nothing), and `short`, `medium`, `long` and `full` are localized styles. `long` and `full` join the date and time the way Java does, which isn't always what other tools print: `December 3, 2026, 5:05:09 PM UTC` (not "at"), `3 dicembre 2026 17:05:09 UTC` in Italian. `%Y` prints a year past 9999 with a `+` (`+275760`), as Java does. |
 | `format_date` | `format="medium", timezone, locale` | `short`, `medium`, `long`, `full`, or a Java pattern (`"yyyy/MM/dd EEEE"`). Pattern letters include `Y` and `w` (week-based year and week, using the locale's first day of the week), `e` (day of week counted from that first day), `Q` (quarter; names in English only), five letters for narrow names (`MMMMM`), `zzzz` (long zone name), `ZZZZ`/`O` (`GMT+05:30`), and `''` for a quote. |
 | `format_time` | `format="medium", timezone, locale` | Same for times. Preset styles put a narrow no-break space before AM/PM, as Java 21 does. |
 | `format_datetime` | `format="medium", timezone, locale` | Date and time together. |
@@ -191,7 +194,7 @@ the `locale` argument or else the environment's [locale](fidelity.md#locale).
 | `number`, `integer`, `float`, `boolean`, `string`, `mapping`, `sequence`, `iterable`, `list`, `callable`, `macro` | Type checks. `4 / 2` is a float (`2.0`), not an integer. |
 | `odd`, `even`, `divisibleby(n)` | Number checks. A string is never odd or even. |
 | `lower`, `upper` | The string is entirely lower or upper case. |
-| `equalto(x)` / `eq` / `==`, `ne` / `!=`, `lt` / `lessthan`, `le`, `gt` / `greaterthan`, `ge` | Comparisons. `lte` and `gte` aren't tests. |
+| `equalto(x)` / `eq` / `==`, `ne` / `!=`, `lt` / `lessthan`, `le`, `gt` / `greaterthan`, `ge` | Comparisons. `lte` and `gte` aren't tests. `==` and `!=` work only as names in `select` and `selectattr` (`selectattr("n", "==", 1)`); after `is`, write `eq` or `ne`. |
 | `sameas(x)` | The same object. |
 | `in(seq)` / `within(seq)` | The value is in the sequence. |
 | `containing(x)`, `containingall(list)` | The sequence contains x, or all of the list. |

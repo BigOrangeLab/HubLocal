@@ -175,7 +175,7 @@ id, and returns its root node. A name wins over an id that looks the same. These
   `children`, `activeNode`, `activeBranch`, `linkTarget`, `pageId`,
   `pageTitle` and `slug`. It also has the other fields HubSpot's `|tojson`
   shows, such as `isPublished` and `nodeType`.
-- A node prints as `PageTreeNode{label=Home, url=, children=..., ...}`, and
+- A node prints as `PageTreeNode{label=Home, url=/, children=, ...}`, and
   `type()` gives `unknown`.
 - An unknown name gives an empty root, whose `level` is none too. HubLocal
   warns about it.

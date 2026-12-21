@@ -185,29 +185,29 @@ When a template looks right but renders wrong, it's usually one of these
 |---|---|---|
 | `{% for k in dict %}` | iterates **values** | `{% for k, v in dict.items() %}` |
 | `{% for x in [] %}...{% else %}` | no `for…else`; the else body is part of the loop | `{% if list %}...{% else %}...{% endif %}` |
-| `{% for x in xs if x.ok %}` | not supported | `{% for x in xs|selectattr("ok") %}` |
+| `{% for x in xs if x.ok %}` | not supported | `{% for x in xs\|selectattr("ok") %}` |
 | `{{ 'a' and 'b' }}` | `true` (`and` returns a boolean) | `{{ 'b' if 'a' }}` |
 | `{{ -x }}` | drops the `-` | `{{ 0 - x }}` |
 | `{{ not a == b }}` | `(not a) == b` | `{{ a != b }}` |
-| `{{ 1 < x < 5 }}` | syntax error | `{{ 1 < x and x < 5 }}` |
-| `"s".upper()`, `.startswith()` | no Python string methods | `|upper`, or Java's `.startsWith()` |
-| `list.0`, `list[::-1]` | not supported | `list[0]`, `list|reverse` |
-| `s[0]` on a string | renders nothing | `s[0:1]`, or `s|first` for a list |
-| `x|plus_time(1, 'day')` | renders nothing | plural Java units: `'days'`, `'months'` |
-| `'1,000' * 2` | renders nothing | `('1,000'|int) * 2` |
+| `{{ 1 < x < 5 }}` | renders nothing | `{{ 1 < x and x < 5 }}` |
+| `"s".upper()`, `.startswith()` | no Python string methods | `\|upper`, or Java's `.startsWith()` |
+| `list.0`, `list[::-1]` | not supported | `list[0]`, `list\|reverse` |
+| `s[0]` on a string | renders nothing | `s[0:1]`, or `s\|first` for a list |
+| `x\|plus_time(1, 'day')` | renders nothing | plural Java units: `'days'`, `'months'` |
+| `'1,000' * 2` | renders nothing | `('1,000'\|int) * 2` |
 | `{% set a, b = pair %}` | **blanks the whole page** | `{% set a, b = x, y %}` |
 | `{% filter %}`, `{% with %}` | not HubL; tags ignored | a macro, or `set` |
 | a macro that relies on its definition's variables | macros read the **caller's** scope (a loop variable at the call wins; an imported macro sees `module`) | pass values as arguments |
-| `|min`, `|max` | not filters; renders nothing | `|sort|first`, `|sort|last` |
-| `4 / 2` | `2.0` | `(4 / 2)|int` |
-| `format_currency_value('de-DE', 'EUR')` | positional args ignored | `format_currency_value(locale='de-DE', currency='EUR')` |
-| `items|sort(attribute='n')` | **unsorted**: most filters ignore keyword names and take values in order | positional: `sort(false, false, 'n')` |
-| `s|truncate(20, '…')` | 2nd argument is `killwords`; `'…'` counts as false | `s|truncate(20, false, '…')` |
-| `d|default('x', boolean=true)` | renders nothing | `d|default('x', true)` |
+| `\|min`, `\|max` | not filters; renders nothing | `\|sort\|first`, `\|sort\|last` |
+| `4 / 2` | `2.0` | `(4 / 2)\|int` |
+| `x\|format_currency_value('de-DE', 'EUR')` | positional args ignored | `x\|format_currency_value(locale='de-DE', currency='EUR')` |
+| `items\|sort(attribute='n')` | **unsorted**: most filters ignore keyword names and take values in order | positional: `sort(false, false, 'n')` |
+| `s\|truncate(20, '…')` | 2nd argument is `killwords`; `'…'` counts as false | `s\|truncate(20, false, '…')` |
+| `d\|default('x', boolean=true)` | renders nothing | `d\|default('x', true)` |
 | `x is lte 5`, `x is gte 5` | not tests; renders nothing | `x is le 5`, `x is ge 5` |
 | `regex_replace('(a)\\1', ...)`, lookahead | RE2 syntax: renders nothing | patterns without backreferences or lookaround |
-| `my_dict|list` | `[{...}]`: one item, the dict | `my_dict.keys()|list`, `my_dict.items()` |
-| `x|plus_time(1, 'half_days')` | renders nothing (HubSpot's docs are wrong) | `'halfdays'` |
+| `my_dict\|list` | `[{...}]`: one item, the dict | `my_dict.keys()\|list`, `my_dict.items()` |
+| `x\|plus_time(1, 'half_days')` | renders nothing (HubSpot's docs are wrong) | `'halfdays'` |
 | HubDB `col__not_in=a`, `col__range=1,5` | not operators; the call returns nothing | `col__nin=a`; `col__gte=1&col__lte=5` |
 | `{% cycle 'odd', 'even' %}` | **blanks the whole page** (the space after the comma) | `{% cycle 'odd','even' %}` |
 | `{% cycle "x"\|lower,'b' %}`, `{% cycle 1+1,'b' %}` | cycle values aren't expressions, only text or variable names: a filter after a quote **blanks the page**, and `1+1` prints as written | `{% set y = x\|lower %}{% cycle y,'b' %}` |
@@ -235,7 +235,7 @@ annotation: without it, HubSpot renders nothing for the tag (HubLocal warns).
 
 ## Not supported yet
 
-Page-editor values except for pulled pages (`render --page`), most HubL globals (`blog_*`, ...), and blog data. HubDB dynamic pages work with `render --hubdb-table T --hubdb-path P` or a `hubdbTable` route in `serve`.
+Page-editor values except for pulled pages (`render --page`). Functions that need HubSpot's servers (`cta`, `oembed`, `postal_location`, ...) give empty values with a warning. HubDB dynamic pages work with `render --hubdb-table T --hubdb-path P` or a `hubdbTable` route in `serve`.
 docs/hubl-coverage.md lists every HubL filter, function and test and which exist.
 Built-in widget tags (`text`, `rich_text`, `image`, ...) render as on HubSpot, and so does their `{% widget_block %}` form with `{% widget_attribute %}`; `video_player` renders HubSpot's embed (set `portalId`, and `hublet` if it isn't `na1`, in the site config so the video loads); `form`, `cta`, `icon` and other server-rendered tags render a `hublocal-placeholder` with a warning. `@hubspot/...` default modules render as on a portal where their markup doesn't depend on portal data (rich_text, text, header, section_header, image, divider, ...); the rest, such as `@hubspot/form` and `@hubspot/menu`, show a placeholder with a warning. Other unsupported tags render nothing and produce an `Unknown tag` warning. Pass stand-in values
 through `--context` where you can, and check those parts on HubSpot itself.

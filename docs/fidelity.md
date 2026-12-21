@@ -12,16 +12,18 @@ There are two references, and CI checks both on every push:
 1. **Open-source Jinjava.** `oracle/cases.json` holds small templates with
    their variables. `oracle/run.sh` renders each one with real Jinjava 2.8.3 (in
    Docker) into `oracle/jinjava-results.json`, and `npm run oracle` renders the
-   same cases with **HubL**ocal and reports every difference. Today 278 of 292
-   cases match. The other 14 are listed in `oracle/known-differences.json`;
+   same cases with **HubL**ocal and reports every difference. Today 456 of 481
+   cases match. The other 25 are listed in `oracle/known-differences.json`;
    most are places where HubSpot itself differs from open-source Jinjava.
 2. **A real HubSpot portal.** `oracle/hubspot/run.ts` renders the same cases,
    plus HubSpot-only ones (`oracle/hubspot-cases.json`: HubDB, locales,
    includes, `format_currency_value`), on a test portal and records the output
    in `oracle/hubspot-results.json`. `npm run oracle:hubspot` compares against
-   it. Today 305 of 318 match. The 13 differences are listed in
-   `oracle/hubspot/known-differences.json`: Java-object internals, a currency
-   symbol, and HTML that HubSpot rewrites after rendering. See
+   it. Today 975 of 999 match. The 24 differences are listed in
+   `oracle/hubspot/known-differences.json`: Java-object internals, locale data
+   that Java and Node disagree on (a currency symbol, quarter names, zone
+   names), portal data such as forms that **HubL**ocal doesn't have, and HTML
+   that HubSpot rewrites after rendering. See
    [oracle/hubspot/README.md](../oracle/hubspot/README.md).
 
 When HubSpot's own documentation disagrees with what HubSpot renders, **HubL**ocal
@@ -164,10 +166,8 @@ code can read the importer's variables too.
 HubSpot accepts it and themes use it. **HubL**ocal does what Jinjava's
 `ImportTag` source does: the file's macros and top-level variables are set in
 the current scope, as `{% set %}` would set them, and the file's output is
-dropped. Inside a `for` loop or a macro they last until it ends. That a
-portal does the same is assumed, not checked: a stylesheet that used it
-rendered without errors, but which variables it received wasn't looked at.
-The proposed portal case `hs_bare_import` checks it once rendered.
+dropped. Inside a `for` loop or a macro they last until it ends. The portal
+case `hs_bare_import` confirms that HubSpot does the same.
 
 ### Syntax that doesn't exist in HubL
 
@@ -196,7 +196,7 @@ The proposed portal case `hs_bare_import` checks it once rendered.
 | `[3,1]\|max`, `\|min` | `3`, `1` | not filters (render nothing) |
 | `"hello world"\|truncate(5, "~")` | `he~` | `h...`: the second argument is `killwords`, read as a Java boolean (`true`, `yes`, `1`, ...), so `"~"` means false |
 | `{'b': 1, 'a': 1}\|dictsort(false, 'value', true)` | descending | ascending (`b`, `a`): there's no `reverse` argument. Add `\|reverse` |
-| `items\|sort(attribute="n")` | sorted by `n` | **unsorted**: older filters ignore keyword names and take the values in order, so `"n"` becomes `reverse`. Write `sort(false, false, "n")` |
+| `items\|sort(attribute="n")` | sorted by `n` | **not sorted by `n`**: older filters ignore keyword names and take the values in order, so `"n"` becomes `reverse`. Write `sort(false, false, "n")` |
 | `""\|default("x", boolean=true)` | `x` | nothing: the only names are `default_value` and `truthy` |
 | `items\|map("name")` | error (no filter `name`) | each item's `name`: a name that isn't a filter reads that attribute |
 | `strtodate("2025-12-01", "yyyy-MM-dd")` | — | `2025-12-01 00:00:00`: `strtodate` (function or filter) parses a date alone, at midnight UTC |
@@ -282,7 +282,7 @@ This applies to any template involved, including one pulled in with
 | Filter | HubSpot |
 |---|---|
 | `escape`, `e` | Escapes a value even when it's marked safe, and escapes an escaped value again. Jinja2 leaves a safe value alone. |
-| `escapejs` | `"` and `\` get backslashes. Control characters, non-ASCII, and `< > & '` become `\uXXXX`. |
+| `escapejs` | `"` and `\` get backslashes, and `\n \r \t \b \f` are named. Other control characters, non-ASCII, and `< > & '` become `\uXXXX`. |
 | `escape_js` | Not the same as `escapejs`. `' " &` and control characters become `\xNN`; `\` `/` `-` get backslashes (so `</script>` and `<!--` can't close a script); `\n \r \t \b \f` are named; U+2028 and U+2029 become `\uXXXX`. Everything else, `< >` and non-ASCII included, is left alone. |
 | `escapejson` | JSON escaping, plus `\/` and `\uXXXX` for non-ASCII. `< > & '` are left alone. |
 | `tojson` | Dict keys come out in alphabetical order, at every level. That's HubSpot; open-source Jinjava keeps insertion order. |
@@ -323,23 +323,25 @@ A published stylesheet showed what a theme font field's `.style` prints:
 for a heading font whose family came from another field through
 `inherited_value.property_value_paths`, and `font-weight: normal` for the
 variant `regular`. The portal cases (`theme_values`, `theme_values_more`)
-show one-word names (`Lato`, `Merriweather, serif`) unquoted. Assumed, not
-checked on a portal:
+show one-word names (`Lato`, `Merriweather, serif`) unquoted. The portal
+case `theme_font_style_inherited` (fixture theme
+`oracle/hubspot/fixtures/hl_theme_font/`) confirmed these:
 
 - A name is quoted because it has a space, and the fallback follows the quoted
-  name (`'Example Sans', sans-serif`). `.css` quotes it the same way.
-- `italic` gives `font-weight: normal`, like `regular`.
-- Inherited values replace the field's own default, and a theme setting on
-  the field replaces both. `default_value_path` works the same way for the
-  whole value, and for every field type, not just fonts.
+  name (`'Open Sans', sans-serif`). `.css` quotes it the same way.
+- `italic` gives `font-style: italic; font-weight: normal`, and `700italic`
+  gives `font-style: italic; font-weight: 700`.
+- Inherited values replace the field's own default. `default_value_path`
+  replaces the whole value.
 - A size given as `{"value": 16, "units": "px"}` prints as `16px` in `.css`.
+
+Assumed, not checked on a portal:
+
+- A theme setting on the field replaces both its default and inherited
+  values, and `default_value_path` works for every field type, not just fonts.
 - A name that is a list (`Example Sans, Arial`) or holds a quote is printed
   as written, and a variant other than a weight, `regular` or `italic` adds no
   `font-weight`.
-
-The proposed portal case `theme_font_style_inherited` (fixture theme
-`oracle/hubspot/fixtures/hl_theme_font/`) covers most of these; it has no
-recorded result yet, so `npm run oracle:hubspot` skips it.
 
 ### File Manager images
 
@@ -363,17 +365,12 @@ the other attributes (#110). **HubL**ocal does the same; see
 | An `<img>` inside another tag's attribute value, a folder path, and `/HUBFS/` in capitals are left alone; only HTML templates are rewritten (not `.css`, `.js`, `.json`, ...). | Assumed (as a browser reads the markup). |
 | A file on a domain that isn't the portal's is rewritten too. | Assumed: **HubL**ocal can't tell the portal's domains from others. |
 | A relative `/hubfs/` `src`, a `src` with a query or a raw space or `&` in its path, a `width` that isn't a whole number or a `height` that isn't a number (`height=""` too), and an `<img>` that already has a `srcset` are left alone. | Assumed. (An image imported with a `srcset` of its own had each of its URLs rewritten to `/hs-fs/`; **HubL**ocal leaves such an image as written.) |
-| A template preview does this too, and emails don't. | Assumed: the portal cases have no `/hubfs/` images, and **HubL**ocal skips emails. |
+| A template preview doesn't do it. | **Confirmed** by the portal case `img_hubfs_srcset`. **HubL**ocal does what a published page does, so that case is a known difference. |
+| Emails don't get it. | Assumed; **HubL**ocal skips emails. |
 
 HubSpot rewrites the page's HTML as a whole (see `xmlattr` under
 [Escaping](#escaping)); **HubL**ocal only changes `src` and adds the two
 attributes, and leaves the rest of the tag as written.
-
-The proposed portal case `img_hubfs_srcset` checks a template preview with
-images on a domain that isn't the portal's (`www.example.com`), a relative
-`/hubfs/` path, an SVG, an image without a width, and one with single-quoted
-attributes. It has no recorded result yet, so `npm run oracle:hubspot` skips
-it.
 
 ### Published pages are written out again
 

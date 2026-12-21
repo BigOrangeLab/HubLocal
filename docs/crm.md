@@ -109,7 +109,9 @@ time zone (`America/New_York`): HubSpot shows CRM dates in it.
     (`--timezone`, UTC by default): `2026-08-21T03:46Z` was `8/20/26` on a
     New York portal;
   - enumeration values print as their labels (`Lead`, not `lead`);
-  - amounts print with the currency symbol (`$0`).
+  - amounts print with the currency symbol (`$0`). An amount is a number
+    property whose definition has `showCurrencySymbol`, such as a deal's
+    `amount`; other numbers print as they are.
 
   HubSpot formatted them this way even on a portal whose language was
   Serbian. It may follow an account setting; **HubL**ocal always uses US

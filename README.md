@@ -1,3 +1,10 @@
+<div align="center"><table width="60%"><tr>
+<td width="70"><a href="https://www.bigorangelab.com/"><img src="https://avatars.githubusercontent.com/u/18298036?s=200&v=4" width="50" alt="Big Orange Lab"></a></td>
+<td valign="middle"><strong><a href="https://www.bigorangelab.com/">Big Orange Lab</a></strong> is a full-service digital agency specialising in WordPress and HubSpot website design, development, branding, and UX for B2B organisations.</td>
+</tr></table></div>
+
+---
+
 # **HubL**ocal
 
 Render HubSpot **HubL** templates on your own machine, with **HubDB and CRM data backed by SQLite**.
@@ -10,13 +17,17 @@ $ cd examples/team-directory
 $ hublocal hubdb import data/team.csv --name team --type Department=SELECT
 Imported team (4 rows) into hublocal.sqlite
 $ hublocal render templates/team.html
-<!doctype html>
+<!doctype html><html><head><title>Engineering team – Team</title></head>
 ...
 <p>2 engineers, 32 years combined.</p>
 <ul>
+
   <li><a href="/team/grace">Grace Hopper</a> — Engineering Manager (20 yrs, Engineering)</li>
+
   <li><a href="/team/ada">Ada Lovelace</a> — Principal Engineer (12 yrs, Engineering)</li>
+
 </ul>
+...
 ```
 
 ## Why
@@ -38,8 +49,8 @@ renders the same templates locally:
 
 ## Install
 
-**HubL**ocal needs **Node.js 24 or later**. Until a build step is added (see the
-[roadmap](PLAN.md)), install from a clone:
+**HubL**ocal needs **Node.js 24 or later**. Node won't run TypeScript from inside
+`node_modules`, so there is no npm release; install from a clone:
 
 ```console
 git clone https://github.com/BigOrangeLab/HubLocal.git
@@ -74,6 +85,8 @@ const { output, warnings } = env.getTemplate('templates/home.html').renderWithDe
 ```
 
 ## Documentation
+
+Read it online at **[bigorangelab.github.io/HubLocal](https://bigorangelab.github.io/HubLocal/)**, or in [`docs/`](docs/):
 
 | Guide | Contents |
 |---|---|
@@ -118,7 +131,7 @@ Early, but usable for templates that rely on core HubL and HubDB.
 
 | Area | Status |
 |---|---|
-| Core HubL (tags, expressions, inheritance, macros, ~100 filters) | ✅ checked against Jinjava (402/422 cases) and a real HubSpot portal (840/860); the rest are documented |
+| Core HubL (tags, expressions, inheritance, macros, ~100 filters) | ✅ checked against Jinjava (456/481 cases) and a real HubSpot portal (975/999); the rest are documented |
 | HubDB (`hubdb_table_rows` and the other HubDB functions, full query language) | ✅ values checked against a real portal |
 | Portal locale and currency (`--locale`, `--currency`) | ✅ |
 | HubDB import (API JSON, `hs hubdb fetch` JSON, CSV) and `hubdb pull` (token or `hs` login) | ✅ |

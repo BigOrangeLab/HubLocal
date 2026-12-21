@@ -304,7 +304,8 @@ the whole page when the tag runs. A single value that names a list cycles
 through that list (`{% cycle colors %}`), which must hold strings: naming
 anything else, or a list of numbers, blanks the page. Dots reach into dicts
 and lists (`row.color`, `colors.0`). `autoescape` doesn't escape cycle's output.
-Inside a macro, these errors make only that call render nothing.
+Inside a macro, these errors (but not the space after a comma) make only
+that call render nothing.
 
 Inside `autoescape`, as on HubSpot, everything printed with `{{ }}` is escaped
 unless it's marked `|safe`, and that includes a macro's output (`{{ m() }}`),

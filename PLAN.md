@@ -79,7 +79,8 @@ The known differences we accept are listed in `oracle/known-differences.json`.
    - A recorder for each.
 6. **Email templates and polish.**
    - Email templates: `pageType: "email"` gives the email variables, recipient tokens and wrappers (#41, checked on a portal).
-   - A build step for publishing to npm, since Node won't strip types inside `node_modules` (proposal in #65, for #40).
+   - Documentation site on GitHub Pages, built from `docs/` by `website/build.ts`.
+   - Not doing: a build step for publishing to npm (#40 and #65, closed December 2026). Install from a clone with `npm link`.
 
 **Not planned:** the drag-and-drop editor, HubSpot's exact wrapper markup and
 tracking scripts, form submissions, serverless functions.

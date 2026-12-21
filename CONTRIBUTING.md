@@ -60,7 +60,10 @@ difference in `oracle/known-differences.json`.
 - `npm run typecheck && npm test && npm run oracle && npm run oracle:hubspot`
   must pass. CI runs all four.
 - Update the `docs/` pages for any user-visible change, and
-  `skills/hublocal/SKILL.md` if it changes how the tool is used.
+  `skills/hublocal/SKILL.md` if it changes how the tool is used. The docs are
+  also published at https://bigorangelab.github.io/HubLocal/; preview the site
+  with `cd website && npm ci && node build.ts`, then open `website/_site/index.html`.
+  The build fails on broken links, and CI runs it on every PR that touches the docs.
 - Follow the conventions in [AGENTS.md](AGENTS.md): erasable TypeScript only, an
   SPDX header on every file, SQL built with parameters.
 

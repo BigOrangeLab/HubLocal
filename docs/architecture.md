@@ -18,6 +18,10 @@
  │                                                  │   │ CrmProvider (types)    │
  │                                                  │   │  └ SqliteCrm           │
  │                                                  │   │     crm-query, -import │
+ │                                                  │   │ ContentProvider        │
+ │                                                  │   │  └ SqliteContent       │
+ │                                                  │   │ BlogProvider           │
+ │                                                  │   │  └ SqliteBlog          │
  └──────────────────────────────────────────────────┘   └────────────────────────┘
 ```
 
@@ -87,8 +91,8 @@ HubSpot data call a **provider** defined in `src/providers/types.ts`:
 interface Providers {
   hubdb?: HubDbProvider;
   crm?: CrmProvider;
-  blog?: BlogProvider;   // blogs, posts, authors, tags (src/hubl/blog.ts)
-  // planned: forms, ... (menus come from the site config)
+  content?: ContentProvider; // pages and files from "content pull"
+  blog?: BlogProvider;       // blogs, posts, authors, tags (src/hubl/blog.ts)
 }
 ```
 
@@ -100,7 +104,10 @@ swap:
 | `SqliteHubDb` | Local development. Persistent, fast and inspectable. |
 | An in-memory `SqliteHubDb(':memory:')` or a custom object | Unit tests. |
 | `SqliteCrm` | CRM records, associations and property definitions, in the same file. |
-| `pullTable`, `fetchCrm` / import helpers | Copy real data from HubSpot into SQLite. |
+| `SqliteContent`, `SqliteBlog` | Pulled pages and files, and blogs with their posts, authors and tags, in the same file. |
+| `pullTable`, `fetchCrm`, `fetchContent`, `fetchBlog` / import helpers | Copy real data from HubSpot into SQLite. |
+
+Menus aren't a provider: they come from the site config.
 
 Providers are **synchronous** (node:sqlite is synchronous), so rendering stays
 synchronous and simple. Network access (`pullTable`) happens only in the CLI or
@@ -118,7 +125,8 @@ in setup code, never during a render.
 
 Structured column types (SELECT, MULTISELECT, IMAGE, LOCATION, FOREIGN_ID) are
 stored as JSON and queried with SQLite's `json_extract` and `json_each`.
-`geo_distance` is a SQLite function registered at startup.
+`geo_distance` is compiled to `hubdb_geo_distance`, a SQLite function that
+`SqliteHubDb` registers when it opens the file.
 
 ### CRM queries
 
