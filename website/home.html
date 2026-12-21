@@ -1,0 +1,87 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Home page body. website/build.ts wraps it in the site layout and fills in DOCS-INDEX. -->
+<section class="hero">
+  <div class="hero-inner">
+    <div>
+      <p class="eyebrow">Open source · GPL-3.0-or-later</p>
+      <h1>Render HubSpot <em>HubL</em> on your own machine.</h1>
+      <p class="lede">HubLocal renders HubL templates the way HubSpot’s Jinjava engine does, with HubDB, CRM and blog data in a local SQLite file. Preview a theme without uploading it, lint templates in CI, and find out why something renders differently on HubSpot than in Jinja2.</p>
+      <div class="buttons">
+        <a class="btn btn-primary" href="getting-started.html">Get started</a>
+        <a class="btn btn-ghost" href="https://github.com/BigOrangeLab/HubLocal">View on GitHub</a>
+      </div>
+    </div>
+    <div>
+      <div class="terminal-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="code"><pre><code class="language-console"><span class="tok-prompt">$ </span><span class="tok-cmd">cd examples/team-directory</span>
+<span class="tok-prompt">$ </span><span class="tok-cmd">hublocal hubdb import data/team.csv --name team --type Department=SELECT</span>
+Imported team (4 rows) into hublocal.sqlite
+<span class="tok-prompt">$ </span><span class="tok-cmd">hublocal render templates/team.html</span>
+&lt;!doctype html&gt;
+...
+&lt;p&gt;2 engineers, 32 years combined.&lt;/p&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;a href="/team/grace"&gt;Grace Hopper&lt;/a&gt; — Engineering Manager (20 yrs, Engineering)&lt;/li&gt;
+  &lt;li&gt;&lt;a href="/team/ada"&gt;Ada Lovelace&lt;/a&gt; — Principal Engineer (12 yrs, Engineering)&lt;/li&gt;
+&lt;/ul&gt;</code></pre></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Why HubLocal</h2>
+  <p class="sub">HubSpot only renders HubL on its own servers, so every template change means an upload and a refresh, and every HubDB-driven page needs live data. HubLocal renders the same templates locally.</p>
+  <div class="features">
+    <div class="feature">
+      <div class="icon">{%</div>
+      <h3>Close to HubSpot’s output</h3>
+      <p>HubL runs on Jinjava, which differs from Jinja2 in many small ways. HubLocal follows Jinjava, and every change is checked against real Jinjava and against output recorded on a real HubSpot portal.</p>
+    </div>
+    <div class="feature">
+      <div class="icon">!</div>
+      <h3>Warnings HubSpot hides</h3>
+      <p>Where HubSpot would error or silently drop output, HubLocal gives the same output and prints a warning that explains why, and how to fix it.</p>
+    </div>
+    <div class="feature">
+      <div class="icon">db</div>
+      <h3>No network access</h3>
+      <p>HubDB, CRM and blog data live in a local SQLite file. Fill it from <code>hs hubdb fetch</code> output, a CSV, or HubSpot’s API.</p>
+    </div>
+    <div class="feature">
+      <div class="icon">24</div>
+      <h3>No native dependencies</h3>
+      <p>All you need is Node.js 24, which has SQLite built in. Use the <code>hublocal</code> command, the dev server with live reload, or the library.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="section">
+    <h2>Up and running in three steps</h2>
+    <p class="sub">HubLocal needs Node.js 24 or later. Install it from a clone, then point it at your theme.</p>
+    <div class="steps">
+      <div class="step">
+        <h3>Install</h3>
+        <div class="code"><pre><code class="language-console"><span class="tok-prompt">$ </span><span class="tok-cmd">git clone https://github.com/BigOrangeLab/HubLocal.git</span>
+<span class="tok-prompt">$ </span><span class="tok-cmd">cd HubLocal &amp;&amp; npm install</span>
+<span class="tok-prompt">$ </span><span class="tok-cmd">npm link</span></code></pre></div>
+      </div>
+      <div class="step">
+        <h3>Load your data</h3>
+        <div class="code"><pre><code class="language-console"><span class="tok-prompt">$ </span><span class="tok-cmd">hublocal hubdb pull --all --account my-portal</span></code></pre></div>
+        <p>Uses your <code>hs</code> login. CSV and JSON files work too: see <a href="hubdb.html">HubDB</a>.</p>
+      </div>
+      <div class="step">
+        <h3>Render or serve</h3>
+        <div class="code"><pre><code class="language-console"><span class="tok-prompt">$ </span><span class="tok-cmd">hublocal render my-theme/templates/home.html --root my-theme</span>
+<span class="tok-prompt">$ </span><span class="tok-cmd">hublocal serve --root my-theme</span></code></pre></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Documentation</h2>
+  <p class="sub">Guides and reference for the CLI, the library, and every part of HubL that HubLocal supports.</p>
+  <div class="docs-index"><!-- DOCS-INDEX --></div>
+</section>

@@ -66,7 +66,9 @@ hublocal serving /path/to/my-theme at http://127.0.0.1:3000/ (templates: http://
 ```
 
 It takes the same options as `render` (`--db`, `--context`, `--locale`,
-`--currency`, `--timezone`, `--site`, `--theme-settings`, `--strict`), plus:
+`--currency`, `--timezone`, `--site`, `--theme-settings`, `--strict`,
+`--raw-html`), except `--page`, `--hubdb-table`, `--hubdb-path`, `--blog` and
+`--blog-path`, which are set per route instead. Plus:
 
 | Option | Meaning |
 |---|---|
@@ -130,6 +132,10 @@ See [Blogs](blog.md#in-hublocal-serve).
 
 Lists the tables in the database, one per line: id, name, row count and columns.
 
+```
+hublocal hubdb list [--db FILE]
+```
+
 ```console
 $ hublocal hubdb list
 1	team	4 rows	full_name:TEXT, title:TEXT, years:NUMBER, active:BOOLEAN, department:SELECT
@@ -161,6 +167,10 @@ same string you would pass to `hubdb_table_rows`, so this is handy for testing
 queries. FOREIGN_ID rows are followed two levels deep; below that, only their
 `hs_id` and `hs_name` are shown. The database is opened read-only, and must exist.
 
+```
+hublocal hubdb query <table> [query] [--db FILE]
+```
+
 ```console
 $ hublocal hubdb query team "department=Engineering&orderBy=-years&limit=1"
 [
@@ -182,7 +192,7 @@ from the HubDB v3 API into the local database, replacing any local copy.
 ```
 hublocal hubdb pull <table-id-or-name> --account <hs-account> [--db FILE] [--draft] [--name NAME] [--id ID]
 hublocal hubdb pull --all --account <hs-account> [--db FILE] [--draft]
-HUBSPOT_ACCESS_TOKEN=<token> hublocal hubdb pull <table-id-or-name> [--db FILE] [--draft] [--name NAME]
+HUBSPOT_ACCESS_TOKEN=<token> hublocal hubdb pull <table-id-or-name> [--db FILE] [--draft] [--name NAME] [--id ID]
 ```
 
 | Option | Description |

@@ -166,7 +166,9 @@ For LOCATION columns:
 ```
 
 `geo_distance(column, lat, long, unit)` uses the haversine formula. Units are
-`MI` (default), `KM`, `M`, `FT` and `NM`. It works with `eq ne lt lte gt gte range`.
+`MI` (default), `KM`, `M`, `FT` and `NM`. It works with `eq`, `ne`, `lt`, `lte`, `gt`
+and `gte` (there is no `range`, as above), and in `orderBy` (`-geo_distance(...)` for
+farthest first).
 
 In a template, `row.location|geo_distance(lat, long, unit)` gives one row's distance; see
 [Filters and tests](filters-and-tests.md).
@@ -174,8 +176,12 @@ In a template, `row.location|geo_distance(lat, long, unit)` gives one row's dist
 ### Testing queries
 
 ```console
-hublocal hubdb query team "skills__in=java,css&orderBy=full_name"
+hublocal hubdb query team "department=Engineering&orderBy=-years"
 ```
+
+This prints the matching rows as JSON, as they're stored: BOOLEAN cells show
+`true`/`false` and option ids are strings. Templates see the values in
+[Rows](#rows).
 
 ## Importing data
 

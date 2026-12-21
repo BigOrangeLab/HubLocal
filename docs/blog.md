@@ -61,7 +61,7 @@ posts are kept in the database but never rendered.
 | `blog_recent_posts(blog, limit)` | The newest posts (at most 200). Without a limit, 10. |
 | `blog_recent_tag_posts(blog, tags, limit, logical_operator)` | The newest posts with any of these tags, or with all of them when `logical_operator` is `"AND"`. A tag is its slug or its name, in any case (`"email-marketing"`, `"Email Marketing"`); give one, a list, or several separated by commas. `blog_recent_topic_posts` is the old name. |
 | `blog_recent_author_posts(blog, author_slug, limit)` | The author's newest posts. Unlike a tag, the slug must match exactly, case included. |
-| `blog_popular_posts(blog, limit, tags, time_frame)` | Posts by their `views` field, highest first, then newest. HubSpot ranks by its page-view analytics, which a local copy doesn't have, so the order differs unless you set `views` in the snapshot; without any, HubLocal warns. A `time_frame` is ignored, with a warning. |
+| `blog_popular_posts(blog, limit, tags, time_frame)` | Posts by their `views` field, highest first, then newest. HubSpot ranks by its page-view analytics, which a local copy doesn't have, so the order differs unless you set `views` in the snapshot; without any, **HubL**ocal warns. A `time_frame` is ignored, with a warning. |
 | `blog_tags(blog, limit)` | The tags the blog's posts use, most used first. `blog_topics` is the old name. |
 | `blog_authors(blog, limit)` | The authors with posts in the blog, by name. |
 | `blog_total_post_count(blog)` | How many published posts the blog has. |
@@ -153,7 +153,7 @@ blog's own `/page/n`.
 
 On a listing, `content` is the blog's listing page. It prints as
 `BlogListingPage <id> <html_title>` (or the wrapped name when the title is
-empty). Its `id` is the blog's `listingPageId`. Its `name` is wrapped like a
+empty). Its `id` is the blog's `listingPageId` (the blog's own id if it has none). Its `name` is wrapped like a
 post's, and is `listingPageName` from the blog's data, or else
 "`<blog name>` listing page", which is what HubSpot calls the page it makes.
 Its `html_title` is the blog's `htmlTitle`, then ` | <tag name>` or
@@ -166,7 +166,7 @@ On a post page, `content` is the post, with `previous_post_name`,
 newest post published before it, and `next_post_*` for the oldest post
 published after it. A post published at the same moment is neither. The
 newest post has no `next_post_*` on a live blog. A template preview on another
-portal gave the blog's oldest post there instead; HubLocal follows the live
+portal gave the blog's oldest post there instead; **HubL**ocal follows the live
 blog.
 
 On a post page, `content.name` (and `content.label`) and `content.post_body`
@@ -221,5 +221,5 @@ const env = createHublEnvironment({
   (they render placeholders).
 - Multi-language blog groups, and listing pages limited by membership or
   password.
-- `contents_topics` on a post page: HubLocal gives every tag the blog uses;
+- `contents_topics` on a post page: **HubL**ocal gives every tag the blog uses;
   not checked.

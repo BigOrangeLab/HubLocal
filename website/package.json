@@ -1,0 +1,14 @@
+{
+  "name": "hublocal-website",
+  "private": true,
+  "description": "Builds the HubLocal documentation site (GitHub Pages) from docs/*.md. Not part of the hublocal package.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "build": "node build.ts",
+    "serve": "node build.ts && node serve.ts"
+  },
+  "dependencies": {
+    "marked": "^18.4.2"
+  }
+}

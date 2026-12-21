@@ -19,19 +19,19 @@ meant." Each one includes the template and line number. Use `--strict` (CLI) or
 | `Cannot resolve property "x" on string` | Python-style methods (`.upper()`) and properties (`.length`) don't exist on Java strings. | Use filters (`\|upper`, `\|length`) or Java methods (`.toUpperCase()`). |
 | `"x" is not callable` | Something that isn't a function or macro was called. Often follows the warning above. | Check the name. |
 | `Cannot compare a boolean with a number` | e.g. `flag == 1`. | Compare with `true` or `false`, or use `flag` directly. |
-| `Cannot apply "+" to ...` | Arithmetic on a value that isn't a number. | Convert with `\|int` or `\|float`. |
+| `Cannot apply "-" to list and number` | Arithmetic on a list, dict or other value that isn't a number. (A string that isn't a number gives `Cannot use "..." as a number`, below.) | Check the variable, or convert it with `\|int` or `\|float`. |
 | `Division by zero` | `/`, `//` or `%` by zero. The result is undefined. | Guard with an `if`. |
 | `Template not found: "..." (resolved to "...")` | `include`, `import` or `from` couldn't find the file. A missing include leaves `<!-- Missing Template at Path: '...' -->` in the page, as on HubSpot. | Check the path and `--root`. A bare path starts at the root, not next to the template; use `./` for that. See [path rules](getting-started.md#render-a-theme). Use `ignore missing` for optional includes. |
 | `... HubSpot renders nothing at all for a page with this error` | `{% set a, b = [1, 2] %}` or `{% ifchanged %}` without a variable. HubSpot serves an empty page for these, so the output is empty. | Write `{% set a, b = 1, 2 %}`, or `{% ifchanged var %}`. |
-| `format_currency_value ignores positional arguments on HubSpot` | e.g. `format_currency_value('de-DE', 'EUR')`. HubSpot formats with the portal's locale and currency instead. | Use keywords: `format_currency_value(locale='de-DE', currency='EUR')`. |
+| `format_currency_value ignores positional arguments on HubSpot` | e.g. `x\|format_currency_value('de-DE', 'EUR')`. HubSpot formats with the portal's locale and currency instead. | Use keywords: `x\|format_currency_value(locale='de-DE', currency='EUR')`. |
 | `hubdb_table_row: no row ... HubSpot returns an empty row` | The id doesn't exist. The result is still truthy. | Test `{% if row.hs_id %}`. |
 | `strtotime: the format "..." has no timezone` | HubSpot requires a zone in the pattern. | Add `Z`, `X` or `z` to the pattern and the input. |
 | `hubdb_table_rows: no HubDB data source configured` | No database was found. | Import data, or pass `--db`. |
 | `hubdb_table_rows: Column "x" does not exist in table "y"` | The query names a column that doesn't exist. | Check `hublocal hubdb list`. |
 | `hubdb_table_rows: HubDB table "x" does not exist` | The table isn't in the local database. The function returns nothing, as on HubSpot. | `hublocal hubdb import` or `pull` it. |
 | `hubdb_table_rows: HubDB table "1234567" does not exist`, but the table was imported | It was imported from `hs hubdb fetch`, whose files have no ids, so it got a new id. | `hublocal hubdb pull <table> --account <hs-account>`, or import with `--id`. |
-| `Table "x" has no table id or row ids (files from "hs hubdb fetch" don't)` | Import warning: ids were made up. | As above. |
-| `no HubDB database at hublocal.sqlite` | `hubdb query`, `hubdb list` or `render --db` was pointed at a file that doesn't exist. They never create one. | Import or pull first, or fix `--db`. |
+| `Table "x" has no ... (files from "hs hubdb fetch" don't), so new ones were made up` | Import warning: the table id, row ids or both were made up. | As above. |
+| `hublocal: no database at hublocal.sqlite; ...` | `hubdb query`, `hubdb list`, `crm list`, `content list`, `blog list` or `render --db` was pointed at a file that doesn't exist. They never create one. This one is an error, not a warning. | Import or pull first, or fix `--db`. |
 | `Cannot use "1,000" as a number` | Arithmetic or `<`/`>` on a string that isn't a plain number. HubSpot fails the same way. | Convert first: `x\|int` or `x\|float` read the locale's separators. |
 | `Cannot resolve property "1" on a string` | `s[1]`: HubL can't index strings. | Slice: `s[1:2]`. |
 | `regex_replace: "..." isn't a valid regular expression` | The pattern is invalid in Java regex syntax. | Fix the pattern; escape `(` `[` `.` with `\\`. |
@@ -56,7 +56,7 @@ meant." Each one includes the template and line number. Use `--strict` (CLI) or
 | Error | Cause |
 |---|---|
 | `Unclosed "for" tag; expected "endfor"` | A block tag is missing its end tag. The line number points at the opening tag. |
-| `Unterminated string literal` | A quote is missing. |
+| `Unclosed "{{"` or `Unclosed "{%"` | A `{{` or `{%` has no matching `}}` or `%}`. A missing quote inside it causes this too, because the closing `}}` or `%}` is read as part of the string. |
 | `Expected a tag name` | Something like `{% %}` or `{% 123 %}`. |
 | `Maximum render depth (50) exceeded` | A template includes or extends itself, directly or indirectly, or a macro recurses without stopping. |
 | `template must be inside --root` | The CLI was given a template outside its root. Pass a wider `--root`. |
@@ -83,17 +83,19 @@ That's what HubSpot prints for floats (see [Numbers](fidelity.md#numbers)). Use
 That's correct for HubL. Use `{% for k, v in my_dict.items() %}`.
 
 **Does `npm install github:BigOrangeLab/HubLocal` work?**
-Not yet. Node won't run TypeScript from inside `node_modules`. Use a clone with
+No. Node won't run TypeScript from inside `node_modules`. Use a clone with
 `npm link`, as described in [Getting started](getting-started.md#install).
 
 **Can it render my HubSpot modules and drag-and-drop areas?**
 Custom modules, yes: `{% module %}` renders `module.html` with the defaults
-from `fields.json` and the tag's arguments ([Modules](modules.md)). Values
-entered in HubSpot's page editor live in the portal, so they aren't used.
+from `fields.json` and the tag's arguments ([Modules](modules.md)).
 Drag-and-drop areas render from the template's layout
-([Drag-and-drop areas](drag-and-drop.md)); a layout edited in the page editor
-isn't available locally.
+([Drag-and-drop areas](drag-and-drop.md)). To use the values and layout saved
+in HubSpot's page editor, pull the page with `hublocal content pull` and render
+it with `--page` (see [Rendering a pulled page](content.md#rendering-a-pulled-page)).
 
 **Is my HubSpot data sent anywhere?**
-No. Rendering never touches the network. Only `hublocal hubdb pull` contacts
-HubSpot, and only `api.hubapi.com`, with the token you provide.
+No. Rendering never touches the network. Only the `pull` commands
+(`hubdb pull`, `crm pull`, `content pull` and `blog pull`) contact HubSpot,
+and they only read. With a token, they only call `api.hubapi.com`; with
+`--account`, they go through the HubSpot CLI's own login.

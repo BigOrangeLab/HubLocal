@@ -116,6 +116,7 @@ A custom loader implements:
 ```ts
 interface Loader {
   resolve(name: string, from?: string): { name: string; mtime?: number; load(): string } | null;
+  list?(): string[];   // optional: every file's root-relative path
 }
 ```
 
@@ -123,6 +124,10 @@ interface Loader {
 paths can be resolved. Return a canonical, root-relative `name`; it is used as
 the cache key and appears in warnings. `joinTemplatePath(name, from)` from
 `src/core/loader.ts` implements HubSpot's path rules if you want to reuse them.
+It returns a list of candidate paths (today, always one).
+
+`list()` is optional. Without it, saved drag-and-drop modules on a pulled page
+can't be found by the `module_id` in their `meta.json`, only by path.
 
 ## Extending
 
@@ -292,9 +297,12 @@ Import helpers:
 ```ts
 importJson(db, JSON.parse(fs.readFileSync('team.json', 'utf8')), { replace: true, onWarning: console.warn });
 importCsv(db, fs.readFileSync('team.csv', 'utf8'), { name: 'team', types: { Department: 'SELECT' } });
-await pullTable(db, 'team', { token: process.env.HUBSPOT_ACCESS_TOKEN! });
-await pullAllTables(db, { get: hsCliApi('my-portal') });    // through the HubSpot CLI's login
+await pullTable(db, 'team', { token: process.env.HUBSPOT_ACCESS_TOKEN!, replace: true });
+await pullAllTables(db, { get: hsCliApi('my-portal'), replace: true });    // through the HubSpot CLI's login
 ```
+
+Without `replace: true`, importing or pulling a table that's already in the
+database is an error (`hublocal hubdb pull` always replaces).
 
 Imports run in one transaction (`db.transaction(fn)`, which nests), so a bad
 table or row leaves the database unchanged. `new SqliteHubDb(path, { readOnly: true })`

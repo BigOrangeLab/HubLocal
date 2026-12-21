@@ -38,6 +38,7 @@ oracle/hubspot/ HubSpot-portal comparison: run.ts, fixtures, HubDB snapshots
 docs/           user documentation
 skills/hublocal/ Agent Skill for people *using* HubLocal (keep it in step with the CLI and docs)
 examples/       sample themes and data
+website/        GitHub Pages docs site: build.ts turns docs/*.md into HTML (own package.json; not part of the library)
 ```
 
 ## Rules that matter
@@ -107,4 +108,7 @@ examples/       sample themes and data
 
 `npm run typecheck && npm test && npm run oracle && npm run oracle:hubspot` must
 all pass. Update the docs in `docs/` whenever user-visible behaviour changes,
-and `skills/hublocal/SKILL.md` when it changes how the tool is used.
+and `skills/hublocal/SKILL.md` when it changes how the tool is used. If you
+changed the docs, `node website/build.ts` (after `npm ci` in `website/`) must
+build: it fails on broken links and anchors. A new page in `docs/` also needs
+an entry in `NAV` in `website/build.ts`.
