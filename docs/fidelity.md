@@ -10,7 +10,7 @@ lists the differences that matter.
 There are two references, and CI checks both on every push:
 
 1. **Open-source Jinjava.** `oracle/cases.json` holds small templates with
-   their variables. `oracle/run.sh` renders each one with real Jinjava 2.8.3 (in
+   their variables. `oracle/run.sh` renders each one with real [Jinjava 2.8.3](https://github.com/HubSpot/jinjava/releases/tag/jinjava-2.8.3) (in
    Docker) into `oracle/jinjava-results.json`, and `npm run oracle` renders the
    same cases with **HubL**ocal and reports every difference. Today 456 of 481
    cases match. The other 25 are listed in `oracle/known-differences.json`;
@@ -162,9 +162,9 @@ A macro from another file (`import`, `from`) sees the caller's variables
 plus that file's own top-level variables, which win. The file's top-level
 code can read the importer's variables too.
 
-`{% import './file' %}` with no `as` isn't in HubSpot's documentation, but
+`{% import './file' %}` with no `as` isn't in [HubSpot's documentation](https://developers.hubspot.com/docs/cms/reference/hubl/variables-macros-syntax#import), but
 HubSpot accepts it and themes use it. **HubL**ocal does what Jinjava's
-`ImportTag` source does: the file's macros and top-level variables are set in
+[`ImportTag` source](https://github.com/HubSpot/jinjava/blob/jinjava-2.8.3/src/main/java/com/hubspot/jinjava/lib/tag/ImportTag.java) does: the file's macros and top-level variables are set in
 the current scope, as `{% set %}` would set them, and the file's output is
 dropped. Inside a `for` loop or a macro they last until it ends. The portal
 case `hs_bare_import` confirms that HubSpot does the same.
@@ -441,22 +441,27 @@ HubSpot's HubL reference was checked claim by claim against a real portal (the
 `dv_*` cases in `oracle/cases.json` and `oracle/hubspot-cases.json`). Where the
 documentation and the portal disagree, **HubL**ocal does what the portal does.
 
-| The documentation says | HubSpot actually does |
-|---|---|
-| `plus_time` and `minus_time` take the unit `half_days` | `half_days` renders nothing. The unit is `halfdays` (Java's `ChronoUnit` names) |
-| `{{ 0 or 1 }}` evaluates to `0` | `1`: `or` returns its first truthy operand, as the same page's text says |
-| `//` returns the truncated integer result | It floors: `7 // -2` is `-4` |
-| The comparison names `lte` and `gte` can be used with `is` and `selectattr` | They aren't tests (the expression renders nothing). The tests are `le` and `ge`; `lt`, `gt`, `eq` and `ne` work |
-| `{% set b = True %}{{ b }}` prints `True` | `true` |
-| `loop.depth` counts the depth of a recursive loop | HubL has no recursive loops, and `loop.depth` is always 1, even in a nested loop |
-| `hubdb_table_rows`, `hubdb_table_row` and `hubdb_table` are limited to 10 calls per page | A template preview rendered 12 calls of each without complaint. The limit may still apply to published pages, so **HubL**ocal counts each function's calls across the page (layouts, includes and modules included) and warns at the 11th. It still renders every call |
-| Filter arguments have names such as `number_of_characters`, `breakword` and `rounding_method` | For most filters the names do nothing: keyword arguments are taken by position. `truncate(number_of_characters=12)` works only because it's the first argument, and `sort(attribute="n")` doesn't sort by `n` |
+| The documentation says | HubSpot actually does | Where the docs say it |
+|---|---|---|
+| `plus_time` and `minus_time` take the unit `half_days` | `half_days` renders nothing. The unit is `halfdays` (Java's `ChronoUnit` names) | [`plus_time`](https://developers.hubspot.com/docs/cms/reference/hubl/filters#plus_time), [`minus_time`](https://developers.hubspot.com/docs/cms/reference/hubl/filters#minus_time) |
+| `{{ 0 or 1 }}` evaluates to `0` | `1`: `or` returns its first truthy operand, as the same page's text says | [Operators: Logical](https://developers.hubspot.com/docs/cms/reference/hubl/operators-and-expression-tests#logical) |
+| `//` returns the truncated integer result | It floors: `7 // -2` is `-4` | [Operators: Math](https://developers.hubspot.com/docs/cms/reference/hubl/operators-and-expression-tests#math) |
+| The comparison names `lte` and `gte` can be used with `is` and `selectattr` | They aren't tests (the expression renders nothing). The tests are `le` and `ge`; `lt`, `gt`, `eq` and `ne` work | [Operators: Comparison](https://developers.hubspot.com/docs/cms/reference/hubl/operators-and-expression-tests#comparison) |
+| `{% set b = True %}{{ b }}` prints `True` | `true` | [Variables](https://developers.hubspot.com/docs/cms/reference/hubl/variables-macros-syntax#variables) |
+| `loop.depth` counts the depth of a recursive loop | HubL has no recursive loops, and `loop.depth` is always 1, even in a nested loop | [Loop properties](https://developers.hubspot.com/docs/cms/reference/hubl/loops#loop-properties) |
+| `hubdb_table_rows`, `hubdb_table_row` and `hubdb_table` are limited to 10 calls per page | A template preview rendered 12 calls of each without complaint. The limit may still apply to published pages, so **HubL**ocal counts each function's calls across the page (layouts, includes and modules included) and warns at the 11th. It still renders every call | [`hubdb_table`](https://developers.hubspot.com/docs/cms/reference/hubl/functions#hubdb_table), [`hubdb_table_row`](https://developers.hubspot.com/docs/cms/reference/hubl/functions#hubdb_table_row), [`hubdb_table_rows`](https://developers.hubspot.com/docs/cms/reference/hubl/functions#hubdb_table_rows) |
+| Filter arguments have names such as `number_of_characters`, `breakword` and `rounding_method` | For most filters the names do nothing: keyword arguments are taken by position. `truncate(number_of_characters=12)` works only because it's the first argument, and `sort(attribute="n")` doesn't sort by `n` | [`truncate`](https://developers.hubspot.com/docs/cms/reference/hubl/filters#truncate), [`truncatehtml`](https://developers.hubspot.com/docs/cms/reference/hubl/filters#truncatehtml), [`round`](https://developers.hubspot.com/docs/cms/reference/hubl/filters#round) |
 
 Some things work although the reference doesn't mention them:
-`{% break %}` and `{% continue %}`, `namespace()` with `{% set ns.x = ... %}`,
-the `is true` and `is false` tests, the HubDB operators `neq` (the same as
-`ne`) and `nin` (not in any of the values), and `(?<name>...)` groups in
-`regex_replace`. HubDB has no `not_in` or `range` operator: the suffix is read
+`{% break %}` and `{% continue %}` (not in [For Loops](https://developers.hubspot.com/docs/cms/reference/hubl/loops)),
+`namespace()` with `{% set ns.x = ... %}` (not in
+[Variables](https://developers.hubspot.com/docs/cms/reference/hubl/variables-macros-syntax#variables)), the `is true` and
+`is false` tests (not in [Expression tests](https://developers.hubspot.com/docs/cms/reference/hubl/operators-and-expression-tests#expression-tests)),
+the HubDB operators `neq` (the same as `ne`) and `nin` (not in any of the
+values), which the
+[HubDB filter list](https://developers.hubspot.com/docs/api-reference/legacy/cms/hubdb/guide#filter-returned-rows)
+leaves out, and `(?<name>...)` groups in [`regex_replace`](https://developers.hubspot.com/docs/cms/reference/hubl/filters#regex_replace).
+HubDB has no `not_in` or `range` operator: the suffix is read
 as part of the column name, and the call returns nothing. Use `nin`, or `gte`
 with `lte`.
 
