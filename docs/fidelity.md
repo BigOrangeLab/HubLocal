@@ -444,9 +444,9 @@ documentation and the portal disagree, **HubL**ocal does what the portal does.
 | The documentation says | HubSpot actually does | Where the docs say it |
 |---|---|---|
 | `plus_time` and `minus_time` take the unit `half_days` | `half_days` renders nothing. The unit is `halfdays` (Java's `ChronoUnit` names) | [`plus_time`](https://developers.hubspot.com/docs/cms/reference/hubl/filters#plus_time), [`minus_time`](https://developers.hubspot.com/docs/cms/reference/hubl/filters#minus_time) |
-| `{{ 0 or 1 }}` evaluates to `0` | `1`: `or` returns its first truthy operand, as the same page's text says | [Operators: Logical](https://developers.hubspot.com/docs/cms/reference/hubl/operators-and-expression-tests#logical) |
+| `{{ 0 or 1 }}` evaluates to `0` | `1`: `or` returns its first truthy operand, as the page's other `or` examples show | [Operators: Logical](https://developers.hubspot.com/docs/cms/reference/hubl/operators-and-expression-tests#logical) |
 | `//` returns the truncated integer result | It floors: `7 // -2` is `-4` | [Operators: Math](https://developers.hubspot.com/docs/cms/reference/hubl/operators-and-expression-tests#math) |
-| The comparison names `lte` and `gte` can be used with `is` and `selectattr` | They aren't tests (the expression renders nothing). The tests are `le` and `ge`; `lt`, `gt`, `eq` and `ne` work | [Operators: Comparison](https://developers.hubspot.com/docs/cms/reference/hubl/operators-and-expression-tests#comparison) |
+| The comparison shorthands, `lte` and `gte` included, can be used in filters that test an expression, such as `selectattr` | `lte` and `gte` aren't tests, in `selectattr` or after `is` (the expression renders nothing). The tests are `le` and `ge`; `lt`, `gt`, `eq` and `ne` work | [Operators: Comparison](https://developers.hubspot.com/docs/cms/reference/hubl/operators-and-expression-tests#comparison) |
 | `{% set b = True %}{{ b }}` prints `True` | `true` | [Variables](https://developers.hubspot.com/docs/cms/reference/hubl/variables-macros-syntax#variables) |
 | `loop.depth` counts the depth of a recursive loop | HubL has no recursive loops, and `loop.depth` is always 1, even in a nested loop | [Loop properties](https://developers.hubspot.com/docs/cms/reference/hubl/loops#loop-properties) |
 | `hubdb_table_rows`, `hubdb_table_row` and `hubdb_table` are limited to 10 calls per page | A template preview rendered 12 calls of each without complaint. The limit may still apply to published pages, so **HubL**ocal counts each function's calls across the page (layouts, includes and modules included) and warns at the 11th. It still renders every call | [`hubdb_table`](https://developers.hubspot.com/docs/cms/reference/hubl/functions#hubdb_table), [`hubdb_table_row`](https://developers.hubspot.com/docs/cms/reference/hubl/functions#hubdb_table_row), [`hubdb_table_rows`](https://developers.hubspot.com/docs/cms/reference/hubl/functions#hubdb_table_rows) |
@@ -454,16 +454,21 @@ documentation and the portal disagree, **HubL**ocal does what the portal does.
 
 Some things work although the reference doesn't mention them:
 `{% break %}` and `{% continue %}` (not in [For Loops](https://developers.hubspot.com/docs/cms/reference/hubl/loops)),
-`namespace()` with `{% set ns.x = ... %}` (not in
-[Variables](https://developers.hubspot.com/docs/cms/reference/hubl/variables-macros-syntax#variables)), the `is true` and
+setting a [`namespace()`](https://developers.hubspot.com/docs/cms/reference/hubl/functions#namespace) attribute with
+`{% set ns.x = ... %}` (the reference only shows reading one), the `is true` and
 `is false` tests (not in [Expression tests](https://developers.hubspot.com/docs/cms/reference/hubl/operators-and-expression-tests#expression-tests)),
 the HubDB operators `neq` (the same as `ne`) and `nin` (not in any of the
 values), which the
 [HubDB filter list](https://developers.hubspot.com/docs/api-reference/legacy/cms/hubdb/guide#filter-returned-rows)
-leaves out, and `(?<name>...)` groups in [`regex_replace`](https://developers.hubspot.com/docs/cms/reference/hubl/filters#regex_replace).
+leaves out.
 HubDB has no `not_in` or `range` operator: the suffix is read
 as part of the column name, and the call returns nothing. Use `nin`, or `gte`
 with `lte`.
+
+[`regex_replace`](https://developers.hubspot.com/docs/cms/reference/hubl/filters#regex_replace) takes RE2 syntax, as the reference
+says, and [RE2's syntax page](https://github.com/google/re2/wiki/Syntax) holds:
+named groups work in both the `(?P<name>...)` and `(?<name>...)` forms, while
+backreferences and lookahead, which RE2 marks as not supported, render nothing.
 
 ## When **HubL**ocal is lenient, and why it warns
 
