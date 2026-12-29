@@ -135,6 +135,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `{% set %}` in a `{% for %}` body lasts until the loop ends, so the next pass
+  sees it (#140). A none value in a loop or macro no longer hides the outer
+  variable, and `loop` is one object that's updated on each pass.
+- `split` keeps the rest as written when it reaches its `limit`, and splits on
+  any whitespace without a separator (#140). `upper`, `lower` and `capitalize`
+  leave values that aren't strings alone, and `title` splits words at
+  whitespace only.
 - `sort` keeps dicts, lists and `.items()` pairs in their input order, and a
   list with a `none` item (or an item without the sort attribute) renders
   nothing with a warning, as in Jinjava (#136). It used to sort them.

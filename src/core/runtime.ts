@@ -117,7 +117,7 @@ export type Callable = ((...args: unknown[]) => unknown) & { [MACRO]?: boolean }
 
 export function isDict(v: unknown): v is Record<string, unknown> {
   if (v === null || typeof v !== 'object') return false;
-  if (Array.isArray(v) || v instanceof SafeString || v instanceof Undefined || v instanceof Kwargs || v instanceof Date || v instanceof JDouble || v instanceof MapEntry) return false;
+  if (Array.isArray(v) || v instanceof SafeString || v instanceof Undefined || v instanceof Kwargs || v instanceof Date || v instanceof JDouble || v instanceof MapEntry || v instanceof NullLoopValue) return false;
   return true;
 }
 
@@ -222,6 +222,18 @@ export const ATTR_FALLBACK: unique symbol = Symbol('hublocal.attrFallback');
 
 /** An object can give the value |tojson writes for it (a Java object's JSON form can differ from its fields). */
 export const TO_JSON: unique symbol = Symbol('hublocal.toJson');
+
+/**
+ * What HubSpot puts in a loop variable for a none item, when the variable
+ * already has a value: Jinjava's NullValue. It prints "null", counts as true
+ * and isn't none. (Open-source Jinjava has this behind a legacy override, off
+ * by default; HubSpot turns it on, as the for_none_item cases show.)
+ */
+export class NullLoopValue {
+  [TO_STRING](): string { return 'null'; }
+  toString(): string { return 'null'; }
+}
+export const NULL_LOOP_VALUE = new NullLoopValue();
 
 /** The JAVA_TYPE an object declares, if any. */
 export function javaTypeOf(v: unknown): string | undefined {

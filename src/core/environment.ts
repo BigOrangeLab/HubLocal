@@ -10,7 +10,7 @@ import {
   Undefined, undef, isUndefined, SafeString, Kwargs, MACRO, LIST_ATTRS, type Callable,
   isTruthy, toStr, toNumber, elEquals, elContains, compare, toList, contains, isDict, dictGet, dictKeys, setOwn, hasOwn,
   builtinMethod, ATTR_FALLBACK, escapeHtml, markSafe, splitKwargs, isString, str, length,
-  MapEntry, JDouble, dbl, isNum, isFloat, isJavaBean, beanPropertyName,
+  MapEntry, NULL_LOOP_VALUE, JDouble, dbl, isNum, isFloat, isJavaBean, beanPropertyName,
 } from './runtime.ts';
 import { defaultFilters, POSITIONAL_KWARG_FILTERS } from './filters.ts';
 import { defaultTests } from './tests.ts';
@@ -68,11 +68,22 @@ export class Scope {
     this.parent = parent;
     if (init) for (const [k, v] of Object.entries(init)) this.vars.set(k, v);
   }
+  /**
+   * As in Jinjava's ScopeMap, a none (or undefined) value in an inner scope
+   * doesn't hide an outer one: `{% set n = none %}` in a loop leaves the n from
+   * outside the loop readable (for_set_none). When only inner scopes hold the
+   * name, all with none, it's not `found`, but `value` is that none.
+   */
   lookup(name: string): { found: boolean; value: unknown } {
+    let value: unknown;
+    let seen = false;
     for (let s: Scope | null = this; s; s = s.parent) {
-      if (s.vars.has(name)) return { found: true, value: s.vars.get(name) };
+      if (!s.vars.has(name)) continue;
+      const v = s.vars.get(name);
+      if (!isNone(v) || !s.parent) return { found: true, value: v };
+      if (!seen) { value = v; seen = true; }
     }
-    return { found: false, value: undefined };
+    return { found: false, value };
   }
   set(name: string, value: unknown): void { this.vars.set(name, value); }
   child(init?: Record<string, unknown>): Scope { return new Scope(this, init); }
@@ -157,7 +168,8 @@ export class RenderContext {
    */
   resolve(name: string, callee = false): unknown {
     const r = this.scope.lookup(name);
-    if (r.found) return r.value;
+    // Functions live apart from variables, so `{% set range = none %}` doesn't hide range().
+    if (r.found && !(callee && isNone(r.value))) return r.value;
     if (Object.prototype.hasOwnProperty.call(this.env.globals, name)) {
       const g = this.env.globals[name];
       if (g instanceof LazyGlobal) {
@@ -166,7 +178,7 @@ export class RenderContext {
       }
       if (callee || typeof g !== 'function') return g;
     }
-    return undef(name);
+    return r.value === null ? null : undef(name);
   }
 
   callFilter(name: string, value: unknown, args: unknown[] = [], kwargs: Record<string, unknown> = {}): unknown {
@@ -636,46 +648,65 @@ export class Renderer {
     const items = toList(this.eval(n.iter));
     if (!items.length || !n.targets.length) return;
 
-    const bind = (scope: Scope, item: unknown) => {
-      if (n.targets.length === 1) { scope.set(n.targets[0], item); return; }
+    // One scope for the whole loop, as Jinjava's ForTag has: a variable set in
+    // one pass is still there in the next, and gone after the loop (for_set_*).
+    const scope = this.scope.child();
+    const bind = (item: unknown) => {
+      // HubSpot gives a none item a stand-in when the name already has a value
+      // (from the last pass, or from outside the loop). See NullLoopValue.
+      const none = (t: string) => {
+        if (isNone(scope.lookup(t).value)) return null;
+        this.ctx.warn(`A none item in this loop isn't none to HubSpot: "${t}" prints "null" and counts as true there, because "${t}" already had a value. Drop the empty items first: |reject('none')`);
+        return NULL_LOOP_VALUE;
+      };
+      if (n.targets.length === 1) { scope.set(n.targets[0], isNone(item) ? none(n.targets[0]) : item); return; }
+      if (isNone(item)) { for (const t of n.targets) scope.set(t, none(t)); return; }
       const parts = item instanceof MapEntry ? [item.key, item.value] : Array.isArray(item) ? item : null;
-      n.targets.forEach((t, i) => scope.set(t, parts && i < parts.length ? parts[i] : undef(t)));
+      if (!parts) {
+        // Jinjava leaves the names as they are, so they keep the last pass's values (for_unpack_scalar).
+        this.ctx.warn(`Cannot unpack ${typeName(item)} into "${n.targets.join(', ')}"; the names keep the values they had`);
+        return;
+      }
+      if (Array.isArray(item) && item.length < n.targets.length) {
+        throw new FatalWhenRun(`"for ${n.targets.join(', ')}" got an item with only ${item.length} value${item.length === 1 ? '' : 's'}`);
+      }
+      n.targets.forEach((t, i) => scope.set(t, i < parts.length ? parts[i] : undef(t)));
     };
 
     const len = items.length;
     let lastChanged: unknown = Symbol('none');
-    const loopScope = this.scope.child();
+    // One object too, updated for each pass, so `{% set l = loop %}` stays current.
+    const loop: Record<string, unknown> = {};
+    scope.set('loop', loop);
     const control = { skipRest: false, stop: false };
     this.ctx.loops.push(control);
     try {
-    for (let i = 0; i < len && !control.stop; i++) {
-      const loop = {
-        index: i + 1, index0: i, revindex: len - i, revindex0: len - i - 1,
-        first: i === 0, last: i === len - 1, length: len,
-        // Jinjava doesn't track nesting: depth is always 1 and there is no loop.parent.
-        depth: 1, depth0: 0,
-        previtem: i > 0 ? items[i - 1] : undef('previtem'),
-        nextitem: i < len - 1 ? items[i + 1] : undef('nextitem'),
-        cycle: (...vals: unknown[]) => { const { args } = splitKwargs(vals); return args.length ? args[i % args.length] : ''; },
-        changed: (...vals: unknown[]) => {
-          const key = JSON.stringify(vals.map(toStr));
-          if (key !== lastChanged) { lastChanged = key; return true; }
-          return false;
-        },
-      };
-      // Each iteration gets a fresh scope so variables set in the body don't leak out.
-      const s = loopScope.child({ loop });
-      bind(s, items[i]);
-      // As in Jinjava, break and continue skip the rest of the loop body's own
-      // tags; the tag that contains them (an if, say) still finishes.
-      control.skipRest = false;
-      this.withScope(s, () => {
-        for (const node of n.body) {
-          this.renderNode(node, out);
-          if (control.skipRest) break;
-        }
-      });
-    }
+      for (let i = 0; i < len && !control.stop; i++) {
+        Object.assign(loop, {
+          index: i + 1, index0: i, revindex: len - i, revindex0: len - i - 1,
+          first: i === 0, last: i === len - 1, length: len,
+          // Jinjava doesn't track nesting: depth is always 1 and there is no loop.parent.
+          depth: 1, depth0: 0,
+          previtem: i > 0 ? items[i - 1] : undef('previtem'),
+          nextitem: i < len - 1 ? items[i + 1] : undef('nextitem'),
+          cycle: (...vals: unknown[]) => { const { args } = splitKwargs(vals); return args.length ? args[i % args.length] : ''; },
+          changed: (...vals: unknown[]) => {
+            const key = JSON.stringify(vals.map(toStr));
+            if (key !== lastChanged) { lastChanged = key; return true; }
+            return false;
+          },
+        });
+        bind(items[i]);
+        // As in Jinjava, break and continue skip the rest of the loop body's own
+        // tags; the tag that contains them (an if, say) still finishes.
+        control.skipRest = false;
+        this.withScope(scope, () => {
+          for (const node of n.body) {
+            this.renderNode(node, out);
+            if (control.skipRest) break;
+          }
+        });
+      }
     } finally { this.ctx.loops.pop(); }
   }
 

@@ -9,7 +9,7 @@ import type { Filter, RenderContext } from './environment.ts';
 import {
   SafeString, markSafe, isUndefined, isNone, isDict, isString, str, toStr, toNumber, toList, length, repr,
   compare, looseEquals, contains, dictKeys, dictGet, escapeHtml, pyFormat, isTruthy, Undefined, undef,
-  dbl, isFloat, isNum, JDouble, MapEntry, ZonedDate, withZoneOf, javaTypeOf, TO_JSON, isJavaBean, beanPropertyName,
+  dbl, isFloat, isNum, JDouble, MapEntry, ZonedDate, withZoneOf, javaTypeOf, TO_JSON, NullLoopValue, isJavaBean, beanPropertyName,
 } from './runtime.ts';
 import { ExpressionAbort } from './errors.ts';
 import { decodeEntities } from './entities.ts';
@@ -89,6 +89,36 @@ function javaInt(v: unknown, dflt: number): number {
   return n >= -(2 ** 31) && n < 2 ** 31 ? n : dflt;
 }
 
+/** Guava's CharMatcher.whitespace(), which isn't JS's \s (it has U+0085 and not U+FEFF). */
+const JAVA_SPACE = '\\t-\\r \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000';
+const LEADING_SPACE = new RegExp(`^[${JAVA_SPACE}]+`);
+const TRAILING_SPACE = new RegExp(`(?<![${JAVA_SPACE}])[${JAVA_SPACE}]+$`);
+const ONE_SPACE = new RegExp(`[${JAVA_SPACE}]`);
+
+/**
+ * Guava's Splitter with omitEmptyStrings() and trimResults(), as Jinjava's
+ * split uses it. Empty pieces don't count toward the limit, and the last piece
+ * is the rest of the text as written, trimmed only at its ends (split_limit_*).
+ */
+function guavaSplit(s: string, sep: string | null, limit: number): string[] {
+  const pieces = s.split(sep ?? ONE_SPACE);
+  const width = sep?.length ?? 1;
+  const out: string[] = [];
+  let at = 0;
+  for (const piece of pieces) {
+    const trimmed = piece.replace(LEADING_SPACE, '').replace(TRAILING_SPACE, '');
+    if (trimmed) {
+      if (limit > 0 && out.length === limit - 1) {
+        out.push(s.slice(at).replace(LEADING_SPACE, '').replace(TRAILING_SPACE, ''));
+        return out;
+      }
+      out.push(trimmed);
+    }
+    at += piece.length + width;
+  }
+  return out;
+}
+
 function bounded(n: number, what: string): number {
   if (!Number.isFinite(n) || n > MAX_SIZE) throw new ExpressionAbort(`${what} ${toStr(n)} is too large (the limit is ${MAX_SIZE})`);
   return n;
@@ -99,6 +129,22 @@ const fixSurrogates = (s: string) => s.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF
 
 function keepSafe(input: unknown, output: string): string | SafeString {
   return input instanceof SafeString ? new SafeString(output) : output;
+}
+
+/** Jinjava's title: upper-case the first letter of each whitespace-separated word, and lower-case what follows it. */
+function titleCase(s: string): string {
+  let cased = false;
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    // Java's Character.isWhitespace: no no-break spaces, but the FS-US controls count.
+    if (/[\t-\r\x1c-\x20\u1680\u2000-\u2006\u2008-\u200a\u2028\u2029\u205f\u3000]/.test(c)) { cased = false; out += c; continue; }
+    // toTitleCase works on one char at a time, so letters like ß that would become two stay as they are.
+    const one = (x: string) => (x.length === 1 ? x : c);
+    if (cased) { out += one(c.toLowerCase()); continue; }
+    if (/\p{L}/u.test(c)) { cased = true; out += one(c.toUpperCase()); } else out += c;
+  }
+  return out;
 }
 
 function num(v: unknown, def = 0): number {
@@ -691,6 +737,7 @@ function toJson(v: unknown): string {
     if (x instanceof Undefined || x === undefined) return x === undefined ? undefined : 'null';
     if (x instanceof SafeString) return JSON.stringify(x.value);
     if (typeof x === 'function') return undefined;
+    if (x instanceof NullLoopValue) return 'null';
     if (x instanceof Map) x = Object.fromEntries(x);
     if (Array.isArray(x)) return `[${x.map((i) => enc(i) ?? 'null').join(',')}]`;
     if (typeof x === 'object' && x !== null) {
@@ -746,10 +793,13 @@ function escapeUrl(v: unknown): string {
 
 export const defaultFilters: Record<string, Filter> = {
   // ---- strings ----------------------------------------------------------
-  upper: (v) => keepSafe(v, toStr(v).toUpperCase()),
-  lower: (v) => keepSafe(v, toStr(v).toLowerCase()),
-  capitalize: (v) => { const s = toStr(v); return keepSafe(v, s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()); },
-  title: (v) => keepSafe(v, toStr(v).replace(/[A-Za-z0-9À-￿']+/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())),
+  // These three leave anything but a string as it is: `true|upper` is still true (f_case_non_strings).
+  upper: (v) => (isString(v) ? keepSafe(v, str(v).toUpperCase()) : v),
+  lower: (v) => (isString(v) ? keepSafe(v, str(v).toLowerCase()) : v),
+  capitalize: (v) => { if (!isString(v)) return v; const s = str(v); return keepSafe(v, s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()); },
+  // Words end only at whitespace, and a word's first letter may come after
+  // digits or punctuation: "o'neil-smith (3rd)" is "O'neil-smith (3Rd)" (f_title_words).
+  title: (v) => (isNone(v) ? v : keepSafe(v, titleCase(toStr(v)))),
   trim: (v, a, kw, ctx) => {
     // Jinjava reads the value with Objects.toString, so none (or an undefined
     // variable) trims to the text "null", which prints and is truthy (trim_none).
@@ -805,12 +855,11 @@ export const defaultFilters: Record<string, Filter> = {
   },
   cut: (v, a, kw) => keepSafe(v, toStr(v).split(toStr(arg(a, kw, 0, 'to_remove', ''))).join('')),
   split: (v, a, kw) => {
-    // Jinjava's split trims each piece and drops empty strings.
-    const sep = toStr(arg(a, kw, 0, 'separator', ' ')) || ' ';
-    const limit = num(arg(a, kw, 1, 'limit', 0));
-    const parts = toStr(v).split(sep).map((x) => x.trim()).filter((x) => x !== '');
-    if (limit > 0 && parts.length > limit) return [...parts.slice(0, limit - 1), parts.slice(limit - 1).join(sep)];
-    return parts;
+    // Without a separator (or with none) Jinjava splits on any whitespace.
+    const given = arg(a, kw, 0, 'separator', null);
+    const sep = isNone(given) ? null : toStr(given);
+    if (sep === '') throw new ExpressionAbort('split: the separator can\'t be empty; use |list to get the characters');
+    return guavaSplit(toStr(v), sep, javaInt(arg(a, kw, 1, 'limit', 0), 0));
   },
   truncate: (v, a, kw) => {
     if (!isString(v)) return v;

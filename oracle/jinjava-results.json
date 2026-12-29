@@ -2688,5 +2688,189 @@
    "FATAL: Invalid input for 'sort': input of type 'list' cannot contain a null item",
    "FATAL: Invalid argument in 'sort': 3rd argument with value 'n' must be a valid attribute of every item in the list"
   ]
- }
+ },
+{
+ "name": "for_set_carried",
+ "output": "first>B,B>C",
+ "errors": []
+},
+{
+ "name": "for_set_after_loop",
+ "output": "[][][]",
+ "errors": []
+},
+{
+ "name": "for_set_shadows_outer",
+ "output": "123[0]",
+ "errors": []
+},
+{
+ "name": "for_set_first_pass_only",
+ "output": "[][yes][yes]",
+ "errors": []
+},
+{
+ "name": "for_set_nested",
+ "output": "[/][1x/]<>[/1][2x/1]<>",
+ "errors": []
+},
+{
+ "name": "for_set_loop_target",
+ "output": "1z2z3z[]",
+ "errors": []
+},
+{
+ "name": "for_set_loop_name",
+ "output": "1zz[]",
+ "errors": [
+  "WARNING: Cannot resolve property 'index' in 'z'"
+ ]
+},
+{
+ "name": "for_set_block_carried",
+ "output": "[][a][ab][]",
+ "errors": []
+},
+{
+ "name": "for_macro_carried",
+ "output": "[m1][m2][]",
+ "errors": [
+  "FATAL: Could not resolve function 'm'"
+ ]
+},
+{
+ "name": "for_unpack_scalar",
+ "output": "[ab][ab][de]",
+ "errors": []
+},
+{
+ "name": "for_set_continue_carried",
+ "output": "[]<1>[1][2]<3>",
+ "errors": []
+},
+{
+ "name": "for_set_dict_items",
+ "output": "[][a1]",
+ "errors": []
+},
+{
+ "name": "for_set_none_carried",
+ "output": "[o][o][o][o]",
+ "errors": []
+},
+{
+ "name": "split_limit_keeps_rest",
+ "output": "[<p>rest] more</p>][2]",
+ "errors": []
+},
+{
+ "name": "split_limit_spaces",
+ "output": "[a , b , c , d][a|b , c , d][a|b|c , d]",
+ "errors": []
+},
+{
+ "name": "split_limit_empty_parts",
+ "output": "[a,,b , c,][a|b , c,][a|b|c,][a|b|c][a|b|c]",
+ "errors": []
+},
+{
+ "name": "split_limit_default_sep",
+ "output": "[a|b|c   d e][a|b c   d]",
+ "errors": []
+},
+{
+ "name": "split_limit_odd",
+ "output": "[a|b][a|b][a|b][a|b ::c]",
+ "errors": []
+},
+{
+ "name": "for_set_none",
+ "output": "[o][false][o]",
+ "errors": []
+},
+{
+ "name": "for_set_undefined",
+ "output": "[o][o]",
+ "errors": []
+},
+{
+ "name": "macro_none_shows_outer",
+ "output": "[o][o][]",
+ "errors": []
+},
+{
+ "name": "for_unpack_none_value",
+ "output": "[12][3o][45]",
+ "errors": []
+},
+{
+ "name": "for_unpack_none_item",
+ "output": "[][ab]",
+ "errors": []
+},
+{
+ "name": "for_unpack_short_blank",
+ "output": "",
+ "errors": [
+  "FATAL: InterpretException: Error rendering tag"
+ ]
+},
+{
+ "name": "for_unpack_short_macro",
+ "output": "AB",
+ "errors": [
+  "FATAL: Error invoking function 'm'\nOriginating Exception:\nIndexOutOfBoundsException: Index 1 out of bounds for length 1"
+ ]
+},
+{
+ "name": "for_unpack_short_render",
+ "output": "AB",
+ "errors": [
+  "FATAL: com.hubspot.jinjava.interpret.InterpretException: Error rendering tag\nOriginating Exception:\nIndexOutOfBoundsException: Index 1 out of bounds for length 1"
+ ]
+},
+{
+ "name": "set_none_keeps_function",
+ "output": "[0,1,2]",
+ "errors": []
+},
+{
+ "name": "split_whitespace",
+ "output": "[a|b|c|d][2][a]",
+ "errors": []
+},
+{
+ "name": "split_empty_separator",
+ "output": "A[]B",
+ "errors": [
+  "FATAL: java.lang.IllegalArgumentException: The separator may not be the empty string."
+ ]
+},
+{
+ "name": "for_loop_object_live",
+ "output": "1false;2false;3true;",
+ "errors": []
+},
+{
+ "name": "f_case_non_strings",
+ "output": "[true|true|true|True][1.5|1.5|1.5|1.5][[aB]|[aB]|[aB]|[Ab]][{k=vV}|{k=vV}|{k=vV}|{K=vv}][1][]",
+ "errors": [
+  "FATAL: Error parsing 'true|upper is boolean': syntax error at position 162, encountered 'is', expected '}'"
+ ]
+},
+{
+ "name": "f_case_none",
+ "output": "[||||]",
+ "errors": []
+},
+{
+ "name": "f_title_words",
+ "output": "[O'neil-smith (3Rd) Hello World][A/b C_d E.f 1St \"Quoted\" X&y][Été Ñandú Straße ß][A\tB\nC]",
+ "errors": []
+},
+{
+ "name": "f_case_safe",
+ "output": "[<B>HI YO</B>][<B>hi Yo</b>][<b>hi yo</b>]",
+ "errors": []
+}
 ]

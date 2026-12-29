@@ -2945,5 +2945,35 @@
  "name": "hs_file_by_id_print",
  "template": "{% set f = file_by_id(450663731905) %}[{{ type(f) }}][{{ f|string|regex_replace('\\\\d{7,}','N') }}][{{ file_by_id(450671816427)|string|regex_replace('\\\\d{7,}','N') }}][{{ files_by_ids([450663731905, 450671816427])|string|regex_replace('\\\\d{7,}','N') }}][{% for k in files_by_ids([450663731905]) %}{{ type(k) }}{% endfor %}]",
  "context": {}
+},
+{
+ "name": "for_none_item",
+ "template": "{% for x in [none, 1, none] %}[{{ x }}]{% endfor %}{% set y = 'o' %}{% for y in [none] %}[{{ y }}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "for_none_item_tests",
+ "template": "{% for x in [1, none] %}[{{ x is none }}|{{ x == none }}|{{ x is defined }}|{{ not x }}|{% if x %}T{% else %}F{% endif %}|{{ x == 'null' }}|{{ type(x) }}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "for_none_item_filters",
+ "template": "{% for x in [1, none] %}[{{ x|default('d') }}|{{ x|default('d', true) }}|{{ x|string }}|{{ x ~ '' }}|{{ x|length }}|{{ x|upper }}|{{ x + 1 }}|{{ x or 'e' }}|{{ x.foo }}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "for_none_item_nested",
+ "template": "{% for x in [1, none] %}[{{ x|tojson }}|{{ [x]|join('-') }}|{{ [x]|string }}|{{ {'k':x} }}{% set y = x %}|{{ y }}|{{ y is none }}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "for_none_item_unpack",
+ "template": "{% for a, b in [none,['a','b'],none] %}[{{ a }}{{ b }}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "for_none_item_reject",
+ "template": "{% for x in [1, none, 2]|reject('none') %}[{{ x }}]{% endfor %}",
+ "context": {}
 }
 ]

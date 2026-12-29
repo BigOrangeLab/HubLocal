@@ -3979,5 +3979,166 @@
  {
   "name": "f_string_none",
   "output": "[null][null][null][null][4][[null]]"
+ },
+ {
+  "name": "for_set_carried",
+  "output": "first>B,B>C"
+ },
+ {
+  "name": "for_set_after_loop",
+  "output": "[][][]"
+ },
+ {
+  "name": "for_set_shadows_outer",
+  "output": "123[0]"
+ },
+ {
+  "name": "for_set_first_pass_only",
+  "output": "[][yes][yes]"
+ },
+ {
+  "name": "for_set_nested",
+  "output": "[/][1x/]<>[/1][2x/1]<>"
+ },
+ {
+  "name": "for_set_loop_target",
+  "output": "1z2z3z[]"
+ },
+ {
+  "name": "for_set_loop_name",
+  "output": "1zz[]"
+ },
+ {
+  "name": "for_set_block_carried",
+  "output": "[][a][ab][]"
+ },
+ {
+  "name": "for_macro_carried",
+  "output": "[m1][m2][]"
+ },
+ {
+  "name": "for_unpack_scalar",
+  "output": "[ab][ab][de]"
+ },
+ {
+  "name": "for_set_continue_carried",
+  "output": "[]<1>[1][2]<3>"
+ },
+ {
+  "name": "for_set_dict_items",
+  "output": "[][a1]"
+ },
+ {
+  "name": "for_set_none_carried",
+  "output": "[o][o][o][o]"
+ },
+ {
+  "name": "split_limit_keeps_rest",
+  "output": "[<p>rest] more</p>][2]"
+ },
+ {
+  "name": "split_limit_spaces",
+  "output": "[a , b , c , d][a|b , c , d][a|b|c , d]"
+ },
+ {
+  "name": "split_limit_empty_parts",
+  "output": "[a,,b , c,][a|b , c,][a|b|c,][a|b|c][a|b|c]"
+ },
+ {
+  "name": "split_limit_default_sep",
+  "output": "[a|b|c   d e][a|b c   d]"
+ },
+ {
+  "name": "split_limit_odd",
+  "output": "[a|b][a|b][a|b][a|b ::c]"
+ },
+ {
+  "name": "for_set_none",
+  "output": "[o][false][o]"
+ },
+ {
+  "name": "for_set_undefined",
+  "output": "[o][o]"
+ },
+ {
+  "name": "macro_none_shows_outer",
+  "output": "[o][o][]"
+ },
+ {
+  "name": "for_unpack_none_value",
+  "output": "[12][3o][45]"
+ },
+ {
+  "name": "for_unpack_none_item",
+  "output": "[][ab]"
+ },
+ {
+  "name": "for_unpack_short_blank",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "for_unpack_short_macro",
+  "output": "AB"
+ },
+ {
+  "name": "for_unpack_short_render",
+  "output": "AB"
+ },
+ {
+  "name": "set_none_keeps_function",
+  "output": "[0,1,2]"
+ },
+ {
+  "name": "split_whitespace",
+  "output": "[a|b|c|d][2][a]"
+ },
+ {
+  "name": "split_empty_separator",
+  "output": "A[]B"
+ },
+ {
+  "name": "for_loop_object_live",
+  "output": "1false;2false;3true;"
+ },
+ {
+  "name": "for_none_item",
+  "output": "[][1][null][null]"
+ },
+ {
+  "name": "for_none_item_tests",
+  "output": "[false|false|true|false|T||long][false|false|true|false|T|true|unknown]"
+ },
+ {
+  "name": "for_none_item_filters",
+  "output": "[1|1|1|1|0|1|2|1|][null|null|null|null|0|null||null|]"
+ },
+ {
+  "name": "for_none_item_nested",
+  "output": "[1|1|[1]|{k=1}|1|false][null|null|[null]|{k=null}|null|false]"
+ },
+ {
+  "name": "for_none_item_unpack",
+  "output": "[][ab][nullnull]"
+ },
+ {
+  "name": "for_none_item_reject",
+  "output": "[1][2]"
+ },
+ {
+  "name": "f_case_non_strings",
+  "output": "[true|true|true|True][1.5|1.5|1.5|1.5][[aB]|[aB]|[aB]|[Ab]][{k=vV}|{k=vV}|{k=vV}|{K=vv}][1][]"
+ },
+ {
+  "name": "f_case_none",
+  "output": "[||||]"
+ },
+ {
+  "name": "f_title_words",
+  "output": "[O'neil-smith (3Rd) Hello World][A/b C_d E.f 1St \"Quoted\" X&y][Été Ñandú Straße ß][A\tB\nC]"
+ },
+ {
+  "name": "f_case_safe",
+  "output": "[<B>HI YO</B>][<B>hi Yo</b>][<b>hi yo</b>]"
  }
 ]

@@ -217,6 +217,9 @@ When a template looks right but renders wrong, it's usually one of these
 | two `{% dnd_column width="6" %}` side by side | overlap at offset 0: **the whole `dnd_area` renders nothing** | `offset="0"`, then `offset="6"` |
 | `{% for %}` or `{% if %}` around `dnd_section` | ignored inside a `dnd_area`, contents and all | write the sections out |
 | `{{ s }}` where `s` is `'w="{{ x }}"'` | prints the text as written | rendered again: `w="3"` (text printed by `{{ }}` that holds `{{`/`{%` is HubL) |
+| `{% set seen = x %}` in a `for` body | kept for the loop's later passes, gone after the loop | append to a list to use it after the loop |
+| `{% for x in [1, none] %}` | the none item prints `null` and counts as true | `[1, none]\|reject('none')` |
+| `{% for a, b in rows %}` with a one-value row | **blanks the whole page** | give every row as many values as names |
 | `{% set obj.x = 1 %}` in a loop | changes nothing unless `obj` is a `namespace()` | `{% set ns = namespace(x=0) %}...{% set ns.x = 1 %}` |
 
 `{% break %}`, `{% continue %}`, `strtodate('2025-12-01', 'yyyy-MM-dd')` (a
