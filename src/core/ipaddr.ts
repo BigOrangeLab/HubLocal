@@ -9,13 +9,17 @@
 //   list|ipaddr(...)               keeps the items that pass, or their results
 
 import { ExpressionAbort } from './errors.ts';
+import { isDict, setOwn } from './runtime.ts';
 
 const IP4 = /^(([01]?\d\d?|2[0-4]\d|25[0-5])\.){3}([01]?\d\d?|2[0-4]\d|25[0-5])$/;
 const IP6 = /^(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}$/;
 const IP6_COMPRESSED = /^((?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?)::((?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?)$/;
 export const IPADDR_FUNCTIONS = ['prefix', 'netmask', 'address', 'broadcast', 'network', 'gateway', 'public', 'private'];
 
-const validIp = (s: string) => IP4.test(s) || IP6.test(s) || IP6_COMPRESSED.test(s);
+const valid6 = (s: string) => IP6.test(s) || IP6_COMPRESSED.test(s);
+/** Which addresses each filter takes. */
+const VALID = { ipaddr: (s: string) => IP4.test(s) || valid6(s), ipv4: (s: string) => IP4.test(s), ipv6: valid6 };
+export type IpFilter = keyof typeof VALID;
 
 /** Thrown for a bad argument; a list drops the item, a single value aborts. */
 class BadArgument extends Error {}
@@ -59,7 +63,7 @@ function isPrivate(ip: string, v4: boolean): boolean {
   return top10 === 0x3fbn /* fec0::/10 site-local */ || top10 === 0x3fan /* fe80::/10 link-local */ || n === 1n /* ::1 */;
 }
 
-function value(item: unknown, fn: string | null): unknown {
+function value(item: unknown, fn: string | null, validIp: (s: string) => boolean): unknown {
   if (typeof item !== 'string') return null;
   const full = item.trim();
   if (!fn) return validIp(full);
@@ -103,20 +107,27 @@ function value(item: unknown, fn: string | null): unknown {
   return null;
 }
 
-export function ipaddr(input: unknown, fnArg: unknown): unknown {
+export function ipaddr(input: unknown, fnArg: unknown, filter: IpFilter = 'ipaddr'): unknown {
+  const validIp = VALID[filter];
   if (input === null || input === undefined) return false;
   const fn = fnArg === undefined || fnArg === null || String(fnArg).trim() === '' ? null : String(fnArg).trim();
   const filterItem = (item: unknown): string | null => {
     let v: unknown;
-    try { v = value(item, fn); } catch (e) { if (e instanceof BadArgument) return null; throw e; }
+    try { v = value(item, fn, validIp); } catch (e) { if (e instanceof BadArgument) return null; throw e; }
     if (typeof v === 'string' || typeof v === 'number') return String(v);
     if (v === true) return item as string;
     return null;
   };
   if (Array.isArray(input) || input instanceof Set) return [...input].map(filterItem).filter((x) => x !== null);
+  if (isDict(input)) {
+    // A dict keeps the entries whose value passes.
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(input)) { const kept = filterItem(v); if (kept !== null) setOwn(out, k, kept); }
+    return out;
+  }
   if (typeof input === 'string') {
-    try { return value(input, fn); } catch (e) {
-      if (e instanceof BadArgument) throw new ExpressionAbort(`ipaddr: ${e.message}`);
+    try { return value(input, fn, validIp); } catch (e) {
+      if (e instanceof BadArgument) throw new ExpressionAbort(`${filter}: ${e.message}`);
       throw e;
     }
   }

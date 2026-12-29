@@ -351,6 +351,8 @@ function sanitize(html: string): string {
 export function registerSanitize(env: Environment): void {
   env.addFilter('sanitize_html', (v) => {
     if (v === null || v === undefined || isUndefined(v)) return '';
-    return new SafeString(sanitize(toStr(v)));
+    // Safe only if the value was (f_safe_hubl).
+    const clean = sanitize(toStr(v));
+    return v instanceof SafeString ? new SafeString(clean) : clean;
   });
 }

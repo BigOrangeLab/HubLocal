@@ -12,14 +12,14 @@ There are two references, and CI checks both on every push:
 1. **Open-source Jinjava.** `oracle/cases.json` holds small templates with
    their variables. `oracle/run.sh` renders each one with real [Jinjava 2.8.3](https://github.com/HubSpot/jinjava/releases/tag/jinjava-2.8.3) (in
    Docker) into `oracle/jinjava-results.json`, and `npm run oracle` renders the
-   same cases with **HubL**ocal and reports every difference. Today 492 of 517
-   cases match. The other 25 are listed in `oracle/known-differences.json`;
+   same cases with **HubL**ocal and reports every difference. Today 549 of 573
+   cases match. The other 24 are listed in `oracle/known-differences.json`;
    most are places where HubSpot itself differs from open-source Jinjava.
 2. **A real HubSpot portal.** `oracle/hubspot/run.ts` renders the same cases,
    plus HubSpot-only ones (`oracle/hubspot-cases.json`: HubDB, locales,
    includes, `format_currency_value`), on a test portal and records the output
    in `oracle/hubspot-results.json`. `npm run oracle:hubspot` compares against
-   it. Today 1015 of 1039 match. The 24 differences are listed in
+   it. Today 1075 of 1097 match. The 22 differences are listed in
    `oracle/hubspot/known-differences.json`: Java-object internals, locale data
    that Java and Node disagree on (a currency symbol, quarter names, zone
    names), portal data such as forms that **HubL**ocal doesn't have, and HTML
@@ -81,6 +81,13 @@ behave differently there.
 | `{{ 1 is le 2 }}`, `{{ 1 is lte 2 }}` | `True`, error | `true`, nothing: the tests are `le` and `ge`. An unknown test makes the expression render nothing |
 | `{{ true is true }}`, `{{ 1 is true }}` | `True`, `False` | `true`, `false`: `true` and `false` are tests, and only booleans pass |
 | `{% if u\|lower is string_startingwith 'https' %}` | tests the lowered value | syntax error, so the `if` takes its `else` branch: a test can't follow a filter. Write `(u\|lower) is ...` |
+| `{{ ({"a": 1, "b": 2}).a }}` | `1` | nothing: the comma in a dict with two or more keys makes HubL read the parentheses as a tuple, `[{a=1, b=2}]`. Set the dict to a variable first |
+| `{{ [1] + 2 }}`, `{{ [1] + "a" }}` | an error | `[1, 2]`, `[1, a]`: `+` appends to a list |
+| `{{ "a" + none }}` | an error | `anull`. With `~` it's `a` |
+| `{{ none in [3, none] }}` | `True` | `false`: none is only found before any other item |
+| `{{ ("a"\|safe) == ("a"\|safe) }}`, `{{ "a" in ("ab"\|safe) }}` | `True` | `false`: text marked safe isn't a string to Java |
+| `{{ "a" is in "abc" }}` | `True` | nothing: the `in` **test** only looks in lists. The `in` operator works |
+| `{{ "ab cd" is lower }}`, `{{ "ab" is iterable }}` | `True` | `false`: every character must be a letter, and only lists are iterable |
 
 ### Numbers
 
@@ -95,6 +102,10 @@ prints with a decimal point:
 | `{{ 5\|divide(2) }}` | — | `3` (rounded half-up to the dividend's scale) |
 | `{{ [1.5, 2.5]\|sum }}` | `4.0` | `4.0` |
 | `{{ 9.5\|round(2) }}` | `9.5` | `9.50` (a BigDecimal keeps its scale) |
+| `{{ 0.1\|add(0.2) }}` | — | `0.3`: `add`, `multiply`, `divide` and `sum` are exact decimal arithmetic |
+| `{{ 0.1\|multiply(3) }}`, `{{ [0.1, 0.2]\|sum }}` | — | `0.3000000000000000166533453693773481063544750213623046875`: a float they start from is taken at its full binary value. Round before you print |
+| `{{ "3.14159265358"\|float }}` | `3.14159265358` | `3.1415927`: `float` gives 32 bits, so `0.1\|float == 0.1` is false |
+| `{{ 7 / 0 }}`, `{{ 0 / 0 }}` | an error | `Infinity`, `NaN` (`7 // 0` and `7 % 0` render nothing) |
 | `{{ 1234\|round(-2) }}` | `1200.0` | `1.2E+3` (BigDecimal's notation for a negative scale) |
 | `{{ 2.0\|int }}` | `2` | `2` |
 | `{{ 100000000000000000000.0 }}`, `{{ 0.0001 }}` | `1e+20`, `0.0001` | `1.0E20`, `1.0E-4` (Java's `Double.toString`: scientific below 0.001 and from 10 million up) |
@@ -207,6 +218,12 @@ case `hs_bare_import` confirms that HubSpot does the same.
 | `[3, none, 1]\|sort` | an error: `None` can't be compared with a number | nothing at all, and an error: a list with `none` in it can't be sorted |
 | `items\|sort(attribute="n")` | sorted by `n` | **not sorted by `n`**: older filters ignore keyword names and take the values in order, so `"n"` becomes `reverse`. Write `sort(false, false, "n")` |
 | `""\|default("x", boolean=true)` | `x` | nothing: the only names are `default_value` and `truthy` |
+| `(missing\|default(5)) + 1` | `6` | `51`: a number or boolean default becomes text. Write `missing\|default(5)\|int + 1` |
+| `items\|sum("price")` | the total | `0`: the first argument is the number to start from. Write `sum(attribute="price")` |
+| `"abc"\|replace("b")`, `[1]\|map`, `5\|add` | an error | nothing: a missing argument fails the expression |
+| `[3, "b"]\|sort` | an error | nothing |
+| `7\|bool` | — | `false`: only `true`, `1` and words such as `yes` are true |
+| `"a"\|sha256`, `"a"\|base64encode` | — | nothing: the filters are `md5`, `b64encode` and `b64decode` |
 | `items\|map("name")` | error (no filter `name`) | each item's `name`: a name that isn't a filter reads that attribute |
 | `strtodate("2025-12-01", "yyyy-MM-dd")` | — | `2025-12-01 00:00:00`: `strtodate` (function or filter) parses a date alone, at midnight UTC |
 | unknown filter | error | renders nothing |
@@ -491,6 +508,14 @@ warning: templates/page.html:22 HubL ignores the leading "-" in "{{ -offset }}";
 ```
 
 Run `hublocal render --strict` in CI to fail on any of these.
+
+A few differences are left as they are:
+
+- `[1, 2.5]|sort` fails on HubSpot, which can't compare an integer with a float.
+  **HubL**ocal sorts it, because numbers from JSON don't say which they are.
+- `"7"|root` on text has 50 digits on HubSpot and about 16 here.
+- Integers beyond 2<sup>53</sup> lose their last digits here, and the last digit
+  of a fractional power (`2.5 ** 2.5`) can differ.
 
 ## Reporting a difference
 

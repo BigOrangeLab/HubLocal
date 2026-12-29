@@ -2975,5 +2975,15 @@
  "name": "for_none_item_reject",
  "template": "{% for x in [1, none, 2]|reject('none') %}[{{ x }}]{% endfor %}",
  "context": {}
+},
+{
+ "name": "f_safe_hubl",
+ "template": "[{{ ('ab'|sanitize_html) + 1 }}][{{ ('ab'|render) + 1 }}][{{ ('ab'|safe|render) + 1 }}][{{ ('ab'|escape_html) + 1 }}][{{ ('ab'|safe|escape_html) + 1 }}][{{ ('ab'|safe|escape_attr) + 1 }}][{{ ('ab'|safe|escape_js) + 1 }}][{{ ('/ab'|safe|escape_url) + 1 }}][{{ ('ab'|safe|sanitize_html) + 1 }}][{{ ('ab'|safe|escape_json) + 1 }}]",
+ "context": {}
+},
+{
+ "name": "f_safe_escape_json",
+ "template": "[{{ 'a\"b'|safe|escape_json }}][{{ 'a\"b'|escape_json }}][{{ ('ab'|safe|escape_json) is none }}][{{ ('ab'|safe|escape_json) is defined }}][{{ ('ab'|safe|escape_json) is string }}][{{ type('ab'|safe|escape_json) }}][{{ 7|escape_json }}][{{ (7|escape_json) is none }}][{{ none|escape_json }}]",
+ "context": {}
 }
 ]

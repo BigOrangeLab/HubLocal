@@ -2876,5 +2876,285 @@
  "name": "f_case_safe",
  "template": "[{{ '<b>hi yo</b>'|safe|upper }}][{{ '<b>hi yo</b>'|safe|title }}][{{ '<b>Hi Yo</b>'|safe|capitalize }}]",
  "context": {}
+},
+{
+ "name": "f_missing_args",
+ "template": "[{{ 'a'|replace }}][{{ 'a'|replace('a') }}][{{ 'a'|regex_replace('a') }}][{{ 'a'|cut }}][{{ 5|add }}][{{ 5|multiply }}][{{ 5|divide }}][{{ 8|divisible }}][{{ [1]|slice }}][{{ [1]|groupby }}][{{ [1]|map }}][{{ []|select }}][{{ []|reject }}][{{ []|selectattr }}][{{ [1]|union }}][{{ [1]|intersect }}][{{ [1]|difference }}][{{ [1]|symmetric_difference }}][{{ nope|default }}][{{ 0|plus_time(1) }}][{{ 0|between_times(9) }}]",
+ "context": {}
+},
+{
+ "name": "f_unknown_test_empty_list",
+ "template": "[{{ []|select('nosuch') }}][{{ []|selectattr('a','nosuch') }}][{{ [{'a':1}]|selectattr(attr='a') }}]",
+ "context": {}
+},
+{
+ "name": "f_default_text",
+ "template": "[{{ (nope|default(5)) + 1 }}][{{ (nope|default(5)) is number }}][{{ (nope|default(true)) is boolean }}][{{ (nope|default([1,2]))|length }}][{{ (nope|default({'a':1})).a }}][{{ (nope|default(5)) * 2 }}][{{ (nope|default(3)) == 3 }}][{{ 5|default(1) + 1 }}][{{ ''|default('b','x') }}][{{ ''|default('b',true) }}][{{ nope|default(1,true,2) }}]",
+ "context": {}
+},
+{
+ "name": "f_decimal_add",
+ "template": "[{{ 0.1|add(0.2) }}][{{ 2.5|add(1.5) }}][{{ 7|add(2) }}][{{ '2.50'|add(1) }}][{{ 1|add('0.10') }}][{{ none|add(1) }}][{{ 5|add(none) }}][{{ ' 3'|add(1) }}][{{ true|add(1) }}][{{ '1e2'|add(1) }}][{{ (1|add(2)) == 3 }}][{{ 0.0000001|add(0) }}][{{ (0.1|add(0.2)) * 2 }}]",
+ "context": {}
+},
+{
+ "name": "f_decimal_multiply",
+ "template": "[{{ 0.1|multiply(3) }}][{{ 7|multiply(0.1) }}][{{ 2.5|multiply('2.50') }}][{{ 4.35|multiply(100) }}][{{ (0.1|add(0.2))|multiply(3) }}][{{ '1e5'|multiply(2) }}][{{ none|multiply(2) }}][{{ ''|multiply(2) }}][{{ 5|multiply(none) }}][{{ [1]|multiply(2) }}]",
+ "context": {}
+},
+{
+ "name": "f_decimal_divide",
+ "template": "[{{ 7|divide(2) }}][{{ 0.1|divide(3) }}][{{ 0.5|divide(3) }}][{{ '12.70'|divide(3) }}][{{ 7|divide(0) }}][{{ (0-7)|divide(2) }}][{{ 1.25|divide(10) }}][{{ 7|divide('0.5') }}][{{ 7|divide('x') }}]",
+ "context": {}
+},
+{
+ "name": "f_decimal_sum",
+ "template": "[{{ [0.1,0.2]|sum }}][{{ ['1.10','2']|sum }}][{{ [1,2]|sum(10) }}][{{ [{'k':2}]|sum('k') }}][{{ [{'k':2},{'k':1.5}]|sum(attribute='k') }}][{{ [1,2]|sum(start=5) }}][{{ [1,true,'a']|sum }}][{{ []|sum }}][{{ [0.5]|sum(0.25) }}][{{ [1]|sum(none) }}]",
+ "context": {}
+},
+{
+ "name": "f_abs_decimal",
+ "template": "[{{ (0-3.5)|abs }}][{{ '-3.50'|abs }}][{{ 'x'|abs }}][{{ none|abs }}][{{ '-7'|abs }}]",
+ "context": {}
+},
+{
+ "name": "f_float_32bit",
+ "template": "[{{ 0.1|float }}][{{ 0.1|float == 0.1 }}][{{ (0.1|float)|multiply(3) }}][{{ (0.1|float)|add(1) }}][{{ 16777217|float }}][{{ 2|float }}][{{ 12345678901|float }}][{{ [1.1,2.2]|map('float')|join('/') }}][{{ none|float }}]",
+ "context": {}
+},
+{
+ "name": "f_sort_mixed",
+ "template": "[{{ [3,'b']|sort }}][{{ [true,1]|sort }}][{{ none|sort|default('d') }}][{{ ['b','a']|sort('x') }}][{{ [2,1]|sort('yes') }}][{{ [true,false]|sort }}]",
+ "context": {}
+},
+{
+ "name": "f_unchanged_values",
+ "template": "[{{ 7|reverse }}][{{ {'a':1}|reverse }}][{{ none|reverse|default('d') }}][{{ 7|dictsort }}][{{ 7|md5 }}][{{ none|dictsort|default('d') }}]",
+ "context": {}
+},
+{
+ "name": "f_dictsort_pairs",
+ "template": "[{{ {'b':2,'a':1}|dictsort }}][{{ ({'b':2,'a':1}|dictsort|first).key }}]",
+ "context": {}
+},
+{
+ "name": "f_text_only",
+ "template": "[{{ 7|regex_replace('7','8') }}][{{ none|regex_replace('a','b')|default('d') }}][{{ 'a'|regex_replace(none,'b') }}][{{ 7|fromjson }}][{{ '{bad'|fromjson }}][{{ none|fromjson|default('d') }}][{{ '{\"a\":1.0}'|fromjson }}]",
+ "context": {}
+},
+{
+ "name": "f_replace_none",
+ "template": "[{{ 'abc'|replace('b',none) }}][{{ 'abc'|replace(none,'x') }}][{{ 'aXbX'|replace('X','',none) }}][{{ 'abcb'|replace('b','x','q') }}][{{ 'abcb'|replace('b','x','1') }}][{{ none|replace('a','b')|default('d') }}]",
+ "context": {}
+},
+{
+ "name": "f_truncate_length",
+ "template": "[{{ 'hello world foo'|truncate('8') }}][{{ 'hello world foo'|truncate(8.0) }}][{{ 'hello world foo'|truncate(none) }}][{{ 'hello world foo'|truncate(8,true,none) }}][{{ 'hello world foo'|truncatehtml(8,none) }}][{{ 'hello world foo'|truncatehtml(8,'..','true') }}][{{ 7|truncatehtml(1) }}][{{ ' x  Y '|truncatehtml }}]",
+ "context": {}
+},
+{
+ "name": "f_trim_args",
+ "template": "[{{ 'xax'|trim('x') }}][{{ ' a '|trim('x')|length }}]",
+ "context": {}
+},
+{
+ "name": "f_wordcount_words",
+ "template": "[{{ \"it's a well-known 3.5 fact é_1\"|wordcount }}][{{ ''|wordcount }}][{{ 7|wordcount }}]",
+ "context": {}
+},
+{
+ "name": "f_wordwrap_commons",
+ "template": "[{{ 'one two three four'|wordwrap(9) }}][{{ 'abcdefgh ij'|wordwrap(3) }}][{{ 'abcdefgh ij'|wordwrap(3,false) }}][{{ 'one two'|wordwrap(3,true,'<br>') }}][{{ 'a\\nb c d'|wordwrap(3) }}][{{ 'ab'|wordwrap(0) }}]",
+ "context": {}
+},
+{
+ "name": "f_indent_width",
+ "template": "[{{ 'a\\nb'|indent('3') }}][{{ 'a\\nb'|indent('k') }}][{{ 'a\\nb'|indent(none) }}][{{ 'a\\nb'|indent(2,first=true) }}][{{ 'a\\nb'|indent(indentfirst=true) }}][{{ 'a\\nb'|indent(2,true,1) }}]",
+ "context": {}
+},
+{
+ "name": "f_bool_words",
+ "template": "[{{ 7|bool }}][{{ 1|bool }}][{{ 1.0|bool }}][{{ 'y'|bool }}][{{ ' true '|bool }}][{{ none|bool }}][{{ [1]|bool }}]",
+ "context": {}
+},
+{
+ "name": "f_filesizeformat_values",
+ "template": "[{{ '1500'|filesizeformat }}][{{ none|filesizeformat }}][{{ 'x'|filesizeformat }}][{{ 999.9|filesizeformat }}][{{ 2048|filesizeformat('no') }}][{{ true|filesizeformat }}]",
+ "context": {}
+},
+{
+ "name": "f_divisible_values",
+ "template": "[{{ 8|divisible(4) }}][{{ 8.5|divisible(4) }}][{{ '8'|divisible(4) }}][{{ 8|divisible(0) }}][{{ 8|divisible(4.0) }}][{{ 8|divisible('4') }}]",
+ "context": {}
+},
+{
+ "name": "f_root_values",
+ "template": "[{{ 16|root }}][{{ 27|root(3) }}][{{ 10|root(3) }}][{{ 1000|root(5) }}][{{ 0|root }}][{{ (0-4)|root }}][{{ none|root|default('d') }}][{{ 2|root(0.5) }}][{{ [1]|root }}]",
+ "context": {}
+},
+{
+ "name": "f_urldecode_values",
+ "template": "[{{ '100%'|urldecode }}][{{ '%C3'|urldecode }}][{{ 'a+b%20c%C3%A9'|urldecode }}][{{ {'a':'b+c'}|urldecode }}]",
+ "context": {}
+},
+{
+ "name": "f_groupby_text",
+ "template": "[{{ [{'a':1},{'a':'1'},{'a':2}]|groupby('a')|length }}][{{ ([{}]|groupby('a')|first).grouper }}][{{ ([{'a':1}]|groupby('a')|first).grouper is string }}]",
+ "context": {}
+},
+{
+ "name": "f_join_none",
+ "template": "[{{ [1,2]|join(none) }}][{{ [1,2]|join }}]",
+ "context": {}
+},
+{
+ "name": "f_set_number_types",
+ "template": "[{{ [2,4/2]|unique }}][{{ [4/2]|union([2]) }}][{{ [4/2]|intersect([2]) }}]",
+ "context": {}
+},
+{
+ "name": "f_b64",
+ "template": "[{{ 'héllo'|b64encode }}][{{ 'aGVsbG8='|b64decode }}][{{ 'aé'|b64encode('ISO-8859-1') }}][{{ 'a'|b64encode('utf-16') }}][{{ 'a'|b64encode('nope') }}][{{ '!'|b64decode }}][{{ 7|b64encode }}][{{ 7|b64decode }}][{{ [3,'b',none]|b64encode }}][{{ [{'k':1}]|b64encode }}]",
+ "context": {}
+},
+{
+ "name": "f_ipv4_ipv6",
+ "template": "[{{ '1.2.3.4'|ipv4 }}][{{ '1.2.3.4'|ipv6 }}][{{ '::1'|ipv4 }}][{{ '::1'|ipv6 }}][{{ '1.2.3.4/24'|ipv4('network') }}][{{ ['1.2.3.4','::1','x']|ipv6 }}][{{ none|ipv4 }}][{{ {'a':'1.2.3.4','b':'x'}|ipaddr }}]",
+ "context": {}
+},
+{
+ "name": "f_not_filters",
+ "template": "[{{ 'a'|sha256 }}][{{ 'a'|base64encode }}][{{ 'YQ=='|base64decode }}]",
+ "context": {}
+},
+{
+ "name": "t_not_tests",
+ "template": "[{{ [1] is list }}][{{ 'a' is safe }}][{{ 'a' is escaped }}][{{ 1 is callable }}][{{ 1 is macro }}]",
+ "context": {}
+},
+{
+ "name": "t_is_null",
+ "template": "[{% if none is null %}y{% else %}n{% endif %}]",
+ "context": {}
+},
+{
+ "name": "t_iterable",
+ "template": "[{{ [] is iterable }}][{{ 'ab' is iterable }}][{{ {} is iterable }}][{{ {'a':1} is sequence }}][{{ [1] is sequence }}]",
+ "context": {}
+},
+{
+ "name": "t_case_letters",
+ "template": "[{{ 'abc' is lower }}][{{ 'ab cd' is lower }}][{{ 'a1' is lower }}][{{ '' is lower }}][{{ 'ABC' is upper }}][{{ 'AB1' is upper }}][{{ ('abc'|safe) is lower }}][{{ ('ABC'|safe) is upper }}]",
+ "context": {}
+},
+{
+ "name": "t_in_needs_list",
+ "template": "[{{ 'a' is in 'abc' }}][{{ 'a' is in ['a'] }}][{{ 'a' is within {'a':1} }}][{{ 1 is in }}][{{ 'ab' is containing }}][{{ [1] is containing 1 }}][{{ 'ab' is containingall ['a'] }}]",
+ "context": {}
+},
+{
+ "name": "t_string_values",
+ "template": "[{{ 7 is string_containing('7') }}][{{ 'abc' is string_containing('b') }}][{{ ('abc'|safe) is string_containing('b') }}][{{ 'abc' is string_startingwith(none) }}][{{ 'abc' is string_containing }}]",
+ "context": {}
+},
+{
+ "name": "t_order",
+ "template": "[{{ '10' is gt 9 }}][{{ none is lt 1 }}][{{ none is ge none }}][{{ [1] is gt [0] }}][{{ 'b' is gt 'a' }}][{{ 'x' is gt 1 }}][{{ '12.7' is gt 2 }}][{{ '12.7' is gt 2.0 }}][{{ true is gt false }}][{{ 1 is lt none }}]",
+ "context": {}
+},
+{
+ "name": "t_symbols",
+ "template": "[{{ 2 is == 2 }}][{{ 2 is != 3 }}][{{ 3 is > 2 }}][{{ 3 is >= 3 }}][{{ 2 is < 3 }}][{{ 2 is <= 1 }}][{{ 2 is ==(2) }}]",
+ "context": {}
+},
+{
+ "name": "t_divisibleby_values",
+ "template": "[{{ 8 is divisibleby 4 }}][{{ 8 is divisibleby 'k' }}][{{ 8 is divisibleby 0 }}][{{ '8' is divisibleby 4 }}][{{ 8 is divisibleby none }}][{{ 8.0 is divisibleby 4 }}]",
+ "context": {}
+},
+{
+ "name": "op_order_types",
+ "template": "[{{ 7 < '12.7' }}][{{ 7.0 < '12.7' }}][{{ [1] < [2] }}][{{ none < 1 }}][{{ none <= none }}][{{ true < 'z' }}][{{ ('a'|safe) < 5 }}][{{ 'a' < ('b'|safe) }}]",
+ "context": {}
+},
+{
+ "name": "op_plus_list",
+ "template": "[{{ [1] + 2 }}][{{ [1] + none }}][{{ [1] + 'a' }}][{{ [1] + {'a':1} }}][{{ 'a' + [1] }}]",
+ "context": {}
+},
+{
+ "name": "op_plus_text",
+ "template": "[{{ 'a' + none }}][{{ none + 'a' }}][{{ 'a' + ('b'|safe) }}][{{ ('b'|safe) + 1 }}][{{ ('a'|safe) + ('b'|safe) }}]",
+ "context": {}
+},
+{
+ "name": "op_plus_dict_order",
+ "template": "[{{ {'k':1,'a':'Z'} + {'k':2} }}][{{ {'zeta':1,'alpha':2,'mid':3} + {'beta':4,'color':5} }}][{{ {} + {'k':1,'a':2} }}][{{ {'b':1} + {'a':1,'c':1,'d':1,'e':1,'width':1,'height':1} }}]",
+ "context": {}
+},
+{
+ "name": "op_divide_zero",
+ "template": "[{{ 7 / 0 }}][{{ 0 / 0 }}][{{ (0-3) / 0 }}][{{ 7 // 0 }}][{{ 7.0 // 0 }}][{{ 7 % 0 }}][{{ 7.0 % 0 }}][{{ none / none }}]",
+ "context": {}
+},
+{
+ "name": "op_none_power",
+ "template": "[{{ none ** 2 }}][{{ 2 ** none }}][{{ none // 2 }}][{{ 2 // none }}]",
+ "context": {}
+},
+{
+ "name": "op_safe_equal",
+ "template": "[{{ ('a'|safe) == ('a'|safe) }}][{{ ('a'|safe) != ('a'|safe) }}][{{ ('a'|safe) == 'a' }}]",
+ "context": {}
+},
+{
+ "name": "op_in_safe",
+ "template": "[{{ 'a' in ('ab'|safe) }}][{{ '' in ('ab'|safe) }}]",
+ "context": {}
+},
+{
+ "name": "op_in_none_item",
+ "template": "[{{ none in [3,none] }}][{{ none in [none,3] }}][{{ none in [3,none,'b'] }}][{{ none in [0,'a'] }}]",
+ "context": {}
+},
+{
+ "name": "op_paren_dict",
+ "template": "[{{ ({'b':2,'a':1}).b }}][{{ ({'b':2,'a':1}) }}][{{ ({'b':2}).b }}][{{ ({'a':1,'b':2}, 3) }}][{{ ({'b':2,'a':1}|length) + 1 }}][{{ [({'a':[1,2]}).a, 3] }}]",
+ "context": {}
+},
+{
+ "name": "op_paren_dict_if",
+ "template": "{% if ({'a':1,'b':2} == {'a':1,'b':2}) %}y{% endif %}{% if ({'a':1,'b':2} == {'a':1}) %}y{% else %}n{% endif %}",
+ "context": {}
+},
+{
+ "name": "op_in_types",
+ "template": "{% for x in [true,1,7,'b','',none] %}[{{ x in [3,'b',none,true] }}{{ x in [3,'b'] }}{{ x in [1.5,1] }}{{ x is in([7,true]) }}{{ [3,none] is containing(x) }}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "f_safe_kept",
+ "template": "{% set s = '<b>a,b</b>'|safe %}{% for x in [s|striptags, s|escapejs, s|center(20), s|unescape_html, s|tojson, s|escape_jinjava, s|escapejson, s|urlencode, s|wordwrap(3), s|trim, s|upper] %}[{{ x == 'zz' }}{{ x + 1 }}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "f_safe_not_added",
+ "template": "{% for x in ['a'|escape, 'a'|forceescape, {'a':1}|xmlattr, 'a'|striptags, 'a'|urlize] %}[{{ x + 1 }}{{ 'a' in x }}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "f_safe_macro",
+ "template": "{% macro m() %}ab{% endmacro %}{% set b %}ab{% endset %}[{{ m() + 1 }}][{{ m() == m() }}][{{ 'a' in m() }}][{{ b + 1 }}][{{ 'a' in b }}]",
+ "context": {}
+},
+{
+ "name": "f_safe_autoescape",
+ "template": "{% autoescape true %}[{{ '<b>'|render }}][{{ '<b>'|safe|render }}][{{ {'a':1}|xmlattr }}][{{ '<b>'|sanitize_html }}][{{ '<b>'|safe|tojson }}][{{ '<b>'|tojson }}]{% endautoescape %}",
+ "context": {}
+},
+{
+ "name": "f_safe_as_operand",
+ "template": "[{{ ('1'|safe) == 1 }}][{{ 1 == ('1'|safe) }}][{{ 1 != ('1'|safe) }}][{{ ('1'|safe) == true }}][{{ ('1'|safe) == 1.0 }}][{{ ('1'|safe) * 2 }}][{{ ('1'|safe) - 1 }}][{{ 2 / ('1'|safe) }}][{{ -('1'|safe) }}][{{ ('3'|safe) > 2 }}][{{ (''|safe) == 0 }}][{{ (''|safe) == none }}][{{ ('a'|safe) in ['a'] }}][{{ 'a' in ['a'|safe] }}][{{ ('a'|safe) in ['a'|safe] }}][{{ [('a'|safe), 'a']|unique }}][{{ ('a'|safe) is eq 'a' }}][{{ ('5'|safe) is odd }}][{{ ('1'|safe)|int + 1 }}][{{ ('2'|safe)|add(1) }}][{{ ('a'|safe) is string }}][{{ [('b'|safe),('a'|safe)]|sort }}][{{ ('a'|safe) ~ 1 }}][{{ {'a':1}['a'|safe] }}][{{ ('a'|safe) in {'a':1} }}][{{ ['a'|safe] == ['a'] }}][{{ '%s'|format('a'|safe) }}][{{ ('1'|safe) // 1 }}][{{ ('1'|safe) % 2 }}][{{ ('1'|safe) ** 2 }}]",
+ "context": {}
 }
 ]
