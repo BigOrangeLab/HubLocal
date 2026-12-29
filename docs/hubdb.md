@@ -127,13 +127,14 @@ A query is a URL-style string of `key=value` pairs joined with `&`. A leading
 | Operator | Column types | Meaning |
 |---|---|---|
 | `eq` (default) | all | Equals. For SELECT, matches an option's name or id. For MULTISELECT, `a,b` matches exactly that set. |
-| `ne`, `neq` | all | Not equal; also matches empty cells. |
+| `ne`, `neq` | all | Not equal. An empty cell never matches. For MULTISELECT and FOREIGN_ID, `a,b` leaves out only cells holding exactly that set. |
 | `contains` | text types | Substring, case-sensitive. For MULTISELECT/FOREIGN_ID: has **all** of the comma-separated values. |
 | `icontains` | text types | Substring, case-insensitive (including non-ASCII letters). |
 | `startswith` | text types | Prefix. |
-| `like`, `not_like` | text types | SQL `LIKE` (`%` and `_` wildcards; write `%25` for `%` in a URL-encoded query). |
+| `like`, `not_like` | text types | Contains, or doesn't contain, the text; case-sensitive. There are no wildcards: `%`, `_` and `*` are ordinary characters. An empty cell matches neither. |
 | `lt`, `lte`, `gt`, `gte` | number, currency, date, datetime, text | Comparisons. Dates must be epoch milliseconds, as on HubSpot, where `started__gt=2026-01-01` returns no rows. Build the value with `unixtimestamp`: `"started__gt=" ~ ("2026-01-01"\|strtodate("yyyy-MM-dd")\|unixtimestamp)` (HubSpot's `unixtimestamp` won't take a string directly). |
-| `in`, `nin` | number, text, SELECT, MULTISELECT, FOREIGN_ID | Comma-separated list. For MULTISELECT: has **any** (`in`) or **none** (`nin`) of them. |
+| `in` | NUMBER, SELECT, MULTISELECT, FOREIGN_ID, `hs_id` | Is one of a comma-separated list. For MULTISELECT and FOREIGN_ID: has **any** of them. |
+| `nin` | NUMBER, SELECT, MULTISELECT, `hs_id` | Isn't one of the list; an empty cell never matches. For MULTISELECT it compares the cell's whole value, so `tags__nin=a` still returns a row tagged `a` **and** `b`. |
 | `is_null`, `not_null` | all | Whether the cell is empty; the value is ignored (`photo__not_null=`). |
 
 HubSpot has no `range` or `not_in` operator, whatever other summaries say:
@@ -141,9 +142,21 @@ HubSpot has no `range` or `not_in` operator, whatever other summaries say:
 exist, so the call returns nothing (**HubL**ocal warns). Write
 `price__gte=1&price__lte=5`, or `nin`.
 
+HubSpot returns **no rows at all**, without an error, for these filters.
+**HubL**ocal does the same and warns:
+
+- `in` or `nin` on a text, currency, boolean or date column (`hs_path` and `hs_name` are text), and `nin` on FOREIGN_ID.
+- `ne`, `in` or `nin` naming an option or foreign row that doesn't exist, even beside ones that do. Option names are case-sensitive.
+- `ne`, `in` or `nin` with no value on a NUMBER, SELECT or MULTISELECT column.
+- A `%` that isn't a URL escape anywhere in the query (`title=100%`). Write `%25`, or put values through `|urlencode`.
+
+To include rows with empty cells in a "not equal" list, check the value in the
+template instead of the query: `{% if row.status.name != "closed" %}`.
+
 BOOLEAN values accept `true`, `1` and `yes` (anything else counts as false).
 System columns (`hs_id`, `hs_path`, `hs_name`, `hs_child_table_id`,
-`hs_created_at`, `hs_updated_at`) can be filtered too.
+`hs_created_at`, `hs_updated_at`) can be filtered too. `hs_child_table_id` is
+`0`, not empty, for a row with no child table.
 
 ### Sorting and paging
 
@@ -292,7 +305,7 @@ allows child tables, a row whose `hs_child_table_id` names one also gets
 | Variable | Listing page | Row page | Child row page |
 |---|---|---|---|
 | `dynamic_page_route_level` | `0` | `1` | `2` |
-| `dynamic_page_hubdb_table_id` | the page's table id | the same | the same (the parent table) |
+| `dynamic_page_hubdb_table_id` | the page's table id | the same | the child table's id |
 | `dynamic_page_hubdb_row` | none | the row | the child table's row |
 
 Rows are found by `hs_path`, and they look the same as `hubdb_table_row`
@@ -316,18 +329,31 @@ In a template preview, where there's no dynamic page, all three variables
 are undefined, as on HubSpot (checked on a portal). On a published dynamic
 page, the listing page and its row pages give the values above, checked with
 `oracle/hubspot/dynamic-check.ts` (#36): the table id (a number), the route
-level, the row and its columns, `hs_child_table_id` 0, the listing's rows,
-and `request.path_param_dict` `{}`. Still unchecked: child-table pages (the
-table id on a child row page), and whether `hs_path` matches ignoring case
-(it does here).
+level, the row and its columns, `hs_child_table_id`, the listing's rows, child
+row pages, and `request.path_param_dict` `{}`. `hs_path` matches ignoring case.
 
 On a row page (and a child row page), the page title is the row's `hs_name`:
 `page_meta.html_title` and `content.html_title` both give it. The listing
 page keeps the page's own title, and so does a row whose `hs_name` is empty.
-`content.name` (and `content.label`) stay the page's name, and the meta
-description stays the page's. As on any published page, `content.name` is
-in a meta-field wrapper (`<span id="hs_cos_wrapper_name" ...>`) when a
-pulled page is rendered; `page_meta.name` is plain.
+`content.title` follows it too. `content.name` (and `content.label`, and
+`page_meta.name`) stay the page's name on a row page, and are the child row's
+`hs_name` on a child row page. As on any published page, `content.name` is in a
+meta-field wrapper (`<span id="hs_cos_wrapper_name" ...>`) when a pulled page is
+rendered, with the name inside it not escaped; `page_meta.name` has no wrapper.
+
+A table can map columns to meta tags (`dynamicMetaTags`, set in HubDB's table
+settings and kept by `hubdb pull` and `hubdb import`). On a row page the mapped
+values reach `page_meta` only; `content` keeps the page's own:
+
+| Mapping | `page_meta` | `content` |
+|---|---|---|
+| `DESCRIPTION` | `meta_description` is the row's value | `meta_description` is the page's |
+| `FEATURED_IMAGE_URL` | `featured_image_url`, `featured_image_width` and `featured_image_height` are the row image's; `featured_image_alt_text` is empty, even if the image has alt text | `featured_image` and its alt text are the page's |
+
+A row whose mapped cell is empty uses the page's own values. A child row page
+uses the child table's mapping, not the parent's. On HubSpot the `og:` and
+`twitter:` tags in `standard_header_includes` follow `page_meta`; **HubL**ocal
+doesn't write those tags.
 
 ## Not yet supported
 

@@ -162,7 +162,7 @@ describe('blog pages', () => {
     assert.equal(out(t, { path: 'a-0' }), 'false|A-0 and After|401|notes/analytical-engine|notes/note-g|A-0 and After|/notes/a-0');
     assert.equal(out('{{ builtin_body_classes }}', { path: 'a-0' }), '  hs-content-id-401 hs-blog-post hs-blog-id-100');
     // On a post page, name and post_body come in HubSpot's meta-field wrappers.
-    assert.equal(out('{{ content.name }}', { path: 'a-0' }), '<span id="hs_cos_wrapper_name" class="hs_cos_wrapper hs_cos_wrapper_meta_field hs_cos_wrapper_type_text" style="" data-hs-cos-general-type="meta_field" data-hs-cos-type="text">A-0 and After</span>');
+    assert.equal(out('{{ content.name }}', { path: 'a-0' }), '<span id="hs_cos_wrapper_name" class="hs_cos_wrapper hs_cos_wrapper_meta_field hs_cos_wrapper_type_text" style="" data-hs-cos-general-type="meta_field" data-hs-cos-type="text" >A-0 and After</span>');
     assert.match(out('{{ content.post_body }}', { path: 'a-0' }), /^<span id="hs_cos_wrapper_post_body" class="hs_cos_wrapper hs_cos_wrapper_meta_field hs_cos_wrapper_type_rich_text" [^>]*>[\s\S]*<\/span>$/);
   });
   test('post page: post_list_content is the wrapped body', () => {

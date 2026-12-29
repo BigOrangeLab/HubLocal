@@ -4,7 +4,7 @@
 // source: /prefix lists the rows, /prefix/{hs_path} shows one row, and with
 // child tables /prefix/{hs_path}/{child hs_path} shows a row of the child
 // table that the parent row names in hs_child_table_id. The template sees:
-//   dynamic_page_hubdb_table_id  the page's table id
+//   dynamic_page_hubdb_table_id  the page's table id (the child table's, for a child row)
 //   dynamic_page_hubdb_row       the row for this URL (none on the listing page)
 //   dynamic_page_route_level     0 on the listing page, 1 for a row, 2 for a child row
 // In a template preview (no dynamic page) all three are undefined, as on HubSpot.
@@ -61,6 +61,33 @@ export function currentDynamicPage(ctx: RenderContext): DynamicPage | null {
   return resolvers.get(ctx.env)?.(ctx) ?? null;
 }
 
+/** What a row gives the page's meta tags, through its table's dynamicMetaTags (column ids by tag). Empty values leave the page's own. */
+export interface RowMeta {
+  description?: string;
+  image?: { url: string; width: number; height: number };
+}
+
+/** The meta description and featured image a dynamic page's row sets. A child row uses its own table's mapping. */
+export function rowMeta(p: DynamicPage): RowMeta {
+  const tags = p.rowTable.dynamicMetaTags;
+  if (!p.row || !tags) return {};
+  const value = (tag: string): unknown => {
+    const col = tags[tag] === undefined ? undefined : p.rowTable.columns.find((c) => String(c.id) === String(tags[tag]));
+    return col ? p.row![col.name] : undefined;
+  };
+  const out: RowMeta = {};
+  const description = value('DESCRIPTION');
+  if (typeof description === 'string' && description) out.description = description;
+  const image = value('FEATURED_IMAGE_URL');
+  const num = (v: unknown) => (typeof v === 'number' ? v : 0);
+  if (typeof image === 'string' && image) out.image = { url: image, width: 0, height: 0 };
+  else if (typeof image === 'object' && image !== null) {
+    const i = image as Record<string, unknown>;
+    if (typeof i.url === 'string' && i.url) out.image = { url: i.url, width: num(i.width), height: num(i.height) };
+  }
+  return out;
+}
+
 export function registerDynamicPage(env: Environment, provider: HubDbProvider | undefined, cfg: DynamicPageConfig | undefined): void {
   if (!cfg) return;
   // Worked out once per render, the first time a template reads one of them.
@@ -75,7 +102,7 @@ export function registerDynamicPage(env: Environment, provider: HubDbProvider | 
     return out;
   };
   resolvers.set(env, page);
-  env.addLazyGlobal('dynamic_page_hubdb_table_id', (ctx) => page(ctx)?.table.id ?? null);
+  env.addLazyGlobal('dynamic_page_hubdb_table_id', (ctx) => page(ctx)?.rowTable.id ?? null);
   env.addLazyGlobal('dynamic_page_route_level', (ctx) => page(ctx)?.level ?? null);
   env.addLazyGlobal('dynamic_page_hubdb_row', (ctx) => {
     const p = page(ctx);

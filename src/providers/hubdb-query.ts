@@ -12,6 +12,11 @@
 //            lt lte gt gte is_null not_null in nin
 // HubSpot has no "range" or "not_in" operator: those suffixes are read as part
 // of the column name, which then doesn't exist (checked on a portal).
+//
+// Checked on a portal too (cases hubdb_empty_* and hubdb_query_*): an empty
+// cell never matches ne, nin or not_like; "like" is a plain case-sensitive
+// "contains", with no wildcards; and several filters make HubSpot return no
+// rows at all, which are errors here so the author gets a warning.
 
 import { HubDbQueryError, type HubDbColumn, type HubDbColumnType, type HubDbTable } from './types.ts';
 
@@ -63,6 +68,8 @@ function parseGeo(s: string): GeoRef | undefined {
 export function parseHubDbQuery(query: string | undefined | null): ParsedQuery {
   const out: ParsedQuery = { filters: [], orderBy: [], limit: DEFAULT_LIMIT, offset: 0 };
   if (!query) return out;
+  const bad = /%(?![0-9a-f]{2}).{0,2}/i.exec(String(query));
+  if (bad) throw new HubDbQueryError(`"${bad[0]}" isn't a valid URL escape, so HubSpot returns no rows for this query; write a percent sign as "%25" (|urlencode does it)`);
   const params = new URLSearchParams(String(query).trim().replace(/^[?&]+/, ''));
   for (const [rawKey, value] of params) {
     const key = rawKey.trim();
@@ -164,7 +171,7 @@ function scalar(type: HubDbColumnType, v: string): string | number {
   switch (type) {
     case 'NUMBER': case 'CURRENCY': {
       const n = Number(v);
-      if (Number.isNaN(n)) throw new HubDbQueryError(`"${v}" is not a number`);
+      if (v.trim() === '' || Number.isNaN(n)) throw new HubDbQueryError(`"${v}" is not a number`);
       return n;
     }
     case 'BOOLEAN': return ['true', '1', 'yes'].includes(v.trim().toLowerCase()) ? 1 : 0;
@@ -185,7 +192,29 @@ export function geoUnitFactor(unit: string): number {
 
 export interface SqlQuery { sql: string; params: Array<string | number | null> }
 
-export function buildSql(table: HubDbTable, q: ParsedQuery): SqlQuery {
+/** Whether a foreign table has a row with this id; null when that table isn't in the store. */
+export type ForeignRowCheck = (tableId: number, rowId: string) => boolean | null;
+
+/**
+ * HubSpot returns no rows when a negative or list filter names an option (or
+ * foreign row) that doesn't exist, even if the others in the list do.
+ */
+function checkValues(c: HubDbColumn | undefined, op: Operator, value: string, foreignRow?: ForeignRowCheck): void {
+  if (!c || !['ne', 'in', 'not_in'].includes(op)) return;
+  const vals = c.type === 'SELECT' && op === 'ne' ? [value] : list(value);
+  const none = 'so HubSpot returns no rows for this query';
+  if (c.type === 'SELECT' || c.type === 'MULTISELECT') {
+    if (!vals.length) throw new HubDbQueryError(`The filter on "${c.name}" has no value, ${none}`);
+    for (const v of vals) {
+      if (!(c.options ?? []).some((o) => o.name === v || String(o.id) === v)) throw new HubDbQueryError(`"${v}" isn't an option of column "${c.name}" (they are ${(c.options ?? []).map((o) => o.name).join(', ') || 'none'}), ${none}`);
+    }
+  }
+  if (c.type === 'FOREIGN_ID' && c.foreignTableId !== undefined && foreignRow) {
+    for (const v of vals) if (/^\d+$/.test(v) && foreignRow(c.foreignTableId, v) === false) throw new HubDbQueryError(`No row of the table column "${c.name}" points to has the id ${v}, ${none}`);
+  }
+}
+
+export function buildSql(table: HubDbTable, q: ParsedQuery, foreignRow?: ForeignRowCheck): SqlQuery {
   const cols = new Map<string, HubDbColumn>(table.columns.map((c) => [c.name, c]));
   const typeOf = (name: string): HubDbColumnType => {
     if (Object.hasOwn(SYSTEM_COLUMNS, name)) return SYSTEM_COLUMNS[name];
@@ -209,7 +238,9 @@ export function buildSql(table: HubDbTable, q: ParsedQuery): SqlQuery {
       continue;
     }
     const type = typeOf(f.column);
-    const col = quoteIdent(f.column);
+    // No child table is 0, not an empty cell.
+    const col = f.column === 'hs_child_table_id' ? `COALESCE(${quoteIdent(f.column)}, 0)` : quoteIdent(f.column);
+    checkValues(cols.get(f.column), f.op, f.value, foreignRow);
     where.push(filterSql(col, type, f.op, f.value, params));
   }
 
@@ -267,9 +298,9 @@ function filterSql(col: string, type: HubDbColumnType, op: Operator, value: stri
   if (type === 'SELECT') {
     switch (op) {
       case 'eq': return optionMatch(col, [value], params);
-      case 'ne': return `(${col} IS NULL OR NOT ${optionMatch(col, [value], params)})`;
+      case 'ne': return `(${col} IS NOT NULL AND NOT ${optionMatch(col, [value], params)})`;
       case 'in': return optionMatch(col, list(value), params);
-      case 'not_in': return `(${col} IS NULL OR NOT ${optionMatch(col, list(value), params)})`;
+      case 'not_in': return `(${col} IS NOT NULL AND NOT ${optionMatch(col, list(value), params)})`;
     }
     throw new HubDbQueryError(`Operator "${op}" is not supported for SELECT columns`);
   }
@@ -277,15 +308,20 @@ function filterSql(col: string, type: HubDbColumnType, op: Operator, value: stri
   if (type === 'MULTISELECT' || type === 'FOREIGN_ID') {
     const vals = list(value);
     const anyOf = (vs: string[]) => `EXISTS (SELECT 1 FROM json_each(${col}) AS o WHERE ${optionMatch('o.value', vs, params)})`;
+    // The cell holds exactly these values, in any order.
+    const exactly = () => {
+      params.push(vals.length);
+      return `(json_array_length(${col}) = ? AND ${'(' + (vals.map((v) => anyOf([v])).join(' AND ') || '1') + ')'})`;
+    };
     switch (op) {
       case 'in': return anyOf(vals);
-      case 'not_in': return `NOT ${anyOf(vals)}`;
+      // The cell's whole value isn't one of these: with "a", a cell holding a and b still matches.
+      case 'not_in':
+        if (type === 'FOREIGN_ID') throw new HubDbQueryError('HubDB\'s "nin" doesn\'t work on FOREIGN_ID columns; HubSpot returns no rows for it');
+        return `(json_array_length(${col}) > 1 OR (json_array_length(${col}) = 1 AND NOT ${anyOf(vals)}))`;
       case 'contains': return '(' + vals.map((v) => anyOf([v])).join(' AND ') + ')';
-      case 'eq': {
-        params.push(vals.length);
-        return `(json_array_length(${col}) = ? AND ${'(' + vals.map((v) => anyOf([v])).join(' AND ') + ')'})`;
-      }
-      case 'ne': return `NOT ${anyOf(vals)}`;
+      case 'eq': return exactly();
+      case 'ne': return `(json_array_length(${col}) > 0 AND NOT ${exactly()})`;
     }
     throw new HubDbQueryError(`Operator "${op}" is not supported for ${type} columns`);
   }
@@ -294,22 +330,26 @@ function filterSql(col: string, type: HubDbColumnType, op: Operator, value: stri
 
   switch (op) {
     case 'eq': params.push(scalar(type, value)); return `${col} = ?`;
-    case 'ne': params.push(scalar(type, value)); return `(${col} IS NULL OR ${col} != ?)`;
+    case 'ne': params.push(scalar(type, value)); return `(${col} != '' AND ${col} != ?)`;
     case 'lt': params.push(scalar(type, value)); return `${col} < ?`;
     case 'lte': params.push(scalar(type, value)); return `${col} <= ?`;
     case 'gt': params.push(scalar(type, value)); return `${col} > ?`;
     case 'gte': params.push(scalar(type, value)); return `${col} >= ?`;
     case 'in': case 'not_in': {
+      if (type !== 'NUMBER') throw new HubDbQueryError(`HubDB's "${op === 'in' ? 'in' : 'nin'}" only works on NUMBER, SELECT and MULTISELECT columns${op === 'in' ? ' (and FOREIGN_ID)' : ''}, not ${type}; HubSpot returns no rows for it. Filter by hs_id, or check the rows in the template`);
       const vals = list(value).map((v) => scalar(type, v));
+      if (!vals.length) throw new HubDbQueryError(`"${op === 'in' ? 'in' : 'nin'}" needs a list of numbers, such as "1,2"; HubSpot returns no rows without one`);
       params.push(...vals);
       const ph = vals.map(() => '?').join(', ');
-      return op === 'in' ? `${col} IN (${ph})` : `(${col} IS NULL OR ${col} NOT IN (${ph}))`;
+      return op === 'in' ? `${col} IN (${ph})` : `${col} NOT IN (${ph})`;
     }
     case 'contains': params.push(value); return `instr(${col}, ?) > 0`;
     case 'icontains': params.push(value.toLowerCase()); return `instr(hubdb_lower(${col}), ?) > 0`;
     case 'startswith': params.push(value, value); return `substr(${col}, 1, length(?)) = ?`;
-    case 'like': params.push(value); return `${col} LIKE ?`;
-    case 'not_like': params.push(value); return `(${col} IS NULL OR ${col} NOT LIKE ?)`;
+    case 'like': case 'not_like':
+      if (type !== 'TEXT' && type !== 'RICHTEXT' && type !== 'URL' && type !== 'CODE') throw new HubDbQueryError(`"${op}" only works on text columns, not ${type}; HubSpot returns no rows for it`);
+      params.push(value);
+      return op === 'like' ? `(${col} != '' AND instr(${col}, ?) > 0)` : `(${col} != '' AND instr(${col}, ?) = 0)`;
   }
   throw new HubDbQueryError(`Unknown operator "${op}"`);
 }

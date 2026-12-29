@@ -131,7 +131,7 @@ Early, but usable for templates that rely on core HubL and HubDB.
 
 | Area | Status |
 |---|---|
-| Core HubL (tags, expressions, inheritance, macros, ~100 filters) | ✅ checked against Jinjava (549/573 cases) and a real HubSpot portal (1075/1097); the rest are documented |
+| Core HubL (tags, expressions, inheritance, macros, ~100 filters) | ✅ checked against Jinjava (549/573 cases) and a real HubSpot portal (1225/1247); the rest are documented |
 | HubDB (`hubdb_table_rows` and the other HubDB functions, full query language) | ✅ values checked against a real portal |
 | Portal locale and currency (`--locale`, `--currency`) | ✅ |
 | HubDB import (API JSON, `hs hubdb fetch` JSON, CSV) and `hubdb pull` (token or `hs` login) | ✅ |

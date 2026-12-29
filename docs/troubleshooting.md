@@ -44,6 +44,9 @@ meant." Each one includes the template and line number. Use `--strict` (CLI) or
 | `regex_replace: "..." isn't a valid regular expression (RE2 syntax has no ...)` | HubSpot uses RE2, which has no backreferences or lookaround. | Rewrite the pattern without them, or use several `replace`/`regex_replace` steps. |
 | `default: there's no argument named "..."` | `default` only knows `default_value` and `truthy`. | `default(value, true)`. |
 | `Column "x__range" does not exist: HubDB has no "range" operator` | HubSpot has no `range` or `not_in` operator. | `x__gte=1&x__lte=5`; `x__nin=a,b`. |
+| `HubDB's "in" only works on NUMBER, SELECT and MULTISELECT columns` | On HubSpot the call returns no rows for a text, currency, boolean or date column. | `hs_id__in=1,2`, or check the rows in the template. |
+| `"x" isn't an option of column "..."` | A `ne`, `in` or `nin` filter names an option that doesn't exist, so HubSpot returns no rows. | Use the option's name exactly, or its id. |
+| `"%..." isn't a valid URL escape` | A bare `%` in a HubDB query makes HubSpot return no rows. | `%25`, or `value\|urlencode`. |
 | `"2026-01-01" is not a date HubDB can filter by` | HubSpot's date filters only take epoch milliseconds, and return no rows for anything else. | `"when__gt=" ~ ("2026-01-01"\|strtodate("yyyy-MM-dd")\|unixtimestamp)` |
 | `"set d.x" only works when "d" is a namespace()` | `{% set d.x = ... %}` changes nothing on a plain dict. | `{% set d = namespace(x=0) %}`, or `{% do d.update({'x': 1}) %}`. |
 | `Unexpected character "x"` | A character HubL can't read in an expression, such as curly quotes pasted from a document, or `@`. Only that expression renders nothing. | Retype the quotes as `"` or `'`. |

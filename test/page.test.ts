@@ -148,7 +148,7 @@ describe('a pulled page: module values saved in the editor', () => {
 });
 
 // A published page's name, in its meta-field wrapper (checked on published pages, #36).
-const NAME = '<span id="hs_cos_wrapper_name" class="hs_cos_wrapper hs_cos_wrapper_meta_field hs_cos_wrapper_type_text" style="" data-hs-cos-general-type="meta_field" data-hs-cos-type="text">Sample page</span>';
+const NAME = '<span id="hs_cos_wrapper_name" class="hs_cos_wrapper hs_cos_wrapper_meta_field hs_cos_wrapper_type_text" style="" data-hs-cos-general-type="meta_field" data-hs-cos-type="text" >Sample page</span>';
 
 describe('a pulled page: page variables', () => {
   test('content, page_meta and request follow the page', () => {

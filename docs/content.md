@@ -71,7 +71,7 @@ hublocal render --page /events/boston --root my-portal-files   # a dynamic page'
 The page's fields fill in `content` and `page_meta` as on the published page:
 `content.name` and `content.label` are the page name in a meta-field wrapper
 (`<span id="hs_cos_wrapper_name" ...>`), as a published page prints them, and
-`page_meta.name` is the plain name.
+`page_meta.name` is the name without the wrapper, HTML-escaped.
 
 `--root` is the design manager's top level (the folder `hs fetch` writes), and
 the template is the page's `templatePath` under it. Name a template to render
@@ -209,7 +209,7 @@ The page's fields fill in the page variables (see
 |---|---|
 | `content.id`, `content.name`, `content.label` | `id`, `name` |
 | `content.html_title`, `page_meta.html_title` | `htmlTitle`; on a dynamic page's row, the row's `hs_name` (see [HubDB](hubdb.md#dynamic-pages)) |
-| `content.meta_description` | `metaDescription` |
+| `content.meta_description` | `metaDescription`; on a dynamic page's row, `page_meta.meta_description` can come from the row instead (see [HubDB](hubdb.md#dynamic-pages)) |
 | `content.slug`, `content.absolute_url` | `slug`, `url` |
 | `content.template_path` | `templatePath`, with a leading `/` |
 | `content.publish_date`, `created`, `updated`, `state`, `language` | the matching fields |

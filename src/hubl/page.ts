@@ -262,6 +262,7 @@ export function pageSiteConfig(p: PageRecord, site: SiteConfig = {}): SiteConfig
     label: name,
     ...(name ? { [PAGE_META_NAME]: p.name } : {}),
     html_title: p.htmlTitle ?? '',
+    title: p.htmlTitle ?? '',
     meta_description: p.metaDescription ?? null,
     slug,
     state: p.state ?? 'DRAFT',

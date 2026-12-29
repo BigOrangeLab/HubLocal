@@ -41,7 +41,24 @@ describe('HubDB: queries', () => {
     { hs_id: 3, city: 'Oslo', loc: '3,3' },
   ]);
   const ids = (q: string) => db.getRows('q', q).map((r) => r.hs_id);
-  test('SELECT ne includes empty cells', () => assert.deepEqual(ids('kind__ne=a'), [2, 3]));
+  test('ne, nin and not_like leave out empty cells, as on HubSpot', () => {
+    assert.deepEqual(ids('kind__ne=a'), [2]);
+    assert.deepEqual(ids('kind__nin=a'), [2]);
+    const e = new SqliteHubDb();
+    e.createTable({ id: 2, name: 'f', columns: [{ name: 't', type: 'TEXT' }] });
+    e.insertRows('f', [{ hs_id: 7, t: 'x' }]);
+    e.createTable({ id: 1, name: 'e', columns: [{ name: 't', type: 'TEXT' }, { name: 'n', type: 'NUMBER' }, { name: 'm', type: 'MULTISELECT', options: ['a', 'b'] }, { name: 'd', type: 'DATE' }, { name: 'r', type: 'FOREIGN_ID', foreignTableId: 2 }] });
+    e.insertRows('e', [{ hs_id: 1, t: 'x', n: 1, m: 'a,b', d: 5, r: '7', hs_child_table_id: 2 }, { hs_id: 2 }]);
+    const eids = (q: string) => e.getRows('e', q).map((r) => r.hs_id);
+    for (const q of ['t__ne=z', 't__not_like=z', 'n__ne=9', 'n__nin=8,9', 'm__ne=a', 'm__nin=a', 'd__ne=9']) assert.deepEqual(eids(q), [1], q);
+    assert.deepEqual(eids('m__ne=b,a'), []);
+    assert.throws(() => eids('r__nin=7'), /doesn't work on FOREIGN_ID/);
+    assert.throws(() => eids('r__in=7,8'), /has the id 8/);
+    assert.throws(() => eids('n__ne='), /is not a number/);
+    // No child table counts as 0, not as empty.
+    assert.deepEqual(eids('hs_child_table_id=0'), [2]);
+    assert.deepEqual(eids('hs_child_table_id__is_null='), []);
+  });
   test('icontains folds non-ASCII case', () => {
     assert.deepEqual(ids('city__icontains=école'), [1]);
     assert.deepEqual(ids('city__icontains=ZÜR'), [2]);

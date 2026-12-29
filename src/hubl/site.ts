@@ -16,9 +16,9 @@ import { posix } from 'node:path';
 import type { Environment, RenderContext } from '../core/environment.ts';
 import { HUBL_OBJECT } from './functions.ts';
 import { checkMenus, type MenuConfig } from './menus.ts';
-import { currentDynamicPage, type DynamicPageConfig } from './dynamic-pages.ts';
+import { currentDynamicPage, rowMeta, type DynamicPageConfig, type RowMeta } from './dynamic-pages.ts';
 import type { BlogPageConfig } from './blog.ts';
-import { unwrapMetaField, PAGE_META_NAME, BODY_CLASSES } from './meta-field.ts';
+import { MetaField, unwrapMetaField, PAGE_META_NAME, PAGE_META_ROW, BODY_CLASSES } from './meta-field.ts';
 import { SITE_SETTINGS_DEFAULTS } from './site-settings-defaults.ts';
 import { copyTree } from './theme.ts';
 import { beanPropertyName, JAVA_BEAN, JAVA_TYPE, repr, TO_JSON, TO_STRING } from '../core/runtime.ts';
@@ -178,20 +178,30 @@ export function contentFor(ctx: RenderContext, site: SiteConfig, page: Values | 
     widget_containers: {},
     ...(site.pageType === 'email' ? { subject: '', email_type: 'BATCH_EMAIL' } : {}),
     ...given,
-    ...rowTitle(ctx, site),
+    ...rowFields(ctx, site, given),
   });
 }
 
 /**
- * On a dynamic page's row, the page title is the row's hs_name, as a
- * published row page's page_meta.html_title showed; the listing page keeps
- * the page's own. (content.html_title follows it here, since page_meta is
- * built from content, as a published row page showed.)
+ * What a dynamic page's row changes in content, as published row pages showed
+ * (oracle/hubspot/dynamic-check.ts); the listing page keeps the page's own.
+ * The title is the row's hs_name, and on a child table's row so is the page's
+ * name. The description and image its table maps to meta tags reach page_meta
+ * only, so they go along under PAGE_META_ROW.
  */
-function rowTitle(ctx: RenderContext, site: SiteConfig): Values {
-  if (!site.dynamicPage) return {};
-  const name = currentDynamicPage(ctx)?.row?.hs_name;
-  return typeof name === 'string' && name.trim() ? { html_title: name } : {};
+function rowFields(ctx: RenderContext, site: SiteConfig, given: Values): Values {
+  const page = site.dynamicPage ? currentDynamicPage(ctx) : null;
+  if (!page?.row) return {};
+  const out: Values = { [PAGE_META_ROW]: rowMeta(page) };
+  const name = page.row.hs_name;
+  if (typeof name !== 'string' || !name.trim()) return out;
+  out.html_title = out.title = name;
+  if (page.level === 2) {
+    // Wrapped only where the page's own name is: on a pulled page.
+    out.name = out.label = given.name instanceof MetaField ? new MetaField('name', 'text', name) : name;
+    (out as Record<symbol, unknown>)[PAGE_META_NAME] = name;
+  }
+  return out;
 }
 
 function requestFor(content: Values, site: SiteConfig): Values {
@@ -223,16 +233,22 @@ function requestFor(content: Values, site: SiteConfig): Values {
 function pageMetaFor(content: Values, site: SiteConfig): Values {
   // page_meta has a field's own value, not the wrapper a template sees in content.
   const s = (v: unknown) => (v === null || v === undefined ? '' : unwrapMetaField(v));
+  // HubSpot HTML-escapes the title, description and name here (but not "'"), and leaves the image's fields as they are.
+  const e = (v: unknown) => {
+    const t = s(v);
+    return typeof t === 'string' ? t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') : t;
+  };
+  const row: RowMeta = ((content as Record<symbol, unknown>)[PAGE_META_ROW] as RowMeta | undefined) ?? {};
   const fields: Array<[string, string, unknown]> = [
     ['canonicalUrl', 'canonical_url', content.absolute_url],
-    ['htmlTitle', 'html_title', s(content.html_title)],
-    ['metaDescription', 'meta_description', s(content.meta_description)],
+    ['htmlTitle', 'html_title', e(content.html_title)],
+    ['metaDescription', 'meta_description', e(row.description ?? content.meta_description)],
     ['metaKeywords', 'meta_keywords', s(content.meta_keywords)],
-    ['name', 'name', s(PAGE_META_NAME in content ? (content as Record<symbol, unknown>)[PAGE_META_NAME] : content.name)],
-    ['featuredImageUrl', 'featured_image_url', s(content.featured_image)],
-    ['featuredImageAltText', 'featured_image_alt_text', s(content.featured_image_alt_text)],
-    ['featuredImageWidth', 'featured_image_width', 0],
-    ['featuredImageHeight', 'featured_image_height', 0],
+    ['name', 'name', e(PAGE_META_NAME in content ? (content as Record<symbol, unknown>)[PAGE_META_NAME] : content.name)],
+    ['featuredImageUrl', 'featured_image_url', s(row.image ? row.image.url : content.featured_image)],
+    ['featuredImageAltText', 'featured_image_alt_text', s(row.image ? '' : content.featured_image_alt_text)],
+    ['featuredImageWidth', 'featured_image_width', row.image?.width ?? 0],
+    ['featuredImageHeight', 'featured_image_height', row.image?.height ?? 0],
   ];
   const out: Values = {};
   for (const [camel, snake, v] of fields) { out[camel] = v; out[snake] = v; }
@@ -261,6 +277,15 @@ export function registerSite(env: Environment, site: SiteConfig = {}, opts: { lo
     const out: Values = { ...base, absolute_url: `${scheme}://${site.domain ?? 'localhost'}/${String(slug)}`, ...given };
     // A given name replaces the page's, so page_meta.name follows it too.
     if ('name' in given) delete (out as Record<symbol, unknown>)[PAGE_META_NAME];
+    // Likewise a given description or image, over the ones a dynamic page's row sets.
+    const row = (out as Record<symbol, unknown>)[PAGE_META_ROW] as RowMeta | undefined;
+    if (row) {
+      const { description, image } = row;
+      (out as Record<symbol, unknown>)[PAGE_META_ROW] = {
+        ...('meta_description' in given ? {} : { description }),
+        ...('featured_image' in given ? {} : { image }),
+      };
+    }
     return out;
   };
   env.addLazyGlobal('content', (ctx) => contentFor(ctx, site, pageContent(ctx)));
