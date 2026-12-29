@@ -153,18 +153,36 @@
      "type": "foreignid"
     }
    }
+  },
+  {
+   "name": "summary",
+   "label": "Summary",
+   "id": "12",
+   "archived": false,
+   "limit": 10000,
+   "type": "TEXT"
+  },
+  {
+   "name": "photo",
+   "label": "Photo",
+   "id": "13",
+   "archived": false,
+   "type": "IMAGE"
   }
  ],
  "published": true,
- "columnCount": 11,
+ "columnCount": 13,
  "cosObjectType": "HUBDB_TABLE",
  "archived": false,
- "rowCount": 2,
+ "rowCount": 3,
  "useForPages": true,
- "allowChildTables": false,
- "enableChildTablePages": false,
+ "allowChildTables": true,
+ "enableChildTablePages": true,
  "crmObjectTypeId": 0,
- "dynamicMetaTags": {},
+ "dynamicMetaTags": {
+  "DESCRIPTION": 12,
+  "FEATURED_IMAGE_URL": 13
+ },
  "allowPublicApiAccess": false,
  "rows": [
   {
@@ -172,23 +190,17 @@
    "path": "first",
    "name": "First row",
    "values": {
+    "summary": "First summary",
     "flag": 1,
-    "at": 1796317509000,
-    "price": 9.5,
     "num": 12,
-    "place": {
-     "lat": 42.36,
-     "long": -71.06,
-     "type": "location"
+    "photo": {
+     "url": "https://example.com/first.png",
+     "width": 640,
+     "height": 480,
+     "altText": "First alt",
+     "type": "image"
     },
     "title": "One",
-    "choice": {
-     "id": "1",
-     "name": "alpha",
-     "label": "Alpha",
-     "type": "option",
-     "order": 0
-    },
     "body": "<p>Hi</p>",
     "when": 1796256000000,
     "multi": [
@@ -213,10 +225,24 @@
       "name": "Red",
       "type": "foreignid"
      }
-    ]
+    ],
+    "at": 1796317509000,
+    "price": 9.5,
+    "place": {
+     "lat": 42.36,
+     "long": -71.06,
+     "type": "location"
+    },
+    "choice": {
+     "id": "1",
+     "name": "alpha",
+     "label": "Alpha",
+     "type": "option",
+     "order": 0
+    }
    },
    "isSoftEditable": false,
-   "childTableId": "0"
+   "childTableId": "6464393927"
   },
   {
    "id": "440413342416",
@@ -244,6 +270,34 @@
       "id": "440397603549",
       "name": "Blue",
       "type": "foreignid"
+     }
+    ]
+   },
+   "isSoftEditable": false,
+   "childTableId": "0"
+  },
+  {
+   "id": "455217123053",
+   "path": "third",
+   "name": "Q&A <b>third</b> \"row\"",
+   "values": {
+    "summary": "Fish & <i>chips</i> \"x\"",
+    "flag": 0,
+    "photo": {
+     "url": "https://example.com/third.png",
+     "width": 640,
+     "height": 480,
+     "altText": "Third & <alt>",
+     "type": "image"
+    },
+    "title": "Three",
+    "multi": [
+     {
+      "id": "1",
+      "name": "x",
+      "label": "X",
+      "type": "option",
+      "order": 0
      }
     ]
    },

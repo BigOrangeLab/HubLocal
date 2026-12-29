@@ -18,9 +18,9 @@
 // fixtures/ to <folder>/cases/_fx/), create a website page from it, and in the
 // page's settings choose the hublocal_conf table as its dynamic data source,
 // and give it the name, HTML title and meta description in PAGE below.
-// Publish it at /hl-dyn. The template is noindex; unpublish the page after a run. For child-table pages, turn on child tables for
-// hublocal_conf, set the "first" row's child table to hublocal_conf_tags,
-// publish both tables, and add first/<tag row path> to --paths.
+// Publish it at /hl-dyn. The template is noindex; unpublish the page after a run.
+// The tables' snapshots show the settings child pages and meta tags need:
+// child tables turned on, the "first" row's child table, and dynamicMetaTags.
 
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -32,7 +32,7 @@ import { pageSiteConfig } from '../../src/hubl/page.ts';
 const here = dirname(fileURLToPath(import.meta.url));
 const { values } = parseArgs({ options: {
   base: { type: 'string' },
-  paths: { type: 'string', default: ',first,second' },
+  paths: { type: 'string', default: ',first,second,third,first/red,first/blue' },
   write: { type: 'boolean', default: false },
   offline: { type: 'boolean', default: false },
 } });
@@ -46,7 +46,10 @@ const hubdb = new SqliteHubDb(':memory:');
 importJson(hubdb, readdirSync(join(here, 'hubdb')).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(join(here, 'hubdb', f), 'utf8'))));
 const table = 'hublocal_conf';
 // The page's own settings, which the check template prints too: set them when making the page.
-const PAGE = { name: 'hublocal dyn check (temporary)', htmlTitle: 'hublocal dyn check', metaDescription: 'temporary test page', subcategory: 'site_page' };
+const PAGE = {
+  name: 'hublocal dyn check (temporary) & x', htmlTitle: 'hublocal dyn & "check"', metaDescription: "temporary test page & 'more' <i>x</i>",
+  featuredImage: 'https://example.com/page.png?a=1&b=2', featuredImageAltText: 'Page & "alt"', subcategory: 'site_page',
+};
 
 const section = (html: string) => {
   const m = /<!--hl-->([\s\S]*?)<!--\/hl-->/.exec(html);
@@ -85,7 +88,7 @@ for (const path of paths) {
     }
   }
   if (values.write && theirs !== null) { out[path] = theirs; fetched++; }
-  const env = createHublEnvironment({ loader: new MemoryLoader({ 't.html': template }), providers: { hubdb }, locale: portal.locale, currency: portal.currency, timeZone: portal.timeZone,
+  const env = createHublEnvironment({ loader: new MemoryLoader({ 't.html': template }), providers: { hubdb }, normalizeHtml: true, locale: portal.locale, currency: portal.currency, timeZone: portal.timeZone,
     site: pageSiteConfig(PAGE, { domain: 'example.com', dynamicPage: { table, path }, request: { path: urlPath } }) });
   const r = env.getTemplate('t.html').renderWithDetails({});
   const ours = section(r.output);

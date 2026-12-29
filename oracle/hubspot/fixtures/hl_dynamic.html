@@ -13,6 +13,11 @@ level={{ dynamic_page_route_level }}
 {% if dynamic_page_route_level == 0 %}listing={% for x in hubdb_table_rows(dynamic_page_hubdb_table_id) %}{{ x.hs_path }}:{{ x.hs_child_table_id }},{% endfor %}{% endif %}
 path={{ request.path }}|{{ request.path_param_dict }}
 title={{ page_meta.html_title }}|{{ content.html_title }}|{{ content.name }}|{{ content.label }}|{{ page_meta.meta_description }}
+description=[{{ page_meta.meta_description }}][{{ content.meta_description }}][{{ content.meta_description is string }}]
+image=[{{ page_meta.featured_image_url }}][{{ content.featured_image }}][{{ page_meta.featured_image_alt_text }}][{{ content.featured_image_alt_text }}][{{ page_meta.featured_image_width }}][{{ page_meta.featured_image_height }}]
+names=[{{ page_meta.name }}][{{ content.title }}]
+lengths={{ page_meta.html_title|length }}|{{ content.html_title|length }}|{{ page_meta.meta_description|length }}|{{ content.meta_description|length }}|{{ page_meta.name|length }}|{{ content.name|length }}|{{ content.title|length }}|{{ r.hs_name|length }}|{{ r.summary|length }}|{{ page_meta.featured_image_url|length }}|{{ page_meta.featured_image_alt_text|length }}|{{ content.featured_image_alt_text|length }}
+wrapper={{ content.name|escape }}
 <!--/hl--></pre>
 {{ standard_footer_includes }}
 </body></html>

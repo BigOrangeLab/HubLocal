@@ -94,6 +94,20 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed (to match HubSpot, as checked on a live portal)
 
+- HubDB filters: `ne`, `nin` and `not_like` no longer return rows whose cell is
+  empty; `like` and `not_like` are a plain case-sensitive "contains", with no
+  wildcards; `ne` and `nin` on MULTISELECT and `ne` on FOREIGN_ID compare the
+  cell's whole value; `hs_child_table_id` filters as 0 when there's no child
+  table. Filters HubSpot answers with no rows now do the same, with a warning:
+  `in`/`nin` on text, currency, boolean and date columns, `nin` on FOREIGN_ID,
+  an option or foreign row that doesn't exist, and a badly encoded `%`.
+- HubDB dynamic pages (#36, #141), checked on published pages: a table's
+  `dynamicMetaTags` mapping sets `page_meta`'s description and featured image
+  on row pages (`content` keeps the page's own); on a child row page,
+  `dynamic_page_hubdb_table_id` is the child table's id, and `content.name`
+  and `page_meta.name` are the child row's name.
+- `page_meta`'s title, description and name are HTML-escaped, and
+  `content.title` is the page's HTML title on a pulled page.
 - Filters, tests and operators were compared with Jinjava over some 26,000
   combinations of values and arguments, and the differences checked on a
   portal. Templates that relied on the old, more forgiving behavior print

@@ -75,7 +75,14 @@ describe('SQLite HubDB provider', () => {
     assert.deepEqual(names('title__contains=engineer'), []);
     assert.deepEqual(names('title__icontains=engineer'), ['Ada', 'Grace']);
     assert.deepEqual(names('full_name__startswith=G'), ['Grace']);
-    assert.deepEqual(names('full_name__like=%25er'), ['Grace', 'Don', 'Paula']);
+    // like is a plain, case-sensitive "contains" on HubSpot: % and _ aren't wildcards.
+    assert.deepEqual(names('title__like=Engineer'), ['Ada', 'Grace']);
+    assert.deepEqual(names('title__like=engineer'), []);
+    assert.deepEqual(names('full_name__like=%25er'), []);
+    assert.deepEqual(names('title__not_like=Engineer'), ['Don', 'Paula']);
+    // in and nin don't work on text, and a badly encoded % empties the result.
+    assert.throws(() => names('title__in=Sales Lead'), /only works on NUMBER, SELECT and MULTISELECT/);
+    assert.throws(() => names('title__ne=100%&limit=5'), /isn't a valid URL escape/);
     assert.deepEqual(names('title__ne=Sales Lead'), ['Ada', 'Grace', 'Paula']);
   });
   test('number operators', () => {
@@ -102,7 +109,12 @@ describe('SQLite HubDB provider', () => {
   test('multiselect columns', () => {
     assert.deepEqual(names('skills__in=java,css'), ['Grace', 'Don', 'Paula']);
     assert.deepEqual(names('skills__contains=js,sql'), ['Ada']);
-    assert.deepEqual(names('skills__nin=sql'), ['Don', 'Paula']);
+    // nin and ne compare the cell's whole value: Ada has sql and more, so she stays.
+    assert.ok(names('skills__nin=sql').includes('Ada'));
+    assert.ok(names('skills__ne=sql').includes('Ada'));
+    // An option that doesn't exist empties the result, even beside ones that do.
+    assert.throws(() => names('skills__in=sql,nope'), /"nope" isn't an option of column "skills"/);
+    assert.throws(() => names('dept__ne=nope'), /isn't an option/);
   });
   test('null checks', () => {
     assert.deepEqual(names('photo__not_null='), ['Ada']);

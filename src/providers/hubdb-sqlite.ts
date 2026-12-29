@@ -299,7 +299,10 @@ export class SqliteHubDb implements HubDbProvider {
   getRows(idOrName: string | number, query?: string): HubDbRow[] {
     const table = this.getTable(idOrName);
     if (!table) throw new HubDbQueryError(`HubDB table "${idOrName}" does not exist`);
-    const { sql, params } = buildSql(table, parseHubDbQuery(query));
+    const { sql, params } = buildSql(table, parseHubDbQuery(query), (tableId, rowId) => {
+      if (!this.tableRow(tableId)) return null;
+      return this.db.prepare(`SELECT 1 FROM ${quoteIdent(rowTableName(tableId))} WHERE hs_id = ?`).get(Number(rowId)) !== undefined;
+    });
     const rows = this.db.prepare(sql).all(...params) as Array<Record<string, unknown>>;
     return rows.map((r) => this.decodeRow(table, r));
   }

@@ -17,17 +17,19 @@
  "cosObjectType": "HUBDB_TABLE",
  "archived": false,
  "rowCount": 2,
- "useForPages": false,
+ "useForPages": true,
  "allowChildTables": false,
  "enableChildTablePages": false,
  "crmObjectTypeId": 0,
- "dynamicMetaTags": {},
+ "dynamicMetaTags": {
+  "DESCRIPTION": 1
+ },
  "allowPublicApiAccess": false,
  "rows": [
   {
    "id": "440397603548",
-   "path": null,
-   "name": null,
+   "path": "red",
+   "name": "Red child",
    "values": {
     "title": "Red"
    },
@@ -36,8 +38,8 @@
   },
   {
    "id": "440397603549",
-   "path": null,
-   "name": null,
+   "path": "blue",
+   "name": "Blue & <b>child</b>",
    "values": {
     "title": "Blue"
    },

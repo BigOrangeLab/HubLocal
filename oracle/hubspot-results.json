@@ -693,19 +693,19 @@
  },
  {
   "name": "hs_hubdb_values",
-  "output": "One|12|9.5|1|{id=1, name='alpha', order=0, label='Alpha'}|alpha|x,y|1796256000000|1796317509000|42.36,-71.06,;Two|12.5|0|0|{id=2, name='beta', order=1, label='Beta'}|beta||||,,;"
+  "output": "One|12|9.5|1|{id=1, name='alpha', order=0, label='Alpha'}|alpha|x,y|1796256000000|1796317509000|42.36,-71.06,;Two|12.5|0|0|{id=2, name='beta', order=1, label='Beta'}|beta||||,,;Three|||0|||x|||,,;"
  },
  {
   "name": "hs_hubdb_system",
-  "output": "first|First row|0|true;second|Second row|0|true;"
+  "output": "first|First row|6464393927|true;second|Second row|0|true;third|Q&A <b>third</b> \"row\"|0|true;"
  },
  {
   "name": "hs_hubdb_foreign",
-  "output": "1:Red///false,;2:Red///false,Blue///false,;"
+  "output": "1:Red//Red child/false,;2:Red//Red child/false,Blue//Blue & <b>child</b>/false,;0:;"
  },
  {
   "name": "hs_hubdb_empty",
-  "output": "[[{id=1, name='x', order=0, label='X'}, {id=2, name='y', order=1, label='Y'}]][1796256000000][<p>Hi</p>][{lat=42.36, lon=-71.06}][false][false];[][][][][true][true];"
+  "output": "[[{id=1, name='x', order=0, label='X'}, {id=2, name='y', order=1, label='Y'}]][1796256000000][<p>Hi</p>][{lat=42.36, lon=-71.06}][false][false];[][][][][true][true];[[{id=1, name='x', order=0, label='X'}]][][][][false][true];"
  },
  {
   "name": "hs_hubdb_types",
@@ -713,7 +713,7 @@
  },
  {
   "name": "hs_hubdb_math",
-  "output": "13|24|9.50;13.5|25.0|0.00;"
+  "output": "13|24|9.50;13.5|25.0|0.00;1|0|;"
  },
  {
   "name": "hs_hubdb_unknown_col",
@@ -729,7 +729,7 @@
  },
  {
   "name": "hs_hubdb_table",
-  "output": "hublocal_conf|hublocal conformance|2|11|true"
+  "output": "hublocal_conf|hublocal conformance|3|13|true"
  },
  {
   "name": "hs_hubdb_column",
@@ -749,11 +749,11 @@
  },
  {
   "name": "hs_hubdb_row_repr",
-  "output": "{id=440397603548, createdAt=1796322839552, updatedAt=1796322839552, 1='{type=string, value=Red}'}"
+  "output": "{id=440397603548, createdAt=1796322839552, updatedAt=1798585759967, path='red', name='Red child', 1='{type=string, value=Red}'}"
  },
  {
   "name": "hs_hubdb_row_keys",
-  "output": "|31"
+  "output": "|33"
  },
  {
   "name": "hs_hubdb_option_attrs",
@@ -765,11 +765,11 @@
  },
  {
   "name": "hs_hubdb_foreign_repr",
-  "output": "[{id=440397603548, createdAt=1796322839552, updatedAt=1796322839552, 1='{type=string, value=Red}'}]"
+  "output": "[{id=440397603548, createdAt=1796322839552, updatedAt=1798585759967, path='red', name='Red child', 1='{type=string, value=Red}'}]"
  },
  {
   "name": "hs_hubdb_bool_query",
-  "output": "1|1|1"
+  "output": "1|2|2"
  },
  {
   "name": "hs_hubdb_empty_tests",
@@ -1105,15 +1105,15 @@
  },
  {
   "name": "dv_hubdb_null",
-  "output": "[Two][One]"
+  "output": "[Two,Three][One]"
  },
  {
   "name": "dv_hubdb_contains_case",
-  "output": "[0][1][1]"
+  "output": "[0][1][2]"
  },
  {
   "name": "dv_hubdb_call_limit",
-  "output": "2,2,2,2,2,2,2,2,2,2,2,2,"
+  "output": "3,3,3,3,3,3,3,3,3,3,3,3,"
  },
  {
   "name": "dv_hubdb_row_call_limit",
@@ -2807,11 +2807,11 @@
  },
  {
   "name": "geo_distance_filter_units",
-  "output": "[190.263430|306.199405|306199.405|float][|null]"
+  "output": "[190.263430|306.199405|306199.405|float][|null][|null]"
  },
  {
   "name": "geo_distance_function_stub",
-  "output": "[0.0|][|]"
+  "output": "[0.0|][|][|]"
  },
  {
   "name": "geo_distance_filter_other_values",
@@ -2823,7 +2823,7 @@
  },
  {
   "name": "geo_distance_function_more",
-  "output": "[|0.0|float|0.0|][||||]"
+  "output": "[|0.0|float|0.0|][||||][||||]"
  },
  {
   "name": "hs_round_none",
@@ -4372,5 +4372,605 @@
  {
   "name": "f_safe_as_operand",
   "output": "[][][][true][][][][][1][][][false][true][false][false][[a, a]][true][false][2][3][true][[b, a]][a1][1][true][false][a][][][]"
+ },
+ {
+  "name": "hubdb_empty_num_1",
+  "output": "[One,Two]"
+ },
+ {
+  "name": "hubdb_empty_num_2",
+  "output": "[One,Two]"
+ },
+ {
+  "name": "hubdb_empty_num_3",
+  "output": "[One,Two]"
+ },
+ {
+  "name": "hubdb_empty_text_1",
+  "output": "[One,Three]"
+ },
+ {
+  "name": "hubdb_empty_text_2",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_text_3",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_text_4",
+  "output": "[One,Three]"
+ },
+ {
+  "name": "hubdb_empty_rich_1",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_empty_rich_2",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_select_1",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_empty_select_2",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_empty_select_3",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_empty_multi_1",
+  "output": "[One,Three]"
+ },
+ {
+  "name": "hubdb_empty_multi_2",
+  "output": "[One,Three]"
+ },
+ {
+  "name": "hubdb_empty_multi_3",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_multi_4",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_date_1",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_empty_date_2",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_date_3",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_empty_foreign_1",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_foreign_2",
+  "output": "[One,Two]"
+ },
+ {
+  "name": "hubdb_empty_currency_1",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_empty_currency_2",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_place_1",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_image_1",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_image_2",
+  "output": "[Two]"
+ },
+ {
+  "name": "hubdb_empty_image_3",
+  "output": "[One,Three]"
+ },
+ {
+  "name": "hubdb_empty_nulls_1",
+  "output": "[Two]"
+ },
+ {
+  "name": "hubdb_empty_nulls_2",
+  "output": "[Three]"
+ },
+ {
+  "name": "hubdb_empty_nulls_3",
+  "output": "[Three]"
+ },
+ {
+  "name": "hubdb_empty_nulls_4",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_empty_nulls_5",
+  "output": "[One,Three]"
+ },
+ {
+  "name": "hubdb_empty_multi_more_1",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_empty_multi_more_2",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_empty_multi_more_3",
+  "output": "[Three]"
+ },
+ {
+  "name": "hubdb_empty_multi_more_4",
+  "output": "[Three]"
+ },
+ {
+  "name": "hubdb_empty_multi_more_5",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_empty_multi_more_6",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_empty_multi_more_7",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_multi_more_8",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_multi_more_9",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_empty_foreign_more_1",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_foreign_more_2",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_foreign_more_3",
+  "output": "[Two]"
+ },
+ {
+  "name": "hubdb_empty_foreign_more_4",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_empty_foreign_more_5",
+  "output": "[Two]"
+ },
+ {
+  "name": "hubdb_empty_foreign_more_6",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_foreign_more_7",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_empty_foreign_more_8",
+  "output": "[Two]"
+ },
+ {
+  "name": "hubdb_empty_text_more_1",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_text_more_2",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_text_more_3",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_text_more_4",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_text_more_5",
+  "output": "[One,Three]"
+ },
+ {
+  "name": "hubdb_empty_text_more_6",
+  "output": "[Three]"
+ },
+ {
+  "name": "hubdb_empty_num_more_1",
+  "output": "[Two]"
+ },
+ {
+  "name": "hubdb_empty_num_more_2",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_num_more_3",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_num_more_4",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_num_more_5",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_num_more_6",
+  "output": "[Two,Three]"
+ },
+ {
+  "name": "hubdb_empty_num_more_7",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_num_more_8",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_num_more_9",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_num_more_10",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_num_more_11",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_date_more_1",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_date_more_2",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_date_more_3",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_date_more_4",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_empty_date_more_5",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_probe_1",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_probe_2",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_probe_3",
+  "output": "[One,Two,Three]"
+ },
+ {
+  "name": "hubdb_query_probe_4",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_probe_5",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_probe_6",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_probe_7",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_probe_8",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_probe_9",
+  "output": "[Two,Three]"
+ },
+ {
+  "name": "hubdb_query_probe_10",
+  "output": "[Three]"
+ },
+ {
+  "name": "hubdb_query_probe_11",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_query_probe_12",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_query_probe_13",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_probe_14",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_query_probe_15",
+  "output": "[One,Three]"
+ },
+ {
+  "name": "hubdb_query_probe_16",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_probe_17",
+  "output": "[Two,Three]"
+ },
+ {
+  "name": "hubdb_query_probe_18",
+  "output": "[One,Two,Three]"
+ },
+ {
+  "name": "hubdb_query_probe_19",
+  "output": "[Two,Three]"
+ },
+ {
+  "name": "hubdb_query_more_1",
+  "output": "[Two]"
+ },
+ {
+  "name": "hubdb_query_more_2",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_3",
+  "output": "[Two]"
+ },
+ {
+  "name": "hubdb_query_more_4",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_5",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_6",
+  "output": "[One,Two,Three]"
+ },
+ {
+  "name": "hubdb_query_more_7",
+  "output": "[One,Three]"
+ },
+ {
+  "name": "hubdb_query_more_8",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_9",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_10",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_11",
+  "output": "[One,Two,Three]"
+ },
+ {
+  "name": "hubdb_query_more_12",
+  "output": "[One,Two]"
+ },
+ {
+  "name": "hubdb_query_more_13",
+  "output": "[Two,Three]"
+ },
+ {
+  "name": "hubdb_query_more_14",
+  "output": "[Two,Three]"
+ },
+ {
+  "name": "hubdb_query_more_15",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_16",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_17",
+  "output": "[Two,Three]"
+ },
+ {
+  "name": "hubdb_query_more_18",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_19",
+  "output": "[Two,Three]"
+ },
+ {
+  "name": "hubdb_query_more_20",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_query_more_21",
+  "output": "[One,Two]"
+ },
+ {
+  "name": "hubdb_query_more_22",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_query_more_23",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_24",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_25",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_26",
+  "output": "[One,Two]"
+ },
+ {
+  "name": "hubdb_query_more_27",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_28",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_29",
+  "output": "[Two]"
+ },
+ {
+  "name": "hubdb_query_more_30",
+  "output": "[One,Two]"
+ },
+ {
+  "name": "hubdb_query_more_31",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_query_more_32",
+  "output": "[Two]"
+ },
+ {
+  "name": "hubdb_query_more_33",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_query_more_34",
+  "output": "[One,Three]"
+ },
+ {
+  "name": "hubdb_query_more_35",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_36",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_37",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_38",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_39",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_40",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_41",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_more_42",
+  "output": "[One,Two,Three]"
+ },
+ {
+  "name": "hubdb_query_more_43",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_like_1",
+  "output": "[Two]"
+ },
+ {
+  "name": "hubdb_query_like_2",
+  "output": "[Two]"
+ },
+ {
+  "name": "hubdb_query_like_3",
+  "output": "[One,Two,Three]"
+ },
+ {
+  "name": "hubdb_query_like_4",
+  "output": "[One,Three]"
+ },
+ {
+  "name": "hubdb_query_like_5",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_like_6",
+  "output": "[One,Three]"
+ },
+ {
+  "name": "hubdb_query_like_7",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_query_like_8",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_like_9",
+  "output": "[One,Two,Three]"
+ },
+ {
+  "name": "hubdb_query_like_10",
+  "output": "[Two,Three]"
+ },
+ {
+  "name": "hubdb_query_like_11",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_like_12",
+  "output": "[One]"
+ },
+ {
+  "name": "hubdb_query_like_13",
+  "output": "[One,Three]"
+ },
+ {
+  "name": "hubdb_query_like_14",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_like_15",
+  "output": "[Two]"
+ },
+ {
+  "name": "hubdb_query_like_16",
+  "output": "[]"
+ },
+ {
+  "name": "hubdb_query_like_17",
+  "output": "[]"
  }
 ]

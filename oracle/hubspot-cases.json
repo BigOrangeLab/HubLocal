@@ -2985,5 +2985,755 @@
  "name": "f_safe_escape_json",
  "template": "[{{ 'a\"b'|safe|escape_json }}][{{ 'a\"b'|escape_json }}][{{ ('ab'|safe|escape_json) is none }}][{{ ('ab'|safe|escape_json) is defined }}][{{ ('ab'|safe|escape_json) is string }}][{{ type('ab'|safe|escape_json) }}][{{ 7|escape_json }}][{{ (7|escape_json) is none }}][{{ none|escape_json }}]",
  "context": {}
+},
+ {
+  "name": "hubdb_empty_num_1",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'num__ne=99&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_num_2",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'num__nin=99,98&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_num_3",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'num__neq=99&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_text_1",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'summary__ne=zzz&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_text_2",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'summary__nin=zzz,yyy&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_text_3",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'summary__not_like=zzz%&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_text_4",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__ne=Two&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_rich_1",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'body__ne=zzz&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_rich_2",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'body__not_like=zzz%&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_select_1",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'choice__ne=beta&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_select_2",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'choice__neq=beta&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_select_3",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'choice__nin=beta&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_multi_1",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__ne=y&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_multi_2",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__nin=y&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_multi_3",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__nin=q&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_multi_4",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__ne=q&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_date_1",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'when__ne=1&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_date_2",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'when__nin=1,2&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_date_3",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'at__ne=1&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_foreign_1",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'tags__nin=440397603549&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_foreign_2",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'tags__ne=440397603549&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_currency_1",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'price__ne=0&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_currency_2",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'price__nin=0&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_place_1",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'place__ne=1,1&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_image_1",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'photo__ne=zzz&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_image_2",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'photo__is_null=&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_image_3",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'photo__not_null=&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_nulls_1",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__is_null=&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_nulls_2",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'tags__is_null=&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_nulls_3",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'choice__is_null=&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_nulls_4",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'body__not_null=&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hubdb_empty_nulls_5",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'summary__not_null=&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+{
+ "name": "hubdb_empty_multi_more_1",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__nin=x&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_multi_more_2",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__nin=x,y&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_multi_more_3",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__ne=x,y&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_multi_more_4",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__ne=y,x&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_multi_more_5",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__ne=x&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_multi_more_6",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__in=y&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_multi_more_7",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__nin=y,q&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_multi_more_8",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi=y&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_multi_more_9",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__contains=y&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_foreign_more_1",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'tags__nin=440397603548&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_foreign_more_2",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'tags__nin=440397603548,440397603549&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_foreign_more_3",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'tags__ne=440397603548&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_foreign_more_4",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'tags__ne=440397603548,440397603549&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_foreign_more_5",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'tags__in=440397603549&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_foreign_more_6",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'tags__nin=1&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_foreign_more_7",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'tags=440397603548&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_foreign_more_8",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'tags__contains=440397603549&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_text_more_1",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__nin=Two&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_text_more_2",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__in=One,Two&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_text_more_3",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__not_like=T%&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_text_more_4",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__like=T%&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_text_more_5",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__not_like=Two&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_text_more_6",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'summary__ne=First summary&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_num_more_1",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'num__nin=12&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_num_more_2",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'price__nin=9.5&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_num_more_3",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'price__nin=0,9.5&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_num_more_4",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'price__in=0,9.5&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_num_more_5",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'price__nin=1&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_num_more_6",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'flag__ne=1&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_num_more_7",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'flag__nin=1&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_num_more_8",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'choice__nin=alpha,beta&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_num_more_9",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'choice__nin=q&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_num_more_10",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'choice__ne=q&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_num_more_11",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'choice__in=alpha,q&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_date_more_1",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'when__nin=1796256000000&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_date_more_2",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'when__in=1796256000000&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_date_more_3",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'when__ne=1796256000000&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_date_more_4",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'at__nin=1&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_empty_date_more_5",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'at__in=1796317509000&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_probe_1",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__like=T%25')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_probe_2",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__like=T%25&num__gt=1')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_probe_3",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__not_like=T%25')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_probe_4",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__like=%25o')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_probe_5",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__like=t%25')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_probe_6",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__like=T%')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_probe_7",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__like=T%&num__gt=1')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_probe_8",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title=T%zz')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_probe_9",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__contains=%54')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_probe_10",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi=x')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_probe_11",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi=x,y')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_probe_12",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi=y,x')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_probe_13",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__ne=x,q')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_probe_14",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__contains=x,y')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_probe_15",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__contains=x')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_probe_16",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__in=x,q')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_probe_17",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__startswith=T')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_probe_18",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__not_like=T_o')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_probe_19",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__icontains=T')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_1",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__like=Two')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_2",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__like=two')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_3",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__like=Tw')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_4",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__like=T*')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_5",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__like=*w*')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_6",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__not_like=two')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_7",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__not_like=Tw')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_8",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__like=.*w.*')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_9",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__ne=zz%')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_10",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__ne=zz%&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_11",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__ne=zz%25&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_12",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'hs_id__in=440413342415,440413342416')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_13",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'hs_id__nin=440413342415')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_14",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'hs_id__ne=440413342415')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_15",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'hs_path__in=first,second')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_16",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'hs_path__nin=first')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_17",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'hs_path__ne=first')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_18",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'hs_name__in=First row,Second row')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_19",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'hs_name__ne=First row')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_20",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'hs_child_table_id__ne=0')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_21",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'num__in=12,12.5')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_22",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'num__in=12')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_23",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'body__in=zzz,<p>Hi</p>')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_24",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'body__in=<p>Hi</p>')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_25",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__in=One')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_26",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'tags__in=440397603548,440397603549')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_27",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'tags__in=440397603549,1')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_28",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'tags__ne=1')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_29",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'tags__contains=440397603548,440397603549')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_30",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'choice__in=alpha,beta')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_31",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'choice__in=1')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_32",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'choice__ne=1')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_33",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__ne=1')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_34",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__nin=2')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_35",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'choice__ne=Alpha')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_36",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'multi__contains=x,q')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_37",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__like=O%25e')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_38",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__in=')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_39",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'num__in=')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_40",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'num__nin=')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_41",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'choice__ne=')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_42",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__ne=')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_more_43",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'num__ne=')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_like_1",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__like=wo')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_like_2",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__like=o')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_like_3",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__like=')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_like_4",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__not_like=wo')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_like_5",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__not_like=')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_like_6",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'summary__like=&orderBy=hs_id')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_like_7",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'body__like=Hi')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_like_8",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'choice__like=al')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_like_9",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'hs_name__like=row')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_like_10",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'hs_child_table_id=0')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_like_11",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'hs_child_table_id__is_null=')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_like_12",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'hs_child_table_id__gt=0')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_like_13",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'summary__contains=')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_like_14",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'summary__like=_')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_like_15",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'tags=440397603549,440397603548')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_like_16",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'num__like=1')|map(attribute='title')|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "hubdb_query_like_17",
+ "template": "[{{ hubdb_table_rows('hublocal_conf', 'price__like=9')|map(attribute='title')|join(',') }}]",
+ "context": {}
 }
 ]

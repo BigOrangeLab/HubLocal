@@ -149,6 +149,8 @@ the table id.
 
 The query language matches HubSpot's: `col__gt=`, `__in=`, `__contains=`,
 `orderBy=-col`, `limit=`, `offset=`, `geo_distance(...)`. See `docs/hubdb.md`.
+`ne`, `nin` and `not_like` never return rows whose cell is empty, `like` has no
+wildcards, and `in`/`nin` don't work on text columns (`hs_path` included).
 
 Values look the way they do on HubSpot:
 
@@ -215,6 +217,8 @@ When a template looks right but renders wrong, it's usually one of these
 | `my_dict\|list` | `[{...}]`: one item, the dict | `my_dict.keys()\|list`, `my_dict.items()` |
 | `x\|plus_time(1, 'half_days')` | renders nothing (HubSpot's docs are wrong) | `'halfdays'` |
 | HubDB `col__not_in=a`, `col__range=1,5` | not operators; the call returns nothing | `col__nin=a`; `col__gte=1&col__lte=5` |
+| HubDB `hs_path__in=a,b`, `text_col__in=a` | returns no rows: `in` needs a number, option or foreign-id column | `hs_id__in=1,2`, or check rows in the template |
+| HubDB `status__ne=closed` for "closed or empty" | leaves out rows with an empty cell | check `row.status.name` in the template |
 | `{% cycle 'odd', 'even' %}` | **blanks the whole page** (the space after the comma) | `{% cycle 'odd','even' %}` |
 | `{% cycle "x"\|lower,'b' %}`, `{% cycle 1+1,'b' %}` | cycle values aren't expressions, only text or variable names: a filter after a quote **blanks the page**, and `1+1` prints as written | `{% set y = x\|lower %}{% cycle y,'b' %}` |
 | `today()` on a portal in another zone | midnight **UTC** | `today('America/New_York')` |

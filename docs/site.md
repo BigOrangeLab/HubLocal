@@ -83,7 +83,8 @@ there are portal data, so only the shapes are checked.
   - `headers`, `cookies` and `postDict` are `{}`.
   - `referrer` is `""`, `remote_ip` is `127.0.0.1`, and `contact` is none.
 - **`page_meta`**:
-  - The page's SEO fields under both their camelCase and snake_case names: `canonicalUrl`/`canonical_url` (the absolute URL), `htmlTitle`, `metaDescription`, `metaKeywords`, `name`, `featuredImageUrl`, `featuredImageAltText` and `featuredImageWidth`/`Height` (0).
+  - The page's SEO fields under both their camelCase and snake_case names: `canonicalUrl`/`canonical_url` (the absolute URL), `htmlTitle`, `metaDescription`, `metaKeywords`, `name`, `featuredImageUrl`, `featuredImageAltText` and `featuredImageWidth`/`Height` (0, except for a [dynamic page's](hubdb.md#dynamic-pages) row image).
+  - `htmlTitle`, `metaDescription` and `name` are HTML-escaped (`&`, `<`, `>` and `"`, but not `'`), as on a published page. The same fields in `content` aren't, so escape those yourself.
   - They follow `content`, including a `content` you pass to the render (`--context`), laid over the defaults. A loop or `set` variable named `content` doesn't change them.
 - **`builtin_body_classes`** is `  hs-content-id-<id> hs-<pageType>-page hs-page `. The leading and trailing spaces are intentional; HubSpot includes them too.
 - **Editor flags**: `is_in_editor`, `is_in_previewer`, `is_in_template_previewer`, `is_listing_view` and the other `is_in_*` flags are `false`, because a local render is never in HubSpot's editor. (A probe of a HubSpot template preview showed `is_in_previewer` true.) `is_in_page_editor` and `group` are none.

@@ -126,7 +126,7 @@ async function render(c: Case, hublet: string): Promise<Result> {
       template_file_path: path, hs_preview_key: tpl.previewKey, hsCacheBuster: String(Date.now()), portalId: String(portal),
     });
     const { signedUrl } = await hsApi('/url-signer-rest/v1/signing', { unsignedUrl: unsigned, httpMethod: 'GET' });
-    const res = await fetch(signedUrl, { headers: { Accept: 'text/html', Referer: 'https://api.hubspot.com' } });
+    const res = await fetch(signedUrl, { headers: { Accept: 'text/html', Referer: 'https://api.hubspot.com' }, signal: AbortSignal.timeout(30_000) });
     const body = await res.text();
     // A template-fatal error makes HubSpot serve an empty page (still HTTP 200).
     if (res.ok && body.trim() === '') return { name: c.name, output: '', blankPage: true };

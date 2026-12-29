@@ -19,7 +19,7 @@ There are two references, and CI checks both on every push:
    plus HubSpot-only ones (`oracle/hubspot-cases.json`: HubDB, locales,
    includes, `format_currency_value`), on a test portal and records the output
    in `oracle/hubspot-results.json`. `npm run oracle:hubspot` compares against
-   it. Today 1075 of 1097 match. The 22 differences are listed in
+   it. Today 1225 of 1247 match. The 22 differences are listed in
    `oracle/hubspot/known-differences.json`: Java-object internals, locale data
    that Java and Node disagree on (a currency symbol, quarter names, zone
    names), portal data such as forms that **HubL**ocal doesn't have, and HTML
