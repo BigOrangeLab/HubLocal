@@ -121,8 +121,10 @@ with no loop around them, only that call renders nothing.
 - `{% else %}` inside `for` is ignored: its content becomes part of the loop body.
 - `for x in y if cond` is read as an inline-if (`y if cond`), not as a filter.
 
-Variables set inside a loop don't survive the loop. To collect values, append
-to a list or update a dict:
+A variable set inside a loop is still there on the loop's next pass, and gone
+once the loop ends (so `{% set n = n + 1 %}` counts up inside the loop, but the
+outer `n` doesn't change). To collect values for after the loop, append to a
+list or update a dict:
 
 ```jinja
 {% set names = [] %}

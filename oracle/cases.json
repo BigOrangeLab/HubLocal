@@ -2706,5 +2706,175 @@
   "name": "sort_items_and_none",
   "template": "{% set d = {'b':1,'a':2,'c':3} %}[{{ d.items()|sort|join(',') }}][{{ [3, none, 1]|sort|join(',') }}][{{ [none, 3, 1]|sort|join(',') }}][{{ ['b', none, 'a']|sort|join(',') }}][{{ [none]|sort|length }}][{{ [{'n':1},{}]|sort(false,false,'n')|length }}][{{ [3, none, 1]|reject('none')|sort|join(',') }}][{{ [{'n':2},{},{'n':1}]|selectattr('n')|sort(false,false,'n')|map(attribute='n')|join(',') }}]",
   "context": {}
- }
+ },
+{
+ "name": "for_set_carried",
+ "template": "{% set out = [] %}{% for piece in ['A','B','C'] %}{% if loop.first %}{% set carried = 'first' %}{% else %}{% do out.append(carried ~ '>' ~ piece) %}{% set carried = piece %}{% endif %}{% endfor %}{{ out|join(',') }}",
+ "context": {}
+},
+{
+ "name": "for_set_after_loop",
+ "template": "{% for x in [1,2] %}{% set y = x %}{% endfor %}[{{ y }}][{{ x }}][{{ loop.index }}]",
+ "context": {}
+},
+{
+ "name": "for_set_shadows_outer",
+ "template": "{% set n = 0 %}{% for x in [5,6,7] %}{% set n = n + 1 %}{{ n }}{% endfor %}[{{ n }}]",
+ "context": {}
+},
+{
+ "name": "for_set_first_pass_only",
+ "template": "{% for x in [1,2,3] %}[{{ seen }}]{% if x == 1 %}{% set seen = 'yes' %}{% endif %}{% endfor %}",
+ "context": {}
+},
+{
+ "name": "for_set_nested",
+ "template": "{% for a in [1,2] %}{% for b in ['x','y'] %}[{{ inner }}/{{ outer }}]{% set inner = a ~ b %}{% endfor %}{% set outer = a %}<{{ inner }}>{% endfor %}",
+ "context": {}
+},
+{
+ "name": "for_set_loop_target",
+ "template": "{% for x in [1,2,3] %}{{ x }}{% set x = 'z' %}{{ x }}{% endfor %}[{{ x }}]",
+ "context": {}
+},
+{
+ "name": "for_set_loop_name",
+ "template": "{% for x in [1,2] %}{{ loop.index }}{% set loop = 'z' %}{{ loop }}{% endfor %}[{{ loop }}]",
+ "context": {}
+},
+{
+ "name": "for_set_block_carried",
+ "template": "{% for x in ['a','b','c'] %}[{{ acc }}]{% set acc %}{{ acc }}{{ x }}{% endset %}{% endfor %}[{{ acc }}]",
+ "context": {}
+},
+{
+ "name": "for_macro_carried",
+ "template": "{% for x in [1,2] %}{% if loop.first %}{% macro m() %}m{{ x }}{% endmacro %}{% endif %}[{{ m() }}]{% endfor %}[{{ m() }}]",
+ "context": {}
+},
+{
+ "name": "for_unpack_scalar",
+ "template": "{% for a, b in [['a','b'],7,['d','e']] %}[{{ a }}{{ b }}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "for_set_continue_carried",
+ "template": "{% for x in [1,2,3] %}[{{ p }}]{% set p = x %}{% if x == 2 %}{% continue %}{% endif %}{% set q = x %}<{{ q }}>{% endfor %}",
+ "context": {}
+},
+{
+ "name": "for_set_dict_items",
+ "template": "{% for k, v in {'a':1,'b':2}.items() %}[{{ prev }}]{% set prev = k ~ v %}{% endfor %}",
+ "context": {}
+},
+{
+ "name": "for_set_none_carried",
+ "template": "{% set n = 'o' %}{% for x in [1,2,3] %}[{{ n }}]{% if x == 1 %}{% set n = none %}{% endif %}{% endfor %}[{{ n }}]",
+ "context": {}
+},
+{
+ "name": "split_limit_keeps_rest",
+ "template": "{% set p = 'x a=\"1\"] <p>rest] more</p>'|split(']', 2) %}[{{ p[1] }}][{{ p|length }}]",
+ "context": {}
+},
+{
+ "name": "split_limit_spaces",
+ "template": "{% for l in [1,2,3] %}[{{ 'a , b , c , d'|split(',', l)|join('|') }}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "split_limit_empty_parts",
+ "template": "{% for l in [1,2,3,4] %}[{{ ',a,,b , c,'|split(',', l)|join('|') }}]{% endfor %}[{{ ',a,,b , c,'|split(',')|join('|') }}]",
+ "context": {}
+},
+{
+ "name": "split_limit_default_sep",
+ "template": "[{{ 'a  b c   d e'|split(' ', 3)|join('|') }}][{{ ' a  b c   d '|split(' ', 2)|join('|') }}]",
+ "context": {}
+},
+{
+ "name": "split_limit_odd",
+ "template": "[{{ 'a,b'|split(',', 0)|join('|') }}][{{ 'a,b'|split(',', -1)|join('|') }}][{{ 'a,b'|split(',', 'x')|join('|') }}][{{ 'a::b ::c'|split('::', 2)|join('|') }}]",
+ "context": {}
+},
+{
+ "name": "for_set_none",
+ "template": "{% set n = 'o' %}{% for x in [1] %}{% set n = none %}[{{ n }}][{{ n is none }}]{% endfor %}[{{ n }}]",
+ "context": {}
+},
+{
+ "name": "for_set_undefined",
+ "template": "{% set p = 'o' %}{% for x in [1,2] %}{% set p = nope %}[{{ p }}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "macro_none_shows_outer",
+ "template": "{% macro m(a) %}[{{ a }}]{% endmacro %}{% set a = 'o' %}{{ m(none) }}{{ m() }}{{ m('') }}",
+ "context": {}
+},
+{
+ "name": "for_unpack_none_value",
+ "template": "{% set b = 'o' %}{% for a, b in [[1,2],[3,none],[4,5]] %}[{{ a }}{{ b }}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "for_unpack_none_item",
+ "template": "{% for a, b in [none,['a','b']] %}[{{ a }}{{ b }}]{% endfor %}",
+ "context": {}
+},
+{
+ "name": "for_unpack_short_blank",
+ "template": "A{% if true %}{% for a, b in [[1,2],[1]] %}[{{ a }}{{ b }}]{% endfor %}{% endif %}B",
+ "context": {}
+},
+{
+ "name": "for_unpack_short_macro",
+ "template": "{% macro m() %}x{% for a, b in [[1]] %}[{{ a }}]{% endfor %}{% endmacro %}A{{ m() }}B",
+ "context": {}
+},
+{
+ "name": "for_unpack_short_render",
+ "template": "A{{ '{% for a, b in [[1]] %}x{% endfor %}'|render }}B",
+ "context": {}
+},
+{
+ "name": "set_none_keeps_function",
+ "template": "{% set range = none %}[{{ range(3)|join(',') }}]",
+ "context": {}
+},
+{
+ "name": "split_whitespace",
+ "template": "[{{ 'a\\tb\\nc  d'|split|join('|') }}][{{ 'a\\tb\\nc  d'|split(' ')|length }}][{{ 'a\\tb\\nc  d'|split(none, 2)|first }}]",
+ "context": {}
+},
+{
+ "name": "split_empty_separator",
+ "template": "A[{{ 'a b'|split('')|join('|') }}]B",
+ "context": {}
+},
+{
+ "name": "for_loop_object_live",
+ "template": "{% for x in [1,2,3] %}{% if loop.first %}{% set l = loop %}{% endif %}{{ l.index }}{{ l.last }};{% endfor %}",
+ "context": {}
+},
+{
+ "name": "f_case_non_strings",
+ "template": "{% for f in [true, 1.5, ['aB'], {'k':'vV'}] %}[{{ f|upper }}|{{ f|lower }}|{{ f|capitalize }}|{{ f|title }}]{% endfor %}[{{ ['aB']|upper|length }}][{{ true|upper is boolean }}]",
+ "context": {}
+},
+{
+ "name": "f_case_none",
+ "template": "[{{ none|upper }}|{{ none|lower }}|{{ none|capitalize }}|{{ none|title }}|{{ nope|title }}]",
+ "context": {}
+},
+{
+ "name": "f_title_words",
+ "template": "[{{ \"o'neil-smith (3rd) HELLO wORLD\"|title }}][{{ 'a/b c_d e.f 1st \"quoted\" x&y'|title }}][{{ 'été ñandú straße ß'|title }}][{{ 'a\\tb\\nc'|title }}]",
+ "context": {}
+},
+{
+ "name": "f_case_safe",
+ "template": "[{{ '<b>hi yo</b>'|safe|upper }}][{{ '<b>hi yo</b>'|safe|title }}][{{ '<b>Hi Yo</b>'|safe|capitalize }}]",
+ "context": {}
+}
 ]

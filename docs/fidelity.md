@@ -12,14 +12,14 @@ There are two references, and CI checks both on every push:
 1. **Open-source Jinjava.** `oracle/cases.json` holds small templates with
    their variables. `oracle/run.sh` renders each one with real [Jinjava 2.8.3](https://github.com/HubSpot/jinjava/releases/tag/jinjava-2.8.3) (in
    Docker) into `oracle/jinjava-results.json`, and `npm run oracle` renders the
-   same cases with **HubL**ocal and reports every difference. Today 456 of 481
+   same cases with **HubL**ocal and reports every difference. Today 492 of 517
    cases match. The other 25 are listed in `oracle/known-differences.json`;
    most are places where HubSpot itself differs from open-source Jinjava.
 2. **A real HubSpot portal.** `oracle/hubspot/run.ts` renders the same cases,
    plus HubSpot-only ones (`oracle/hubspot-cases.json`: HubDB, locales,
    includes, `format_currency_value`), on a test portal and records the output
    in `oracle/hubspot-results.json`. `npm run oracle:hubspot` compares against
-   it. Today 975 of 999 match. The 24 differences are listed in
+   it. Today 1015 of 1039 match. The 24 differences are listed in
    `oracle/hubspot/known-differences.json`: Java-object internals, locale data
    that Java and Node disagree on (a currency symbol, quarter names, zone
    names), portal data such as forms that **HubL**ocal doesn't have, and HTML
@@ -46,6 +46,11 @@ behave differently there.
 | `{% for x in range(6) if x is even %}` | filters the loop | nothing (it's read as an inline-if) |
 | `loop.depth` in a nested loop, `loop.parent` | 2, the parent loop | always 1; no `loop.parent` |
 | `{% if x %}{% continue %}after{% endif %}` | (loopcontrols) `after` is skipped | `after` prints: `break` and `continue` skip the rest of the loop body's own tags, but the tag around them finishes |
+| `{% for x in [1, 2] %}[{{ seen }}]{% set seen = x %}{% endfor %}` | `[][]` | `[][1]`: a `set` in the loop body lasts until the loop ends, then it's gone |
+| `{% set n = 1 %}{% for x in [1] %}{% set n = none %}{{ n }}{% endfor %}` | `None` | `1`: a none value in a loop or macro doesn't hide the outer variable |
+| `{% for x in [1, none] %}[{{ x }}]{% endfor %}` | `[1][None]` | `[1][null]`: once `x` has had a value, a none item prints `null`, counts as **true** and `is none` is false (`{% for x in [none] %}` alone gives an ordinary none) |
+| `{% for a, b in [[1, 2], [3]] %}` | an error | the whole page is blank |
+| `{% for a, b in [[1, 2], 7] %}{{ a }}{{ b }},{% endfor %}` | an error | `12,12,`: an item that isn't a list or a pair leaves the last values in place |
 | `{{ my_dict\|list }}` | the keys | `[{a=1, b=2}]`: a one-item list holding the dict |
 
 ### Operators
@@ -188,6 +193,8 @@ case `hs_bare_import` confirms that HubSpot does the same.
 | Filter | Jinja2 | HubL |
 |---|---|---|
 | `"a, b,,c"\|split(",")` | — | `[a, b, c]` (trims pieces, drops empty ones) |
+| `[true\|upper, ["a"]\|upper]` | `['TRUE', "['A']"]` | `[true, [a]]`: `upper`, `lower` and `capitalize` change only strings |
+| `"smith-jones (3rd)"\|title` | `Smith-Jones (3rd)` | `Smith-jones (3Rd)`: words end only at whitespace, and a word's first letter may follow digits |
 | `"The quick brown fox"\|truncate(12)` | `The quick...` | `The quick ...` |
 | `range(5)\|batch(2)` | `[[0,1],[2,3],[4]]` | `[[0, 1], [2, 3], [4, null]]` |
 | `range(5)\|slice(2)` | 2 slices | chunks of 2 |
@@ -267,6 +274,8 @@ too, with a warning:
 
 - `{% set a, b = [1, 2] %}`: more names than values.
 - `{% ifchanged %}` without a variable.
+- `{% for a, b in rows %}` when an item is a list with fewer values than names.
+  Inside a macro call or `|render`, only that call renders nothing.
 - `{% break %}` or `{% continue %}` that runs outside a `for` loop. The check
   happens when the tag runs: inside a macro called from a loop it's fine, and
   one under `{% if false %}` never runs. Inside a macro call or `|render` with

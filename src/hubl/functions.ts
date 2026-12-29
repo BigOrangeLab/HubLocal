@@ -5,7 +5,7 @@
 // HubSpot portal (the hf_* cases in oracle/hubspot-cases.json).
 
 import type { Environment, RenderContext } from '../core/environment.ts';
-import { isDict, isFloat, isNum, isString, isUndefined, JDouble, Kwargs, str, toStr, ZonedDate } from '../core/runtime.ts';
+import { isDict, isFloat, isNum, isString, isUndefined, NullLoopValue, JDouble, Kwargs, str, toStr, ZonedDate } from '../core/runtime.ts';
 import { dateParts } from '../core/dates.ts';
 
 /**
@@ -62,6 +62,7 @@ export const HUBL_OBJECT: unique symbol = Symbol('hublocal.hublObject');
 /** type(value): the Java-ish type name HubSpot prints. */
 export function typeName(v: unknown): string {
   if (v === null || v === undefined || isUndefined(v)) return 'null';
+  if (v instanceof NullLoopValue) return 'unknown';
   if (typeof v === 'object' && (v as { [HUBL_OBJECT]?: boolean })[HUBL_OBJECT]) return 'unknown';
   if (typeof v === 'boolean') return 'bool';
   if (isString(v)) return 'str';
