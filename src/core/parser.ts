@@ -64,6 +64,24 @@ export class ExprParser {
   }
   expectEnd(): void { if (!this.atEnd()) this.err(`Unexpected "${this.peek()!.value}"`); }
 
+  /**
+   * Whether Jinjava reads the parentheses just opened as a tuple. It looks
+   * ahead for a comma outside nested ( ) and [ ], but doesn't count { }, so a
+   * dict with two keys makes one too: ({'a': 1, 'b': 2}) is a list of one dict.
+   */
+  looksLikeTuple(): boolean {
+    let depth = 0;
+    for (let i = this.i; i < this.toks.length; i++) {
+      const t = this.toks[i];
+      if (t.type !== 'op') continue;
+      if (t.value === '(' || t.value === '[') depth++;
+      else if (depth === 0 && t.value === ')') return false;
+      else if (depth > 0 && (t.value === ')' || t.value === ']')) depth--;
+      else if (depth === 0 && t.value === ',') return true;
+    }
+    return false;
+  }
+
   /** Full expression including an unparenthesised tuple: `a, b`. */
   parseTupleOrExpr(): Expr {
     const first = this.parseExpr();
@@ -206,15 +224,17 @@ export class ExprParser {
         if (filtered) this.err('A test can\'t follow a filter: HubSpot fails to parse "x|filter is test" (an if takes its else branch). Put the filtered value in parentheses, (x|filter) is test, or set it into a variable first');
         this.i++;
         const negated = this.skipName('not');
-        let name = this.expectName();
-        // Allow multi-word aliases such as "is sameas"
+        // The comparison tests have symbol names too: x is == 2, x is >(2).
+        const symbol = ['==', '!=', '<=', '>=', '<', '>'].find((o) => this.isOp(o));
+        if (symbol) this.i++;
+        const name = symbol ?? this.expectName();
+        if (name === 'null') this.err('"null" isn\'t a test in HubL; use "is none"');
         const args: Expr[] = [];
         if (this.isOp('(')) {
           args.push(...this.parseCallArgs().args);
         } else if (this.startsPrimary()) {
           args.push(this.parsePostfix(this.parsePrimary()));
         }
-        if (name === 'none' || name === 'None' || name === 'null') name = 'none';
         expr = { type: 'Test', value: expr, name, args, negated };
       } else return expr;
     }
@@ -252,6 +272,7 @@ export class ExprParser {
       case 'op': {
         if (t.value === '(') {
           if (this.skipOp(')')) return { type: 'Tuple', items: [] };
+          const tuple = this.looksLikeTuple();
           const e = this.parseExpr();
           if (this.isOp(',')) {
             const items = [e];
@@ -263,7 +284,7 @@ export class ExprParser {
             return { type: 'Tuple', items };
           }
           this.expectOp(')');
-          return e;
+          return tuple ? { type: 'Tuple', items: [e], accidental: true } : e;
         }
         if (t.value === '[') {
           const items: Expr[] = [];

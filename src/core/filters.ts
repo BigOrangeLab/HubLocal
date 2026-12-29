@@ -5,6 +5,7 @@
 // documentation; behavior follows Jinjava where it differs from Jinja2.
 
 import { createHash } from 'node:crypto';
+import { addDecimal, decimalValue, divideDecimal, exactDecimal, multiplyDecimal, numberDecimal, parseDecimal, toFloat32, type Decimal } from './decimal.ts';
 import type { Filter, RenderContext } from './environment.ts';
 import {
   SafeString, markSafe, isUndefined, isNone, isDict, isString, str, toStr, toNumber, toList, length, repr,
@@ -14,7 +15,7 @@ import {
 import { ExpressionAbort } from './errors.ts';
 import { decodeEntities } from './entities.ts';
 import { re2Regex, javaReplacement } from './java.ts';
-import { ipaddr } from './ipaddr.ts';
+import { ipaddr, type IpFilter } from './ipaddr.ts';
 import { toDate, strftime, formatStyled, ROOT_LOCALE, parseWithPattern, strftimeToJava, addTime, diffTime, TIME_UNITS, zoneId, datePart, ownZone, addTimeIn, intlZone } from './dates.ts';
 
 type Args = unknown[];
@@ -47,6 +48,38 @@ function arg<T>(args: Args, kw: Kw, i: number, name: string, def: T): T | unknow
   if (Object.prototype.hasOwnProperty.call(kw, name)) return kw[name];
   if (i < args.length && !isUndefined(args[i])) return args[i];
   return def;
+}
+
+/** An argument as Jinjava hands it over: none and an undefined variable are both null, and a missing one is undefined. */
+function given(args: Args, kw: Kw, i: number, name: string): unknown {
+  if (Object.prototype.hasOwnProperty.call(kw, name)) return isNone(kw[name]) ? null : kw[name];
+  return i < args.length ? (isNone(args[i]) ? null : args[i]) : undefined;
+}
+
+/** Jinjava fails the expression when a filter gets fewer arguments than it needs (sweep_missing_args). */
+function needs(filter: string, args: Args, n: number, what: string): void {
+  if (args.length < n) throw new ExpressionAbort(`${filter} needs ${what}; HubSpot renders nothing without ${n === 1 ? 'it' : 'them'}`);
+}
+
+/** The value as text for a filter that only takes strings: Jinjava fails the expression for anything else. */
+function stringOnly(filter: string, v: unknown): string {
+  if (!isString(v)) throw new ExpressionAbort(`${filter} only takes text on HubSpot, and this is ${describeValue(v)}, so it renders nothing. Turn it into text first: value|string|${filter}`);
+  return str(v);
+}
+
+const describeValue = (v: unknown): string => (isNum(v) ? `the number ${toStr(v)}` : typeof v === 'boolean' ? `the boolean ${v}` : Array.isArray(v) ? 'a list' : isDict(v) ? 'a dict' : `"${toStr(v)}"`);
+
+/** new BigDecimal(value.toString()), or a failed expression. */
+function decimalOf(filter: string, v: unknown): Decimal {
+  const d = parseDecimal(toStr(v));
+  if (!d) throw new ExpressionAbort(`${filter}: ${describeValue(v)} isn't a number, so HubSpot renders nothing. Convert it first (value|int, value|float)`);
+  return d;
+}
+
+/** The left side of multiply and divide, read as the EL reads an operand: none and '' are 0, a double is exact. */
+function operandDecimal(filter: string, v: unknown): Decimal {
+  if (isNone(v) || (isString(v) && str(v) === '')) return { n: 0n, scale: 0 };
+  return (isNum(v) ? numberDecimal(v) : undefined) ?? decimalOf(filter, v);
 }
 
 const has = (args: Args, kw: Kw, i: number, name: string) => Object.prototype.hasOwnProperty.call(kw, name) || (i < args.length && !isUndefined(args[i]));
@@ -440,6 +473,8 @@ export function truncateHtml(html: string, len: number, end = '...', breakword =
   const open: string[] = [];
   let out = '';
   let count = 0;
+  // jsoup writes each run of whitespace as one space, except in <pre>, and none at either end.
+  const space = (s: string) => (open.includes('pre') || open.includes('textarea') ? s : s.replace(/[ \t\n\f\r]+/g, ' '));
   for (const t of htmlTokens(html)) {
     if (t.kind === 'other') { out += t.raw; continue; }
     if (t.kind === 'tag') {
@@ -451,14 +486,14 @@ export function truncateHtml(html: string, len: number, end = '...', breakword =
       out += t.raw;
       continue;
     }
-    if (count + t.text.length <= len) { out += escapeText(t.text); count += t.text.length; continue; }
+    if (count + t.text.length <= len) { out += space(escapeText(t.text)); count += t.text.length; continue; }
     let ptr = len - count;
     if (!breakword) ptr = movePointerToJustBeforeLastWord(ptr, t.text) - 1;
-    out += escapeText(t.text.slice(0, Math.max(0, ptr))) + end;
+    out += space(escapeText(t.text.slice(0, Math.max(0, ptr)))) + end;
     break;
   }
   for (let i = open.length - 1; i >= 0; i--) out += `</${open[i]}>`;
-  return out;
+  return out.replace(/^[ \t\n\f\r]+|[ \t\n\f\r]+$/g, '');
 }
 
 /** Jinjava's helper: walk back from `pointer` to just after the previous whitespace. */
@@ -579,33 +614,37 @@ function urlize(s: string, trimLen?: number, nofollow = false, target?: string):
   });
 }
 
-function wordwrap(s: string, width: number, breakLong = true, wrapstring = '\n'): string {
-  // Apache WordUtils (behind Jinjava's wordwrap) treats a width below 1 as 1.
-  width = Number.isFinite(width) && width >= 1 ? Math.floor(width) : 1;
-  const lines: string[] = [];
-  for (const para of s.split('\n')) {
-    let line = '';
-    for (let word of para.split(/ +/)) {
-      while (breakLong && word.length > width) {
-        if (line) { lines.push(line); line = ''; }
-        lines.push(word.slice(0, width));
-        word = word.slice(width);
-      }
-      if (!line) line = word;
-      else if (line.length + 1 + word.length <= width) line += ' ' + word;
-      else { lines.push(line); line = word; }
+/** Apache Commons Text's WordUtils.wrap, which knows only spaces (a newline is an ordinary character). */
+function wordwrap(s: string, width: number, breakLong = true): string {
+  if (width < 1) width = 1;
+  const out: string[] = [];
+  let at = 0;
+  while (at < s.length) {
+    const end = Math.min(at + width, s.length - 1);
+    if (s[at] === ' ' ) { at++; continue; }
+    if (s.length - at <= width) break;
+    const space = s.lastIndexOf(' ', end);
+    if (space > at) { out.push(s.slice(at, space)); at = space + 1; }
+    else if (breakLong) { out.push(s.slice(at, at + width)); at += width; }
+    else {
+      const next = s.indexOf(' ', at + width);
+      if (next < 0) break;
+      out.push(s.slice(at, next));
+      at = next + 1;
     }
-    lines.push(line);
   }
-  return lines.join(wrapstring);
+  out.push(s.slice(at));
+  return out.join('\n');
 }
 
 function filesizeformat(v: unknown, binary: boolean): string {
-  const bytes = num(v);
+  // NumberUtils.toFloat: anything that isn't a plain number is 0.
+  const text = isNone(v) ? '' : toStr(v);
+  const bytes = text.trim() && !Number.isNaN(Number(text)) ? Math.fround(Number(text)) : 0;
   const base = binary ? 1024 : 1000;
   const units = binary ? ['KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB', 'ZiB', 'YiB'] : ['KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
   if (bytes === 1) return '1 Byte';
-  if (bytes < base) return `${bytes} Bytes`;
+  if (bytes < base) return `${Math.trunc(bytes)} Bytes`;
   let unit = -1;
   let n = bytes;
   do { n /= base; unit++; } while (n >= base && unit < units.length - 1);
@@ -613,7 +652,102 @@ function filesizeformat(v: unknown, binary: boolean): string {
 }
 
 function sortKey(caseSensitive: boolean) {
-  return (v: unknown) => (!caseSensitive && isString(v) ? str(v).toLowerCase() : v);
+  return (v: unknown) => (!caseSensitive && typeof v === 'string' ? str(v).toLowerCase() : v);
+}
+
+/** A value as Jinjava's getAsUnquotedPyishString writes it: [3, 'b', null] and {'k': 1}, with text inside in quotes. */
+function pyish(v: unknown, depth = 0): string {
+  if (depth > 200) throw new ExpressionAbort('b64encode: the value is nested too deeply');
+  const inner = (x: unknown): string => (isString(x) ? `'${str(x).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'` 
+    // A dict inside another value is followed by a space.
+    : pyish(x, depth + 1) + (isDict(x) && !javaTypeOf(x) ? ' ' : ''));
+  if (isNone(v)) return '';
+  if (Array.isArray(v)) return `[${v.map((x) => (isNone(x) ? 'null' : inner(x))).join(', ')}]`;
+  if (isDict(v) && !javaTypeOf(v)) return `{${dictKeys(v).map((k) => { const x = dictGet(v, k); return `${inner(k)}: ${isNone(x) ? 'null' : inner(x)}`; }).join(', ')}}`;
+  return toStr(v);
+}
+
+type Charset = 'utf8' | 'latin1' | 'ascii' | 'utf16le' | 'utf16be' | 'utf16';
+const CHARSETS: Record<string, Charset> = { 'UTF-8': 'utf8', UTF8: 'utf8', 'ISO-8859-1': 'latin1', LATIN1: 'latin1', 'US-ASCII': 'ascii', ASCII: 'ascii', 'UTF-16LE': 'utf16le', 'UTF-16BE': 'utf16be', 'UTF-16': 'utf16' };
+
+function charset(filter: string, a: Args, kw: Kw): Charset {
+  const name = given(a, kw, 0, 'encoding');
+  if (isNone(name)) return 'utf8';
+  const cs = CHARSETS[toStr(name).toUpperCase()];
+  if (!cs) throw new ExpressionAbort(`${filter}: "${toStr(name)}" isn't an encoding it knows; use US-ASCII, ISO-8859-1, UTF-8, UTF-16BE, UTF-16LE or UTF-16`);
+  return cs;
+}
+
+function encodeText(s: string, cs: Charset): Buffer {
+  if (cs === 'ascii') return Buffer.from(s.replace(/[^\0-\x7f]/gu, '?'), 'latin1');
+  if (cs === 'latin1') return Buffer.from(s.replace(/[^\0-\xff]/gu, '?'), 'latin1');
+  if (cs === 'utf16be' || cs === 'utf16') return Buffer.from((cs === 'utf16' ? '\ufeff' : '') + s, 'utf16le').swap16();
+  return Buffer.from(s, cs);
+}
+
+function decodeText(b: Buffer, cs: Charset): string {
+  if (cs === 'ascii') return b.toString('latin1').replace(/[\x80-\xff]/g, '\ufffd');
+  if (cs === 'latin1') return b.toString('latin1');
+  if (cs === 'utf8') return b.toString('utf8');
+  // UTF-16 is big-endian unless a byte order mark says otherwise.
+  const little = cs === 'utf16le' || (cs === 'utf16' && b[0] === 0xff && b[1] === 0xfe);
+  const s = new TextDecoder(little ? 'utf-16le' : 'utf-16be', { ignoreBOM: cs !== 'utf16' }).decode(b);
+  return s;
+}
+
+/** A name that isn't a filter on HubSpot, which prints nothing for it. */
+const notAFilter = (name: string, hint: string): Filter => (_v, _a, _kw, ctx) => {
+  ctx.warn(`"${name}" isn't a filter on HubSpot, so it prints nothing; ${hint}`);
+  return undef(name);
+};
+
+function ipFilter(filter: IpFilter, v: unknown, a: Args, kw: Kw): unknown {
+  const fn = given(a, kw, 0, 'function');
+  if (isNone(v)) return false;
+  if (fn === null) throw new ExpressionAbort(`${filter}: the function's name is none (or an undefined variable); HubSpot renders nothing`);
+  return ipaddr(isString(v) ? str(v) : v, fn === undefined ? null : toStr(fn), filter);
+}
+
+/** What kind of value sort is comparing; HubL can't sort two kinds together. */
+const kindOf = (v: unknown): string => (isNum(v) ? 'number' : isString(v) ? 'string' : v instanceof Date ? 'date' : typeof v);
+
+/** The length truncate and truncatehtml read with Integer.parseInt: 255 when it isn't a whole number (even 8.0). */
+function truncateLength(v: unknown, filter: string, ctx: RenderContext): number {
+  if (v === undefined) return 255;
+  const n = javaInt(v, NaN);
+  if (!Number.isNaN(n)) return n;
+  ctx.warn(`${filter}: the length must be a whole number, got ${v === null ? 'none' : `"${toStr(v)}"`}, so HubSpot uses 255`);
+  return 255;
+}
+
+/** The end text of truncate and truncatehtml: a none one is the text "null". */
+const endText = (v: unknown): string => (v === undefined ? '...' : v === null ? 'null' : toStr(v));
+
+/** x^(1/n), corrected when a whole number is the exact root (1000^(1/3) is 9.999999999999998 in floating point). */
+function nthRoot(x: number, n: number): number {
+  const r = x ** (1 / n);
+  const whole = Math.round(r);
+  return whole ** n === x ? whole : r;
+}
+
+/** java.net.URLDecoder: "+" is a space, bad UTF-8 becomes U+FFFD, and a "%" without two hex digits is an error. */
+function javaUrlDecode(s: string): string {
+  const bad = /%(?![0-9a-fA-F]{2})/.exec(s);
+  if (bad) throw new ExpressionAbort(`urldecode: "${s.slice(bad.index, bad.index + 3)}" isn't a valid escape (a % needs two hex digits after it), so HubSpot renders nothing`);
+  return s.replace(/\+/g, ' ').replace(/(?:%[0-9a-fA-F]{2})+/g, (run) => Buffer.from(run.replaceAll('%', ''), 'hex').toString('utf8'));
+}
+
+/** The test select and reject apply; Jinjava checks its name even when the list is empty. */
+function testArg(filter: string, a: Args, i: number, ctx: RenderContext): string {
+  if (isNone(a[i])) throw new ExpressionAbort(`${filter} needs the name of a test, in quotes; HubSpot renders nothing without it`);
+  const name = toStr(a[i]);
+  if (!ctx.env.tests.has(name)) throw new ExpressionAbort(`${filter}: "${name}" isn't a test`);
+  return name;
+}
+
+function attrTest(filter: string, a: Args, ctx: RenderContext): string {
+  if (isNone(a[0])) throw new ExpressionAbort(`${filter} needs the attribute to look at, by position and in quotes; HubSpot renders nothing without it`);
+  return a.length > 1 ? testArg(filter, a, 1, ctx) : 'truthy';
 }
 
 /** Java-ish type names for pprint, which Jinjava formats as "(Type: value)". */
@@ -629,11 +763,6 @@ function javaType(v: unknown): string {
   if (v instanceof ZonedDate && v.java) return 'ZonedDateTime';
   if (v instanceof Date) return 'PyishDate';
   return 'Object';
-}
-
-function applyTest(ctx: RenderContext, item: unknown, testName: unknown, testArgs: Args): boolean {
-  if (isUndefined(testName) || testName === null) return isTruthy(item);
-  return ctx.callTest(toStr(testName), item, testArgs);
 }
 
 /** The time zone argument, or undefined when none is given (callers then use UTC). */
@@ -688,6 +817,7 @@ export function parseLocaleNumber(s: string, loc: string): number {
 
 /** plus_time / minus_time, with Jinjava's argument checks. */
 function shiftTime(v: unknown, a: unknown[], kw: Record<string, unknown>, ctx: RenderContext, filter: string, sign: 1 | -1): unknown {
+  needs(filter, a, 2, 'an amount and a unit, as in plus_time(1, "days")');
   const rawDiff = arg(a, kw, 0, 'diff', 0);
   const diffText = rawDiff === null || isUndefined(rawDiff) ? '0' : toStr(rawDiff).trim();
   if (!/^[-+]?\d+$/.test(diffText)) throw new ExpressionAbort(`${filter}: the amount must be a whole number, got "${diffText}"`);
@@ -713,12 +843,15 @@ function dateOrWarn(v: unknown, ctx: RenderContext, filter: string): Date | null
   return d;
 }
 
+/** Java's equals, as a Set uses it: 2 and 2.0 are different elements, and text marked |safe only equals itself. */
+const sameElement = (x: unknown, y: unknown): boolean => x === y || (!(x instanceof SafeString) && !(y instanceof SafeString)) && looseEquals(x, y) && (!isNum(x) || !isNum(y) || isFloat(x) === isFloat(y));
+
 function setOp(a: unknown, b: unknown, op: 'union' | 'intersect' | 'difference' | 'symdiff'): unknown[] {
   const la = toList(a);
   const lb = toList(b);
-  const inB = (x: unknown) => lb.some((y) => looseEquals(x, y));
-  const inA = (x: unknown) => la.some((y) => looseEquals(x, y));
-  const uniq = (xs: unknown[]) => xs.filter((x, i) => xs.findIndex((y) => looseEquals(x, y)) === i);
+  const inB = (x: unknown) => lb.some((y) => sameElement(x, y));
+  const inA = (x: unknown) => la.some((y) => sameElement(x, y));
+  const uniq = (xs: unknown[]) => xs.filter((x, i) => xs.findIndex((y) => sameElement(x, y)) === i);
   switch (op) {
     case 'union': return uniq([...la, ...lb]);
     case 'intersect': return uniq(la.filter(inB));
@@ -807,24 +940,31 @@ export const defaultFilters: Record<string, Filter> = {
       ctx.warn('trim: the value is empty (none or undefined), and on HubSpot none|trim gives the text "null", which prints and counts as true in an if. Test the value itself before trimming it ({% if value and value|trim %})');
       v = 'null';
     }
-    const chars = arg(a, kw, 0, 'chars', null);
-    if (chars === null) return keepSafe(v, toStr(v).trim());
-    const set = toStr(chars).replace(/[\]\\^-]/g, '\\$&');
-    return keepSafe(v, toStr(v).replace(new RegExp(`^[${set}]+|[${set}]+$`, 'g'), ''));
+    if (a.length || Object.keys(kw).length) ctx.warn('trim: HubL ignores the characters to trim; it always trims spaces. Use regex_replace to remove other characters');
+    // Java's String.trim: every character up to a space, and no other whitespace.
+    return keepSafe(v, toStr(v).replace(/^[\0- ]+/, '').replace(/(?<![\0- ])[\0- ]+$/, ''));
   },
   center: (v, a, kw) => {
     if (v === null || isUndefined(v)) return ''; // Jinjava returns null before reading the width
     const s = toStr(v);
     const w = bounded(javaInt(arg(a, kw, 0, 'width', 80), 80), 'center: width');
-    if (s.length >= w) return s;
+    if (s.length >= w) return keepSafe(v, s);
     const left = Math.floor((w - s.length) / 2);
-    return ' '.repeat(left) + s + ' '.repeat(w - s.length - left);
+    return keepSafe(v, ' '.repeat(left) + s + ' '.repeat(w - s.length - left));
   },
   replace: (v, a, kw) => {
+    if (isNone(v)) return null;
+    needs('replace', a, 2, 'the text to replace and what to put there');
     const s = toStr(v);
-    const old = toStr(arg(a, kw, 0, 'old', ''));
-    const nw = toStr(arg(a, kw, 1, 'new', ''));
-    const count = has(a, kw, 2, 'count') ? num(arg(a, kw, 2, 'count', -1)) : -1;
+    const from0 = given(a, kw, 0, 'old');
+    const to0 = given(a, kw, 1, 'new');
+    // StringUtils.replace leaves the text alone when either one is null.
+    if (from0 === null || to0 === null) return keepSafe(v, s);
+    const old = toStr(from0);
+    const nw = toStr(to0);
+    const limit = given(a, kw, 2, 'count');
+    const count = isNone(limit) ? -1 : javaInt(limit, NaN);
+    if (Number.isNaN(count)) throw new ExpressionAbort(`replace: the count must be a whole number, got "${toStr(limit)}"`);
     // Commons Lang's StringUtils.replace leaves the string alone when the search string is empty.
     if (old === '') return keepSafe(v, s);
     if (count < 0) return keepSafe(v, s.split(old).join(nw));
@@ -839,8 +979,14 @@ export const defaultFilters: Record<string, Filter> = {
     return keepSafe(v, out);
   },
   regex_replace: (v, a, kw) => {
-    const pattern = toStr(arg(a, kw, 0, 'regex', ''));
-    const repl = toStr(arg(a, kw, 1, 'new', ''));
+    needs('regex_replace', a, 2, 'a pattern and a replacement');
+    const pattern0 = given(a, kw, 0, 'regex');
+    const repl0 = given(a, kw, 1, 'new');
+    if (pattern0 === null || repl0 === null) throw new ExpressionAbort('regex_replace: the pattern and the replacement can\'t be none (or an undefined variable); HubSpot renders nothing');
+    if (isNone(v)) return null;
+    const text = stringOnly('regex_replace', v);
+    const pattern = toStr(pattern0);
+    const repl = toStr(repl0);
     // RE2 regex syntax ((?i), \Q...\E, no backreferences or lookaround) and
     // Java replacements ($0, \$), as on HubSpot.
     let re: RegExp;
@@ -851,9 +997,13 @@ export const defaultFilters: Record<string, Filter> = {
     try { replacer = javaReplacement(repl, re); } catch (e) {
       throw new ExpressionAbort(`regex_replace: bad replacement "${repl}": ${(e as Error).message}. Write \\$ for a literal $`);
     }
-    return keepSafe(v, toStr(v).replace(re, replacer));
+    return keepSafe(v, text.replace(re, replacer));
   },
-  cut: (v, a, kw) => keepSafe(v, toStr(v).split(toStr(arg(a, kw, 0, 'to_remove', ''))).join('')),
+  cut: (v, a, kw) => {
+    needs('cut', a, 1, 'the text to remove');
+    const gone = toStr(given(a, kw, 0, 'to_remove'));
+    return keepSafe(v, gone ? toStr(v).split(gone).join('') : toStr(v));
+  },
   split: (v, a, kw) => {
     // Without a separator (or with none) Jinjava splits on any whitespace.
     const given = arg(a, kw, 0, 'separator', null);
@@ -861,29 +1011,46 @@ export const defaultFilters: Record<string, Filter> = {
     if (sep === '') throw new ExpressionAbort('split: the separator can\'t be empty; use |list to get the characters');
     return guavaSplit(toStr(v), sep, javaInt(arg(a, kw, 1, 'limit', 0), 0));
   },
-  truncate: (v, a, kw) => {
+  truncate: (v, a, kw, ctx) => {
     if (!isString(v)) return v;
-    return keepSafe(v, truncate(str(v), num(arg(a, kw, 0, 'length', 255)), javaBool(arg(a, kw, 1, 'killwords', false)), toStr(arg(a, kw, 2, 'end', '...'))));
+    return keepSafe(v, truncate(str(v), truncateLength(given(a, kw, 0, 'length'), 'truncate', ctx), javaBool(arg(a, kw, 1, 'killwords', false)), endText(given(a, kw, 2, 'end'))));
   },
   // Safe only when the value was (ae_html_filters, on Jinjava and HubSpot).
-  truncatehtml: (v, a, kw) => keepSafe(v, truncateHtml(toStr(v), num(arg(a, kw, 0, 'length', 255)), toStr(arg(a, kw, 1, 'end', '...')), isTruthy(arg(a, kw, 2, 'breakword', false)))),
+  truncatehtml: (v, a, kw, ctx) => {
+    if (!isString(v)) return v;
+    return keepSafe(v, truncateHtml(str(v), truncateLength(given(a, kw, 0, 'length'), 'truncatehtml', ctx), endText(given(a, kw, 1, 'end')), javaBool(arg(a, kw, 2, 'breakword', false))));
+  },
   // Jinjava has a CloseHtmlFilter but never registers it, so on HubSpot
+  // Filters other template languages have, which HubL doesn't: they print
+  // nothing on HubSpot, so they do here, with a pointer to what works.
+  sha256: notAFilter('sha256', 'md5 is the only hash HubL has'),
+  base64encode: notAFilter('base64encode', 'use b64encode'),
+  base64decode: notAFilter('base64decode', 'use b64decode'),
   // closehtml is an unknown filter and prints nothing (f_closehtml).
   closehtml: (_v, _a, _kw, ctx) => {
     ctx.warn('"closehtml" isn\'t a filter on HubSpot (Jinjava never registers it), so it prints nothing. Close the tags in the template, or use truncatehtml, which closes the tags it cuts');
     return undef('closehtml');
   },
-  striptags: (v) => striptags(toStr(v)),
-  wordcount: (v) => (toStr(v).match(/\S+/g) ?? []).length,
-  wordwrap: (v, a, kw) => wordwrap(toStr(v), javaInt(arg(a, kw, 0, 'width', 79), 79), isTruthy(arg(a, kw, 1, 'break_long_words', true)), toStr(arg(a, kw, 2, 'wrapstring', '\n'))),
+  striptags: (v) => keepSafe(v, striptags(toStr(v))),
+  // Java's \w+ with UNICODE_CHARACTER_CLASS: "well-known" is two words and "it's" is two (f_wordcount_words).
+  wordcount: (v) => (toStr(v).match(/[\p{Alphabetic}\p{M}\p{Nd}\p{Pc}\u200c\u200d]+/gu) ?? []).length,
+  // Jinjava has no wrapstring: it always breaks with a newline.
+  wordwrap: (v, a, kw, ctx) => {
+    if (a.length > 2) ctx.warn('wordwrap: HubL ignores the third argument and always wraps with a newline; use |replace("\\n", "<br>") after it');
+    return keepSafe(v, wordwrap(toStr(v), javaInt(arg(a, kw, 0, 'width', 79), 79), javaBool(arg(a, kw, 1, 'break_long_words', true))));
+  },
   indent: (v, a, kw) => {
-    const w = arg(a, kw, 0, 'width', 4);
-    // A negative width indents by nothing, as StringUtils.repeat does.
-    const first = isTruthy(arg(a, kw, 1, 'indentfirst', isTruthy(kw.first)));
+    for (const k of Object.keys(kw)) if (k !== 'width' && k !== 'indentfirst') throw new ExpressionAbort(`indent: there's no argument named "${k}"; use width and indentfirst`);
+    if (a.length > 2) throw new ExpressionAbort('indent takes at most two arguments; HubSpot renders nothing with more');
+    const w = given(a, kw, 0, 'width');
+    const width = w === undefined ? 4 : isNum(w) ? num(w) : isString(w) && /^[-+]?\d+(\.\d+)?$/.test(str(w)) ? Number(str(w)) : NaN;
+    if (Number.isNaN(width)) throw new ExpressionAbort(`indent: the width must be a number of spaces, got ${w === null ? 'none' : `"${toStr(w)}"`}; HubSpot renders nothing`);
+    const first = isTruthy(arg(a, kw, 1, 'indentfirst', false));
     const lines = toStr(v).split('\n');
     // Only bound the width when some line will actually be indented.
     if (!first && lines.length < 2) return toStr(v);
-    const pad = typeof w === 'string' ? w : ' '.repeat(Math.max(0, Math.trunc(bounded(num(w, 4), 'indent: width'))));
+    // A negative width indents by nothing, as StringUtils.repeat does.
+    const pad = ' '.repeat(Math.max(0, Math.trunc(bounded(width, 'indent: width'))));
     // Blank lines are indented too (Guava's splitter keeps them).
     return lines.map((l, i) => (i === 0 && !first ? l : pad + l)).join('\n');
   },
@@ -895,7 +1062,8 @@ export const defaultFilters: Record<string, Filter> = {
   // Java's Objects.toString: none (and an undefined name) is "null" (f_string_none).
   string: (v) => (v instanceof SafeString ? v : isNone(v) ? 'null' : toStr(v)),
   // Strings work in UTF-16 code units, as in Java.
-  reverse: (v) => (isString(v) ? keepSafe(v, str(v).split('').reverse().join('')) : [...toList(v)].reverse()),
+  // Anything but a list or a string, a dict too, comes back as it is.
+  reverse: (v) => (isString(v) ? keepSafe(v, str(v).split('').reverse().join('')) : Array.isArray(v) ? [...v].reverse() : v instanceof Set ? [...v].reverse() : v),
 
   // ---- escaping ---------------------------------------------------------
   safe: (v) => markSafe(v),
@@ -911,18 +1079,23 @@ export const defaultFilters: Record<string, Filter> = {
   escape_html: (v) => keepSafe(v, escapeHtml(toStr(v))),
   forceescape: (v) => keepSafe(v, escapeHtml(toStr(v))),
   escape_attr: (v) => keepSafe(v, toStr(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&#34;').replace(/'/g, '&#39;')),
-  escapejs: (v) => escapeJs(toStr(v)),
-  escape_js: (v) => escapeJsHex(toStr(v)),
-  escapejson: (v) => escapeJson(toStr(v)),
-  escape_json: (v) => escapeJson(toStr(v)),
-  escape_jinjava: (v) => toStr(v).replace(/\{/g, '&lbrace;').replace(/\}/g, '&rbrace;'),
-  unescape_html: (v) => unescapeHtml(toStr(v)),
-  urlencode: (v) => {
+  escapejs: (v) => keepSafe(v, escapeJs(toStr(v))),
+  escape_js: (v) => keepSafe(v, escapeJsHex(toStr(v))),
+  escapejson: (v) => keepSafe(v, escapeJson(toStr(v))),
+  escape_json: notAFilter('escape_json', 'use escapejson, without the underscore'),
+  escape_jinjava: (v) => keepSafe(v, toStr(v).replace(/\{/g, '&lbrace;').replace(/\}/g, '&rbrace;')),
+  unescape_html: (v) => keepSafe(v, unescapeHtml(toStr(v))),
+  urlencode: (v, a) => {
+    if (isNone(v) && a.length) return javaUrlEncode(toStr(a[0]));
     if (isDict(v)) return dictKeys(v).map((k) => `${javaUrlEncode(k)}=${javaUrlEncode(toStr(dictGet(v, k)))}`).join('&');
-    return javaUrlEncode(toStr(v));
+    return keepSafe(v, javaUrlEncode(toStr(v)));
   },
-  escape_url: (v) => escapeUrl(v),
-  urldecode: (v) => { try { return decodeURIComponent(toStr(v).replace(/\+/g, ' ')); } catch { return toStr(v); } },
+  escape_url: (v) => keepSafe(v, toStr(escapeUrl(v))),
+  urldecode: (v, a) => {
+    if (isNone(v) && a.length) return javaUrlDecode(toStr(a[0]));
+    if (isDict(v)) return dictKeys(v).map((k) => `${javaUrlDecode(k)}=${javaUrlDecode(toStr(dictGet(v, k)))}`).join('&');
+    return javaUrlDecode(toStr(v));
+  },
   xmlattr: (v, a, kw, ctx) => {
     const autospace = javaBool(arg(a, kw, 0, 'autospace', true));
     if (!isDict(v)) return v;
@@ -936,7 +1109,8 @@ export const defaultFilters: Record<string, Filter> = {
       if (k === '' || /[\s"'<>\/=`]/.test(k)) { ctx.warn(`xmlattr: skipped "${k}", which isn't a valid attribute name`); continue; }
       parts.push(`${k}="${escapeXml(toStr(dictGet(v, k)))}"`);
     }
-    return new SafeString((autospace ? ' ' : '') + parts.join('\n'));
+    // Plain text, as in Jinjava: inside autoescape, its quotes are escaped.
+    return (autospace ? ' ' : '') + parts.join('\n');
   },
 
   // ---- numbers ----------------------------------------------------------
@@ -949,14 +1123,20 @@ export const defaultFilters: Record<string, Filter> = {
     const n = parseLocaleNumber(s, defaultLocale(ctx));
     return Number.isNaN(n) ? def : Math.trunc(n);
   },
+  // A 32-bit float, as Jinjava's FloatFilter gives: see toFloat32.
   float: (v, a, kw, ctx) => {
     const def = num(arg(a, kw, 0, 'default', 0));
-    if (isNum(v)) return dbl(num(v));
-    if (v === null || isUndefined(v)) return dbl(def);
+    if (isNum(v)) return toFloat32(num(v));
+    if (v === null || isUndefined(v)) return toFloat32(def);
     const n = parseLocaleNumber(toStr(v), defaultLocale(ctx));
-    return dbl(Number.isNaN(n) ? def : n);
+    return toFloat32(Number.isNaN(n) ? def : n);
   },
-  abs: (v) => (isFloat(v) ? dbl(Math.abs(num(v))) : Math.abs(num(v))),
+  abs: (v) => {
+    if (isNone(v)) return null;
+    if (isNum(v) && !(v instanceof JDouble && v.text !== undefined)) return isFloat(v) ? dbl(Math.abs(num(v))) : Math.abs(num(v));
+    const d = decimalOf('abs', v);
+    return decimalValue(d.n < 0n ? { n: -d.n, scale: d.scale } : d);
+  },
   round: (v, a, kw) => {
     // Jinjava returns a BigDecimal with the requested scale: 9.5|round(2) is "9.50", 2.5|round is "3".
     // Jinjava gives null for none, and fails the expression for anything that isn't a number.
@@ -991,31 +1171,53 @@ export const defaultFilters: Record<string, Filter> = {
     const r = roundTo(num(v), Math.min(precision, 15), method);
     return precision === 0 ? r : new JDouble(r, bounded(precision, 'round: precision'));
   },
-  add: (v, a, kw) => num(v) + num(arg(a, kw, 0, 'addend', 0)),
-  multiply: (v, a, kw) => {
-    const m = arg(a, kw, 0, 'multiplier', 1);
-    const r = num(v) * num(m);
-    return isFloat(v) || isFloat(m) ? dbl(r) : r;
+  // add, multiply, divide and sum are BigDecimal arithmetic on HubSpot, so
+  // 0.1|add(0.2) is 0.3, though 0.1 + 0.2 isn't.
+  add: (v, a, kw) => {
+    if (isNone(v)) return null;
+    needs('add', a, 1, 'the number to add');
+    const base = decimalOf('add', v);
+    const addend = given(a, kw, 0, 'addend');
+    return decimalValue(addend === null ? base : addDecimal(base, decimalOf('add', addend)));
   },
-  divide: (v, a, kw, ctx) => {
-    // Jinjava divides as BigDecimal with the dividend's scale, rounding half-up.
-    const d = num(arg(a, kw, 0, 'divisor', 1));
-    if (d === 0) { ctx.warn('divide: division by zero'); return v; }
-    const scale = typeof v === 'number' && !Number.isInteger(v) ? (String(v).split('.')[1] ?? '').length : 0;
-    const f = 10 ** scale;
-    const q = num(v) / d;
-    return Math.sign(q) * Math.round(Math.abs(q) * f + Number.EPSILON) / f;
+  multiply: (v, a) => {
+    needs('multiply', a, 1, 'the number to multiply by');
+    if (isNone(a[0])) return v;
+    const by = decimalOf('multiply', a[0]);
+    return decimalValue(multiplyDecimal(operandDecimal('multiply', v), by));
   },
-  divisible: (v, a, kw) => { const d = num(arg(a, kw, 0, 'divisor', 1)); return d !== 0 && num(v) % d === 0; },
+  divide: (v, a) => {
+    // The result has the dividend's decimals, rounded half up: 7|divide(2) is 4.
+    needs('divide', a, 1, 'the number to divide by');
+    if (isNone(a[0])) return v;
+    const by = decimalOf('divide', a[0]);
+    const n = operandDecimal('divide', v);
+    if (by.n === 0n) throw new ExpressionAbort('divide: division by zero; HubSpot renders nothing');
+    return decimalValue(divideDecimal(n, by));
+  },
+  divisible: (v, a, kw) => {
+    if (!isNum(v)) return false; // text too: '8'|divisible(4) is false
+    needs('divisible', a, 1, 'the number to divide by');
+    const by = given(a, kw, 0, 'divisor');
+    const text = toStr(by);
+    if (!/^[-+]?\d+$/.test(text) || Number(text) === 0) throw new ExpressionAbort(`divisible: the divisor must be a whole number other than 0, got ${by === null ? 'none' : `"${text}"`}; HubSpot renders nothing`);
+    return Math.trunc(num(v)) % Number(text) === 0;
+  },
   log: (v, a, kw) => {
     const base = has(a, kw, 0, 'base') ? num(arg(a, kw, 0, 'base', Math.E)) : Math.E;
     return dbl(Math.log(num(v)) / Math.log(base));
   },
   root: (v, a, kw) => {
-    const n = num(arg(a, kw, 0, 'root', 2), 2);
-    return dbl(n === 2 ? Math.sqrt(num(v)) : Math.round(num(v) ** (1 / n) * 1e12) / 1e12);
+    const r = given(a, kw, 0, 'root');
+    const n = isNone(r) ? 2 : isNum(r) ? num(r) : /^\s*$/.test(toStr(r)) ? NaN : Number(toStr(r));
+    if (Number.isNaN(n)) throw new ExpressionAbort(`root: "${toStr(r)}" isn't a number; HubSpot renders nothing`);
+    if (!isNum(v) && !isString(v)) return v;
+    // Text gives a 50-digit BigDecimal on HubSpot; here it's a double (known difference).
+    const x = isNum(v) ? num(v) : Number(decimalValue(decimalOf('root', v)));
+    if (!(x > 0) || !(n > 0)) throw new ExpressionAbort(`root: HubSpot only takes the root of a number above 0 (and by a number above 0), got ${toStr(v)}`);
+    return dbl(n === 2 ? Math.sqrt(x) : n === 3 ? Math.cbrt(x) : nthRoot(x, n));
   },
-  filesizeformat: (v, a, kw) => filesizeformat(v, isTruthy(arg(a, kw, 0, 'binary', false))),
+  filesizeformat: (v, a, kw) => filesizeformat(v, javaBool(arg(a, kw, 0, 'binary', false))),
   format_number: (v, a, kw, ctx) => {
     // Jinjava (FormatNumberFilter) uses Locale.forLanguageTag, which turns an
     // ill-formed tag ("de_DE", or "1" from format_number(decimal_precision=1),
@@ -1068,12 +1270,8 @@ export const defaultFilters: Record<string, Filter> = {
     if (opts.maximumFractionDigits !== undefined && opts.minimumFractionDigits === undefined) opts.minimumFractionDigits = Math.min(2, opts.maximumFractionDigits);
     try { return new Intl.NumberFormat(loc, opts).format(num(v)); } catch { return toStr(v); }
   },
-  bool: (v) => {
-    if (typeof v === 'boolean') return v;
-    if (typeof v === 'number') return v !== 0;
-    const s = toStr(v).trim().toLowerCase();
-    return s === 'true' || s === '1' || s === 'yes' || s === 'on';
-  },
+  // Only true, 1 and the words true, on, yes, y and t: 2|bool and 1.0|bool are false.
+  bool: (v) => typeof v === 'boolean' ? v : javaBool(isNone(v) ? '' : toStr(v)),
 
   // ---- sequences --------------------------------------------------------
   length: (v) => length(v),
@@ -1083,7 +1281,8 @@ export const defaultFilters: Record<string, Filter> = {
   // A dict, number or other single value becomes a one-item list, as in Jinjava.
   list: (v) => (isString(v) ? str(v).split('') : v === null || isUndefined(v) ? v : isDict(v) || typeof v === 'number' || typeof v === 'boolean' || v instanceof JDouble ? [v] : [...toList(v)]),
   join: (v, a, kw) => {
-    const sep = toStr(arg(a, kw, 0, 'd', arg(a, kw, 0, 'separator', '')));
+    const sepArg = a.length ? a[0] : kw.d ?? kw.separator ?? '';
+    const sep = isNone(sepArg) ? 'null' : toStr(sepArg); // a none separator prints as text
     const attr = arg(a, kw, 1, 'attribute', null);
     const items = toList(v).map((x) => (attr !== null ? getPath(x, attr) : x));
     const anyUnsafe = items.some((x) => !(x instanceof SafeString));
@@ -1091,8 +1290,9 @@ export const defaultFilters: Record<string, Filter> = {
     return anyUnsafe ? out : new SafeString(out);
   },
   sort: (v, a, kw) => {
-    const reverse = isTruthy(arg(a, kw, 0, 'reverse', false));
-    const cs = isTruthy(arg(a, kw, 1, 'case_sensitive', false));
+    if (isNone(v)) return null;
+    const reverse = javaBool(arg(a, kw, 0, 'reverse', false));
+    const cs = javaBool(arg(a, kw, 1, 'case_sensitive', false));
     const attr = arg(a, kw, 2, 'attribute', null);
     const key = sortKey(cs);
     const items = [...toList(v)];
@@ -1110,16 +1310,21 @@ export const defaultFilters: Record<string, Filter> = {
     };
     // Its comparator (ObjectComparator) only compares two Comparable values and calls anything else
     // equal, so dicts, lists and dict items (Map.Entry) keep their input order, reverse or not.
-    const uncomparable = (k: unknown) => isDict(k) || Array.isArray(k) || k instanceof MapEntry;
+    const uncomparable = (k: unknown) => isDict(k) || Array.isArray(k) || k instanceof MapEntry || k instanceof SafeString;
     items.sort((x, y) => {
       const kx = sortKeyOf(x);
       const ky = sortKeyOf(y);
-      return uncomparable(kx) || uncomparable(ky) ? 0 : dir * compare(kx, ky);
+      if (uncomparable(kx) || uncomparable(ky)) return 0;
+      // Java's compareTo fails across types. It fails for 1 and 2.5 too (a Long and a Double), but here
+      // whole numbers in local data may stand for doubles on HubSpot, so numbers always compare.
+      if (kindOf(kx) !== kindOf(ky)) throw new ExpressionAbort(`sort: HubL can't sort ${kindOf(kx)}s and ${kindOf(ky)}s together; convert them to one type first, e.g. |map('string')`);
+      return dir * compare(kx, ky);
     });
     return items;
   },
   dictsort: (v, a, kw, ctx) => {
-    const cs = isTruthy(arg(a, kw, 0, 'case_sensitive', false));
+    if (!isDict(v) && !(v instanceof Map)) return v;
+    const cs = javaBool(arg(a, kw, 0, 'case_sensitive', false));
     const byValue = toStr(arg(a, kw, 1, 'by', 'key')).toLowerCase() === 'value';
     // Jinjava's dictsort has no reverse argument: a third argument is ignored.
     if (isTruthy(arg(a, kw, 2, 'reverse', false))) {
@@ -1128,24 +1333,37 @@ export const defaultFilters: Record<string, Filter> = {
     const key = sortKey(cs);
     const items = dictKeys(v).map((k) => [k, dictGet(v, k)] as [string, unknown]);
     items.sort((x, y) => compare(key(byValue ? x[1] : x[0]), key(byValue ? y[1] : y[0])));
-    return items;
+    // Each pair is a Map.Entry (pair.key, pair.value), which prints as key=value.
+    return items.map(([k, x]) => new MapEntry(k, x));
   },
   unique: (v, a, kw) => {
     const attr = arg(a, kw, 0, 'attr', arg(a, kw, 0, 'attribute', null));
     const seen: unknown[] = [];
     return toList(v).filter((x) => {
       const k = attr !== null ? getPath(x, attr) : x;
-      if (seen.some((s) => looseEquals(s, k))) return false;
+      if (seen.some((s) => sameElement(s, k))) return false;
       seen.push(k);
       return true;
     });
   },
-  sum: (v, a, kw) => {
-    const attr = arg(a, kw, 0, 'attribute', null);
-    const start = arg(a, kw, 1, 'start', 0);
-    const items = toList(v).map((x) => (attr !== null ? getPath(x, attr) : x));
-    const total = items.reduce<number>((acc, x) => acc + num(x), num(start));
-    return items.some(isFloat) || isFloat(start) ? dbl(total) : total;
+  sum: (v, a, kw, ctx) => {
+    // The first argument is the number to start from; the attribute is only read by name.
+    const attr = isNone(kw.attribute) ? null : kw.attribute;
+    if (kw.start !== undefined) ctx.warn('sum: HubL ignores start=; pass the starting number first, as in sum(10, attribute="price")');
+    let total: Decimal = { n: 0n, scale: 0 };
+    if (a.length) {
+      if (isNone(a[0])) throw new ExpressionAbort('sum: the starting number is none (or an undefined variable); HubSpot renders nothing');
+      const start = parseDecimal(toStr(a[0]));
+      if (start) total = addDecimal(total, start);
+      else ctx.warn(`sum: the first argument is the number to start from, and "${toStr(a[0])}" isn't one, so HubSpot ignores it. To add up an attribute, write sum(attribute="${toStr(a[0])}")`);
+    }
+    for (const item of toList(v)) {
+      const x = attr === null ? item : getPath(item, attr);
+      // Anything that isn't a number counts as 0.
+      const d = isNone(x) ? undefined : isNum(x) ? exactDecimal(num(x)) : parseDecimal(toStr(x));
+      if (d) total = addDecimal(total, d);
+    }
+    return decimalValue(total);
   },
   batch: (v, a, kw) => {
     // Read like NumberUtils.toInt (2.5 or a value past int range is 0); a negative size is one unpadded row.
@@ -1162,6 +1380,7 @@ export const defaultFilters: Record<string, Filter> = {
   },
   // Jinjava's slice splits into chunks of N items (not N chunks, as Jinja2 does).
   slice: (v, a, kw, ctx) => {
+    needs('slice', a, 1, 'the number of items in each slice');
     const items = toList(v);
     const fills = has(a, kw, 1, 'fill_with');
     // Read like NumberUtils.toInt (2.5 is the default, 3); must be positive; capped at 1000, as in Jinjava.
@@ -1181,32 +1400,36 @@ export const defaultFilters: Record<string, Filter> = {
     return out;
   },
   groupby: (v, a, kw) => {
-    const attr = arg(a, kw, 0, 'attribute', '');
-    const groups: Array<{ grouper: unknown; list: unknown[] }> = [];
+    needs('groupby', a, 1, 'the attribute to group by');
+    const attr = toStr(given(a, kw, 0, 'attribute'));
+    // Jinjava groups by the attribute's text, so 1 and '1' are one group, and none is "null".
+    const groups = new Map<string, unknown[]>();
     for (const x of toList(v)) {
       const k = getPath(x, attr);
-      let g = groups.find((gg) => looseEquals(gg.grouper, k));
-      if (!g) { g = { grouper: k, list: [] }; groups.push(g); }
-      g.list.push(x);
+      const grouper = isNone(k) ? 'null' : toStr(k);
+      const list = groups.get(grouper);
+      if (list) list.push(x); else groups.set(grouper, [x]);
     }
-    return groups.map((g) => Object.assign(g, { items: g.list }));
+    return [...groups].map(([grouper, list]) => ({ grouper, list, items: list }));
   },
   map: (v, a, kw, ctx) => {
     const items = toList(v);
-    if (kw.attribute !== undefined) {
-      const def = kw.default;
-      return items.map((x) => { const r = getPath(x, kw.attribute); return isUndefined(r) && def !== undefined ? def : r; });
+    if (!a.length && !Object.keys(kw).length) throw new ExpressionAbort('map needs the name of a filter or an attribute; HubSpot renders nothing without it');
+    if (Object.prototype.hasOwnProperty.call(kw, 'attribute')) {
+      if (isNone(kw.attribute)) throw new ExpressionAbort('map: the attribute is none (or an undefined variable); HubSpot renders nothing');
+      if (kw.default !== undefined) ctx.warn('map: HubL ignores default=; an item without the attribute gives none');
+      return items.map((x) => getPath(x, kw.attribute));
     }
-    if (!a.length) return items;
+    if (isNone(a[0])) throw new ExpressionAbort('map: the name of the filter or attribute is none (or an undefined variable; it needs quotes, as in map("name")); HubSpot renders nothing');
     const name = toStr(a[0]);
     // map('upper') applies a filter; a name that isn't a filter reads that attribute.
     if (!ctx.env.filters.has(name)) return items.map((x) => getPath(x, name));
     return items.map((x) => ctx.callFilter(name, x, a.slice(1), {}));
   },
-  select: (v, a, _kw, ctx) => toList(v).filter((x) => applyTest(ctx, x, a[0], a.slice(1))),
-  reject: (v, a, _kw, ctx) => toList(v).filter((x) => !applyTest(ctx, x, a[0], a.slice(1))),
-  selectattr: (v, a, kw, ctx) => toList(v).filter((x) => applyTest(ctx, getPath(x, a[0] ?? kw.attr), a[1] ?? kw.exp_test, a.slice(2))),
-  rejectattr: (v, a, kw, ctx) => toList(v).filter((x) => !applyTest(ctx, getPath(x, a[0] ?? kw.attr), a[1] ?? kw.exp_test, a.slice(2))),
+  select: (v, a, _kw, ctx) => { const t = testArg('select', a, 0, ctx); return toList(v).filter((x) => ctx.callTest(t, x, a.slice(1))); },
+  reject: (v, a, _kw, ctx) => { const t = testArg('reject', a, 0, ctx); return toList(v).filter((x) => !ctx.callTest(t, x, a.slice(1))); },
+  selectattr: (v, a, _kw, ctx) => { const t = attrTest('selectattr', a, ctx); return toList(v).filter((x) => ctx.callTest(t, getPath(x, a[0]), a.slice(2))); },
+  rejectattr: (v, a, _kw, ctx) => { const t = attrTest('rejectattr', a, ctx); return toList(v).filter((x) => !ctx.callTest(t, getPath(x, a[0]), a.slice(2))); },
   attr: (v, a, kw) => getPath(v, arg(a, kw, 0, 'name', '')),
   random: (v) => { const l = toList(v); return l.length ? l[Math.floor(Math.random() * l.length)] : undef('random'); },
   shuffle: (v) => {
@@ -1214,10 +1437,10 @@ export const defaultFilters: Record<string, Filter> = {
     for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
     return l;
   },
-  union: (v, a) => setOp(v, a[0], 'union'),
-  intersect: (v, a) => setOp(v, a[0], 'intersect'),
-  difference: (v, a) => setOp(v, a[0], 'difference'),
-  symmetric_difference: (v, a) => setOp(v, a[0], 'symdiff'),
+  union: (v, a) => { needs('union', a, 1, 'the other list'); return setOp(v, a[0], 'union'); },
+  intersect: (v, a) => { needs('intersect', a, 1, 'the other list'); return setOp(v, a[0], 'intersect'); },
+  difference: (v, a) => { needs('difference', a, 1, 'the other list'); return setOp(v, a[0], 'difference'); },
+  symmetric_difference: (v, a) => { needs('symmetric_difference', a, 1, 'the other list'); return setOp(v, a[0], 'symdiff'); },
 
   // ---- data -------------------------------------------------------------
   default: (v, a, kw) => {
@@ -1225,25 +1448,41 @@ export const defaultFilters: Record<string, Filter> = {
     for (const k of Object.keys(kw)) {
       if (k !== 'default_value' && k !== 'truthy') throw new ExpressionAbort(`default: there's no argument named "${k}"; write default(value, true) or default(value, truthy=true)`);
     }
-    const def = arg(a, kw, 0, 'default_value', '');
-    const boolean = isTruthy(arg(a, kw, 1, 'truthy', false));
-    if (boolean ? !isTruthy(v) : isUndefined(v) || v === null) return def;
-    return v;
+    const def = given(a, kw, 0, 'default_value');
+    if (a.length > 2) throw new ExpressionAbort('default takes at most two arguments; HubSpot renders nothing with more');
+    if (def === undefined) throw new ExpressionAbort('default needs the value to use; HubSpot renders nothing without it');
+    if (javaBool(arg(a, kw, 1, 'truthy', false)) ? isTruthy(v) : !isNone(v)) return v;
+    // Anything but a list or dict comes back as text: (x|default(5)) + 1 is "51" (f_default_text).
+    return def === null || Array.isArray(def) || typeof def === 'object' && !isString(def) && !isNum(def) && !(def instanceof Date) || typeof def === 'function' ? def : toStr(def);
   },
   d: (v, a, kw, ctx) => defaultFilters.default(v, a, kw, ctx),
-  tojson: (v) => toJson(v),
-  fromjson: (v, _a, _kw, ctx) => { try { return JSON.parse(toStr(v)); } catch (e) { ctx.warn(`fromjson: ${(e as Error).message}`); return undef('fromjson'); } },
+  tojson: (v) => keepSafe(v, toJson(v)),
+  fromjson: (v) => {
+    if (isNone(v)) return null;
+    const text = stringOnly('fromjson', v);
+    // A number written with a point or an exponent is a Double: {"a": 1.0} prints as {a=1.0}.
+    const revive = (_k: string, x: unknown, c?: { source?: string }) => (typeof x === 'number' && /[.eE]/.test(c?.source ?? '') ? dbl(x) : x);
+    try { return JSON.parse(text, revive); } catch (e) { throw new ExpressionAbort(`fromjson: the text isn't valid JSON (${(e as Error).message}); HubSpot renders nothing`); }
+  },
   // A ZonedDateTime shows as its milliseconds (checked on a portal).
   pprint: (v) => (isNone(v) ? 'null' : `(${javaType(v)}: ${(Array.isArray(v) || isDict(v)) && !javaTypeOf(v) ? repr(v) : v instanceof ZonedDate && v.java ? v.getTime() : toStr(v)})`),
-  md5: (v) => createHash('md5').update(toStr(v)).digest('hex'),
-  sha256: (v) => createHash('sha256').update(toStr(v)).digest('hex'),
-  base64encode: (v) => Buffer.from(toStr(v), 'utf8').toString('base64'),
-  base64decode: (v) => Buffer.from(toStr(v), 'base64').toString('utf8'),
-  ipaddr: (v, a, kw) => {
-    const fn = arg(a, kw, 0, 'function', null);
-    return ipaddr(isString(v) ? str(v) : v, fn === null || isUndefined(fn) ? null : toStr(fn));
+  md5: (v) => (isString(v) ? createHash('md5').update(str(v)).digest('hex') : v),
+  b64encode: (v, a, kw) => {
+    const cs = charset('b64encode', a, kw);
+    return encodeText(isString(v) ? str(v) : pyish(v), cs).toString('base64');
   },
-  render: (v, _a, _kw, ctx) => new SafeString(ctx.renderString(toStr(v), `${ctx.template}#render`)),
+  b64decode: (v, a, kw) => {
+    const cs = charset('b64decode', a, kw);
+    const text = stringOnly('b64decode', v);
+    if (!/^[A-Za-z0-9+/]*={0,2}$/.test(text) || text.replace(/=+$/, '').length % 4 === 1 || (text.includes('=') && text.length % 4)) {
+      throw new ExpressionAbort('b64decode: the text isn\'t valid Base64; HubSpot renders nothing');
+    }
+    return decodeText(Buffer.from(text, 'base64'), cs);
+  },
+  ipaddr: (v, a, kw) => ipFilter('ipaddr', v, a, kw),
+  ipv4: (v, a, kw) => ipFilter('ipv4', v, a, kw),
+  ipv6: (v, a, kw) => ipFilter('ipv6', v, a, kw),
+  render: (v, _a, _kw, ctx) => keepSafe(v, ctx.renderString(toStr(v), `${ctx.template}#render`)),
 
   // ---- dates ------------------------------------------------------------
   datetimeformat: (v, a, kw, ctx) => {
@@ -1274,6 +1513,7 @@ export const defaultFilters: Record<string, Filter> = {
   plus_time: (v, a, kw, ctx) => shiftTime(v, a, kw, ctx, 'plus_time', 1),
   minus_time: (v, a, kw, ctx) => shiftTime(v, a, kw, ctx, 'minus_time', -1),
   between_times: (v, a, kw, ctx) => {
+    needs('between_times', a, 2, 'the end date and a unit, as in between_times(end, "days")');
     const d1 = dateOrWarn(v, ctx, 'between_times');
     const d2 = dateOrWarn(arg(a, kw, 0, 'end', null), ctx, 'between_times');
     return d1 && d2 ? diffTime(d1, d2, toStr(arg(a, kw, 1, 'timeunit', 'days'))) : undef('between_times');

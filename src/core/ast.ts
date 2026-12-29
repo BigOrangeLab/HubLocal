@@ -6,7 +6,7 @@ export type Expr =
   | { type: 'Literal'; value: unknown }
   | { type: 'Name'; name: string }
   | { type: 'List'; items: Expr[] }
-  | { type: 'Tuple'; items: Expr[] }
+  | { type: 'Tuple'; items: Expr[]; /** Parentheses that Jinjava only took for a tuple because of a dict's comma. */ accidental?: boolean }
   | { type: 'Dict'; entries: Array<[Expr, Expr]> }
   | { type: 'Attr'; object: Expr; name: string }
   | { type: 'Item'; object: Expr; index: Expr }

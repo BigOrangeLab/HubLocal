@@ -398,10 +398,9 @@ function jClass(v: unknown): 'long' | 'double' | 'boolean' | 'string' | 'other' 
   if (v instanceof JDouble) return 'double';
   if (typeof v === 'number') return Number.isInteger(v) ? 'long' : 'double';
   if (typeof v === 'boolean') return 'boolean';
-  // In Jinjava only |safe makes a SafeString (its own class, which can't be read
-  // as a number and only equals itself). hublocal also uses SafeString for
-  // escaped filter output that is a plain String in Jinjava, so it counts as a string.
-  if (isString(v)) return 'string';
+  // Text marked |safe is a SafeString, its own class: it can't be read as a
+  // number, and only equals itself or a plain string with the same text.
+  if (typeof v === 'string') return 'string';
   return 'other';
 }
 
@@ -411,20 +410,20 @@ function describe(v: unknown): string {
 
 /** JUEL's coercion to Long: "" and none are 0, a string must be a whole number as written. */
 function coerceLong(v: unknown): number {
-  if (isNone(v) || (isString(v) && str(v) === '')) return 0;
+  if (isNone(v) || v === '') return 0;
   if (v instanceof JDouble) return Math.trunc(v.value);
   if (typeof v === 'number') return Math.trunc(v);
-  if (isString(v) && /^[-+]?\d+$/.test(str(v)) && BigInt(str(v)) >= -(2n ** 63n) && BigInt(str(v)) < 2n ** 63n) return Number(str(v));
+  if (typeof v === 'string' && /^[-+]?\d+$/.test(v) && BigInt(v) >= -(2n ** 63n) && BigInt(v) < 2n ** 63n) return Number(v);
   throw new ExpressionAbort(`Cannot compare ${describe(v)} with a whole number: HubSpot can't read it as one. Compare it with a string instead, or convert it with |int`);
 }
 
 /** JUEL's coercion to Double: "" and none are 0, a string must be a number (Java's Double.valueOf). */
 function coerceDouble(v: unknown): number {
-  if (isNone(v) || (isString(v) && str(v) === '')) return 0;
+  if (isNone(v) || v === '') return 0;
   if (v instanceof JDouble) return v.value;
   if (typeof v === 'number') return v;
-  if (isString(v)) {
-    const s = str(v).replace(/^[\x00-\x20]+|[\x00-\x20]+$/g, '');
+  if (typeof v === 'string') {
+    const s = v.replace(/^[\x00-\x20]+|[\x00-\x20]+$/g, '');
     if (/^[-+]?(NaN|Infinity|(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?[fFdD]?)$/.test(s)) return Number(s.replace(/[fFdD]$/, ''));
     // Java's hexadecimal form: 0x1.8p3 is 12.0.
     const hex = /^([-+]?)0[xX]([0-9a-fA-F]*)\.?([0-9a-fA-F]*)[pP]([-+]?\d+)[fFdD]?$/.exec(s);
@@ -475,6 +474,8 @@ export function javaEquals(a: unknown, b: unknown, depth = 0): boolean {
 export function elEquals(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (isNone(a) || isNone(b)) return isNone(a) && isNone(b);
+  // Two values marked |safe are Java objects with no equals(): only the same one is equal.
+  if (a instanceof SafeString && b instanceof SafeString) return false;
   const ca = jClass(a);
   const cb = jClass(b);
   if (ca === 'double' || cb === 'double') return Object.is(coerceDouble(a), coerceDouble(b));
@@ -500,14 +501,18 @@ function convertLike(v: unknown, like: unknown): unknown {
  * the value to each item's type in turn and compares without further
  * coercion: "1" in [1] and 1 in ["1"] are true, "1.0" in [1] is false, and a
  * value that can't be converted (like "x" for a number) just doesn't match.
+ * A none item only matches none when no other value comes before it, and
+ * nothing is in text marked |safe, which isn't a string to Java.
  */
 export function elContains(container: unknown, item: unknown): boolean {
   if (Array.isArray(container) || container instanceof Set) {
+    let onlyNone = true;
     for (const x of container) {
       if (isNone(x)) {
-        if (isNone(item)) return true;
+        if (onlyNone && isNone(item)) return true;
         continue;
       }
+      onlyNone = false;
       try {
         if (javaEquals(convertLike(item, x), x)) return true;
       } catch (e) {
@@ -516,9 +521,55 @@ export function elContains(container: unknown, item: unknown): boolean {
     }
     return false;
   }
+  if (container instanceof SafeString) return false;
   return contains(container, item);
 }
 
+/**
+ * JUEL's coercion of a string to a number: Double.valueOf if it contains
+ * "." or an exponent, otherwise Long.valueOf (no spaces, no grouping commas).
+ */
+export function coerceNumber(v: unknown): number | JDouble {
+  const s = str(v);
+  if (s === '') return 0; // JUEL reads an empty string as 0
+  if (/[.eE]/.test(s)) {
+    if (/^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?[fFdD]?\s*$/.test(s)) {
+      const n = Number(s.trim().replace(/[fFdD]$/, ''));
+      return Number.isInteger(n) ? new JDouble(n) : n;
+    }
+  } else if (/^[-+]?\d+$/.test(s)) return Number(s);
+  throw new ExpressionAbort(`Cannot use "${s}" as a number`);
+}
+
+/**
+ * <, <=, > and >= as JUEL's BooleanOperations does them, for the operators and
+ * the tests (lt, le, gt, ge): none is neither above nor below anything, a
+ * number makes the other side a number, a string makes it a string, and two
+ * lists, dicts or other values that Java can't order fail the expression.
+ */
+export function elOrder(op: '<' | '<=' | '>' | '>=', a: unknown, b: unknown): boolean {
+  const orSame = op === '<=' || op === '>=';
+  if (isNone(a) || isNone(b)) return orSame && isNone(a) && isNone(b);
+  if (typeof a === 'object' && a === b) return orSame;
+  let c: number;
+  if (isNum(a) || isNum(b)) {
+    const float = isFloat(a) || isFloat(b);
+    const n = (v: unknown) => {
+      if (isNum(v)) return Number(v);
+      if (typeof v === 'string') {
+        const x = coerceNumber(v);
+        // Next to a whole number, the text is read as a Long, which '12.7' isn't.
+        if (!float && isFloat(x)) throw new ExpressionAbort(`Cannot compare "${v}" with a whole number: HubSpot can't read it as one. Convert it first with |float`);
+        return Number(x);
+      }
+      throw new ExpressionAbort(`Cannot compare ${describe(v)} with a number; HubSpot renders nothing for it`);
+    };
+    c = compare(n(a), n(b));
+  } else if (typeof a === 'string' || typeof b === 'string') c = compare(toStr(a), toStr(b));
+  else if ((typeof a === 'boolean' && typeof b === 'boolean') || (a instanceof Date && b instanceof Date)) c = compare(a, b);
+  else throw new ExpressionAbort(`Cannot order ${describe(a)} and ${describe(b)}: HubL can only compare numbers, text, dates and booleans with "${op}"`);
+  return op === '<' ? c < 0 : op === '<=' ? c <= 0 : op === '>' ? c > 0 : c >= 0;
+}
 export function compare(a: unknown, b: unknown): number {
   if (a instanceof SafeString) a = a.value;
   if (b instanceof SafeString) b = b.value;
@@ -731,9 +782,8 @@ export function escapeHtml(s: string): string {
  * `size` is how many entries the set held, when `items` is only part of it
  * (the capacity, and so the order, depends on it).
  */
-export function hashSetOrder(items: string[], size = 0): string[] {
+export function hashSetOrder(items: string[], size = 0, cap = 16): string[] {
   const unique = [...new Set(items)];
-  let cap = 16;
   while (Math.max(unique.length, size) > cap * 0.75) cap *= 2;
   const buckets: string[][] = Array.from({ length: cap }, () => []);
   for (const s of unique) {
@@ -742,4 +792,17 @@ export function hashSetOrder(items: string[], size = 0): string[] {
     buckets[(h ^ (h >>> 16)) & (cap - 1)].push(s);
   }
   return buckets.flat();
+}
+
+/** dict + dict: the right side wins, and the keys come in the order of Java's new HashMap(left) with putAll(right). */
+export function mergeDicts(l: unknown, r: unknown): Record<string, unknown> {
+  const all = new Map<string, unknown>();
+  for (const d of [l, r]) for (const k of dictKeys(d)) all.set(k, dictGet(d, k));
+  // new HashMap(map) makes just enough buckets for that map, not the usual 16.
+  const first = dictKeys(l).length || dictKeys(r).length;
+  let cap = 1;
+  while (cap < first / 0.75 + 1) cap *= 2;
+  const out: Record<string, unknown> = {};
+  for (const k of hashSetOrder([...all.keys()], 0, cap)) setOwn(out, k, all.get(k));
+  return out;
 }

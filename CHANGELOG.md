@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- The filters `b64encode`, `b64decode`, `ipv4` and `ipv6`, and the comparison
+  tests by symbol (`x is >= 3`).
 - Blogs (#123, for #34): blogs, posts, authors and tags in the SQLite file,
   filled by `hublocal blog pull` or `blog import`; the `blog_*` functions; and
   `render --blog`/`--blog-path` and `serve` routes for listing pages (paging,
@@ -92,6 +94,24 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed (to match HubSpot, as checked on a live portal)
 
+- Filters, tests and operators were compared with Jinjava over some 26,000
+  combinations of values and arguments, and the differences checked on a
+  portal. Templates that relied on the old, more forgiving behavior print
+  something else now, as they do on HubSpot:
+  - A filter without an argument it needs renders nothing (`x|replace("a")`).
+  - `add`, `multiply`, `divide`, `sum` and `abs` are exact decimal arithmetic,
+    and `float` gives a 32-bit float.
+  - `default` turns a number or boolean default into text, and `sum` reads its
+    first argument as the number to start from, not the attribute.
+  - `sha256`, `base64encode`, `base64decode`, `escape_json` and the tests `null`, `list`,
+    `callable`, `macro`, `safe` and `escaped` aren't in HubL, and render nothing.
+  - `is iterable`, `is lower`, `is in` and other tests are as strict as
+    HubSpot's.
+  - Filters keep the `|safe` mark but never add it (`xmlattr`, `render` and
+    `sanitize_html` used to), and safe text isn't a string: `(x|safe) + 1`
+    renders nothing.
+  - `[1] + 2` appends, `7 / 0` prints `Infinity`, and a dict with two or more
+    keys in parentheses is a list.
 - **Macros** read variables from the scope they're called in, as Jinjava's
   do, not the one they were defined in. A helper macro imported into a
   module's `module.html` now sees `module`, and a loop variable at the call

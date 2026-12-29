@@ -10,7 +10,7 @@ import {
   Undefined, undef, isUndefined, SafeString, Kwargs, MACRO, LIST_ATTRS, type Callable,
   isTruthy, toStr, toNumber, elEquals, elContains, compare, toList, contains, isDict, dictGet, dictKeys, setOwn, hasOwn,
   builtinMethod, ATTR_FALLBACK, escapeHtml, markSafe, splitKwargs, isString, str, length,
-  MapEntry, NULL_LOOP_VALUE, JDouble, dbl, isNum, isFloat, isJavaBean, beanPropertyName,
+  MapEntry, NULL_LOOP_VALUE, elOrder, coerceNumber, mergeDicts, JDouble, dbl, isNum, isFloat, isJavaBean, beanPropertyName,
 } from './runtime.ts';
 import { defaultFilters, POSITIONAL_KWARG_FILTERS } from './filters.ts';
 import { defaultTests } from './tests.ts';
@@ -298,22 +298,6 @@ class PageFatal extends Error {
   constructor(ast: TemplateAST) { super(`Template ${ast.name} has a page-fatal error`); this.ast = ast; }
 }
 
-
-/**
- * JUEL's coercion of a string to a number: Double.valueOf if it contains
- * "." or an exponent, otherwise Long.valueOf (no spaces, no grouping commas).
- */
-function coerceNumber(v: unknown): number | JDouble {
-  const s = str(v);
-  if (s === '') return 0; // JUEL reads an empty string as 0
-  if (/[.eE]/.test(s)) {
-    if (/^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?[fFdD]?\s*$/.test(s)) {
-      const n = Number(s.trim().replace(/[fFdD]$/, ''));
-      return Number.isInteger(n) ? new JDouble(n) : n;
-    }
-  } else if (/^[-+]?\d+$/.test(s)) return Number(s);
-  throw new ExpressionAbort(`Cannot use "${s}" as a number`);
-}
 
 export class Renderer {
   readonly ctx: RenderContext;
@@ -800,7 +784,9 @@ export class Renderer {
       case 'Literal': return e.value;
       case 'Name': return this.ctx.resolve(e.name);
       case 'List': return e.items.map((x) => this.eval(x));
-      case 'Tuple': return e.items.map((x) => this.eval(x));
+      case 'Tuple':
+        if (e.accidental) this.ctx.warn('A dict with two or more keys inside parentheses makes HubL read them as a tuple: the result is a list with one item, not the value. Set the dict to a variable first');
+        return e.items.map((x) => this.eval(x));
       case 'Dict': {
         const d: Record<string, unknown> = {};
         for (const [k, v] of e.entries) setOwn(d, toStr(this.eval(k)), this.eval(v));
@@ -842,20 +828,14 @@ export class Renderer {
             return undef('');
           }
           let ok: boolean;
-          // Ordering a string against a number reads the string as a number, or fails (JUEL).
-          let a = left, b = right;
-          if (op !== '==' && op !== '!=' && op !== 'in' && op !== 'notin') {
-            if (isString(a) && isNum(b)) a = coerceNumber(a);
-            else if (isString(b) && isNum(a)) b = coerceNumber(b);
-          }
           switch (op) {
-            case '==': ok = elEquals(left, right); break;
-            case '!=': ok = !elEquals(left, right); break;
-            case '<': ok = compare(a, b) < 0; break;
-            case '>': ok = compare(a, b) > 0; break;
-            case '<=': ok = compare(a, b) <= 0; break;
-            case '>=': ok = compare(a, b) >= 0; break;
-            case 'in': ok = elContains(right, left); break;
+            case '==': case '!=':
+              if (left !== right && left instanceof SafeString && right instanceof SafeString) this.ctx.warn(`Two values marked |safe are never equal on HubSpot, so "${op}" is ${op === '!='}; compare them before |safe`);
+              ok = elEquals(left, right) === (op === '=='); break;
+            case '<': case '<=': case '>': case '>=': ok = elOrder(op, left, right); break;
+            case 'in':
+              if (right instanceof SafeString) this.ctx.warn('Nothing is "in" text marked |safe on HubSpot; look in the text before |safe');
+              ok = elContains(right, left); break;
             case 'notin': ok = !elContains(right, left); break;
             default: ok = false;
           }
@@ -879,17 +859,32 @@ export class Renderer {
     const r = this.eval(e.right);
     if (e.op === '~') return toStr(l) + toStr(r);
     if (e.op === '+') {
-      if (Array.isArray(l) && Array.isArray(r)) return [...l, ...r];
-      if (isDict(l) && isDict(r)) return { ...l, ...r };
+      // A list takes whatever is added to it: [1] + 2 is [1, 2], and [1] + none is [1, null].
+      if (Array.isArray(l)) return Array.isArray(r) ? [...l, ...r] : [...l, isUndefined(r) ? null : r];
+      if (isDict(l) && isDict(r)) return mergeDicts(l, r);
       // Any string operand means concatenation: '1' + 1 is "11".
-      if (isString(l) || isString(r)) return toStr(l) + toStr(r);
+      // Text marked |safe isn't a String to Java, so it needs a plain string on the other side.
+      if (typeof l === 'string' || typeof r === 'string') {
+        if (isNone(l) || isNone(r)) this.ctx.warn('Adding a none (or undefined) value to text with "+" prints "null" on HubSpot; use ~ to join them, which leaves it out');
+        const text = (v: unknown) => (isNone(v) ? 'null' : toStr(v));
+        return text(l) + text(r);
+      }
+      if (isString(l) || isString(r)) {
+        this.ctx.warn(`Cannot apply "+" to text marked |safe and ${isString(l) && isString(r) ? 'other text marked |safe' : 'a value that isn\'t text'}: HubSpot renders nothing. Join them with ~`);
+        return undef('');
+      }
     }
     // Jinjava's ** and // reject string operands outright.
-    if ((e.op === '**' || e.op === '//') && (isString(l) || isString(r))) {
+    if ((e.op === '**' || e.op === '//') && (isString(l) || isString(r) || isNone(l) || isNone(r))) {
       this.ctx.warn(`Unsupported operand type(s) for "${e.op}": ${typeName(l)} and ${typeName(r)}`);
       return undef('');
     }
     // Strings in arithmetic are read as numbers the strict Java way ('5' * 2 is 10; '1,000' * 2 fails).
+    if (l instanceof SafeString || r instanceof SafeString) {
+      this.ctx.warn(`Cannot apply "${e.op}" to text marked |safe: HubSpot can't read it as a number. Convert it first with |int or |float`);
+      return undef('');
+    }
+    if (isNone(l) && isNone(r)) return 0;
     const lc = isString(l) ? coerceNumber(l) : l;
     const rc = isString(r) ? coerceNumber(r) : r;
     const a = isUndefined(lc) || lc === null ? 0 : toNumber(lc);
@@ -904,10 +899,10 @@ export class Renderer {
       case '+': return wrap(a + b);
       case '-': return wrap(a - b);
       case '*': return wrap(a * b);
-      case '/': if (b === 0) { this.ctx.warn('Division by zero'); return undef(''); } return dbl(a / b);
-      case '//': if (b === 0) { this.ctx.warn('Division by zero'); return undef(''); } return wrap(Math.floor(a / b));
+      case '/': if (b === 0) this.ctx.warn('Division by zero: HubSpot prints Infinity or NaN for this'); return dbl(a / b);
+      case '//': if (b === 0 && !float) { this.ctx.warn('Division by zero'); return undef(''); } return wrap(Math.floor(a / b));
       // Java remainder: the sign follows the dividend (-7 % 3 is -1).
-      case '%': if (b === 0) { this.ctx.warn('Modulo by zero'); return undef(''); } return wrap(a % b);
+      case '%': if (b === 0 && !float) { this.ctx.warn('Modulo by zero'); return undef(''); } return wrap(a % b);
       // Jinjava casts a whole-number power to a long: it truncates (2 ** -1 is 0) and saturates at Long.MAX_VALUE.
       case '**': return float ? dbl(a ** b) : Math.max(Math.min(Math.trunc(a ** b), 2 ** 63 - 1), -(2 ** 63));
     }

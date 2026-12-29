@@ -203,6 +203,12 @@ When a template looks right but renders wrong, it's usually one of these
 | `x\|format_currency_value('de-DE', 'EUR')` | positional args ignored | `x\|format_currency_value(locale='de-DE', currency='EUR')` |
 | `items\|sort(attribute='n')` | **unsorted**: most filters ignore keyword names and take values in order | positional: `sort(false, false, 'n')` |
 | `s\|truncate(20, '…')` | 2nd argument is `killwords`; `'…'` counts as false | `s\|truncate(20, false, '…')` |
+| `(n\|default(5)) + 1` | `51`: a number default becomes text | `n\|default(5)\|int + 1` |
+| `items\|sum('price')` | `0` | `items\|sum(attribute='price')` |
+| `({'a':1,'b':2}).a` | nothing: the parentheses make a list | `{% set d = {...} %}`, then `d.a` |
+| `x\|float` | 32 bits, so long decimals change | `x\|float\|round(2)` |
+| `0.1\|multiply(3)` | prints 55 decimals | `3\|multiply(0.1)`, or `\|round(2)` |
+| `\|sha256`, `\|base64encode` | not filters; renders nothing | `\|md5`, `\|b64encode` |
 | `d\|default('x', boolean=true)` | renders nothing | `d\|default('x', true)` |
 | `x is lte 5`, `x is gte 5` | not tests; renders nothing | `x is le 5`, `x is ge 5` |
 | `regex_replace('(a)\\1', ...)`, lookahead | RE2 syntax: renders nothing | patterns without backreferences or lookaround |
