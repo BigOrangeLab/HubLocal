@@ -7,9 +7,9 @@ most useful contributions are:
    issue with the template, the variables or HubDB data it uses, what HubSpot
    rendered, and what **HubL**ocal rendered. A minimal reproduction is best.
 2. **Missing HubL features:** filters, functions, tags and variables that
-   HubSpot supports. Check [PLAN.md](PLAN.md) first; many are already planned.
-3. **Data providers:** local stand-ins for more HubSpot data (CRM objects, blog
-   posts, menus).
+   HubSpot supports. Check [HubL coverage](docs/hubl-coverage.md) and [PLAN.md](PLAN.md) first.
+3. **Local stand-ins** for HubSpot features that still show a placeholder, such
+   as forms and CTAs.
 
 ## Development setup
 

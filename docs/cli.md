@@ -20,7 +20,7 @@ hublocal render --page ID|PATH [<template>] [same options]
 |---|---|---|
 | `<template>` | (required) | Path to the template file. If it doesn't exist from the current folder, it's looked up under `--root`, so `--root theme templates/page.html` works from anywhere. |
 | `--root DIR` | the template's folder | Theme or design-manager root. `include`, `import` and `extends` resolve against it, and templates can't load files outside it (symlinks are resolved first, so a link can't point outside either). The template itself must be inside the root. |
-| `--db FILE` | `hublocal.sqlite` | SQLite file with HubDB and CRM data, opened read-only. Without `--db`, a missing `hublocal.sqlite` means HubDB and CRM functions return nothing and print a warning. A `--db` file that doesn't exist is an error. |
+| `--db FILE` | `hublocal.sqlite` | SQLite file with HubDB, CRM, blog and content data, opened read-only. Without `--db`, a missing `hublocal.sqlite` means the functions that read it return nothing and print a warning. A `--db` file that doesn't exist is an error. |
 | `--context FILE` | none | JSON object whose keys become template variables. |
 | `--locale TAG` | `en-US` | The portal's language (`de-DE`, `fr`, `sr-Cyrl-ME`), for number and date formatting. HubSpot uses the portal's or page's language. |
 | `--currency CODE` | `USD` | The portal's currency, the default for `format_currency_value` and CRM amounts. |

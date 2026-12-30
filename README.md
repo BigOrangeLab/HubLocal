@@ -7,7 +7,7 @@
 
 # **HubL**ocal
 
-Render HubSpot **HubL** templates on your own machine, with **HubDB and CRM data backed by SQLite**.
+Render HubSpot **HubL** templates on your own machine, with **HubDB, CRM and blog data backed by SQLite**.
 Free software under the [GPL-3.0-or-later](LICENSE).
 
 **HubL**ocal is an independent project. It is not made or endorsed by HubSpot.
@@ -43,8 +43,8 @@ renders the same templates locally:
 - **Warnings about problems HubSpot would hide.** Where HubSpot would error or
   silently drop output, **HubL**ocal produces the same output and prints a warning
   that explains why.
-- **No network access.** HubDB is a local SQLite file. You can fill it from
-  `hs hubdb fetch` output, a CSV, or HubSpot's API.
+- **No network access.** HubDB, CRM, page and blog data live in a local SQLite
+  file. You can fill it from HubSpot's API, a JSON file, or a CSV for HubDB.
 - **No native dependencies.** You only need Node 24, which has SQLite built in.
 
 ## Install
@@ -132,19 +132,21 @@ Early, but usable for templates that rely on core HubL and HubDB.
 | Area | Status |
 |---|---|
 | Core HubL (tags, expressions, inheritance, macros, ~100 filters) | ✅ checked against Jinjava (549/573 cases) and a real HubSpot portal (1225/1247); the rest are documented |
-| HubDB (`hubdb_table_rows` and the other HubDB functions, full query language) | ✅ values checked against a real portal |
+| HubDB (`hubdb_table_rows` and the other HubDB functions, full query language) | ✅ values and filters checked against a real portal |
+| HubDB dynamic pages (listing, row and child-table row pages) | ✅ checked against published pages |
 | Portal locale and currency (`--locale`, `--currency`) | ✅ |
 | HubDB import (API JSON, `hs hubdb fetch` JSON, CSV) and `hubdb pull` (token or `hs` login) | ✅ |
 | CRM objects (`crm_object(s)`, `crm_associations`, property definitions) from SQLite, with `crm pull` and `crm import` | ✅ checked against a real portal |
 | `require_css`/`require_js`, module CSS/JS, `standard_header_includes`/`standard_footer_includes` | ✅ markup and order from a real portal's preview |
 | `get_asset_url` (local paths) | ✅ |
-| HubL globals and functions (`today`, `local_dt`, `format_currency`, `color_variant`, `load_translations`, ...) | ✅ most checked against a real portal, `blog_*` included; content lookups (`content_by_id`, ...) added (see [HubL coverage](docs/hubl-coverage.md)) |
+| HubL globals and functions (`today`, `local_dt`, `format_currency`, `color_variant`, `load_translations`, ...) | ✅ most checked against a real portal, `blog_*` and content lookups (`content_by_id`, ...) included (see [HubL coverage](docs/hubl-coverage.md)) |
 | Site and page variables (`content`, `request`, `page_meta`, `site_settings`, ...) from `--site` | ✅ shapes checked against a real portal |
 | Built-in widget tags, `{% widget_block %}` and `@hubspot/...` default modules | ✅ markup checked against a real portal; server-rendered ones (`form`, `icon`, ...) are placeholders |
 | Email templates (`pageType: "email"`) | ✅ checked against a portal's email preview |
 | Custom modules (`{% module %}`, `{% module_block %}`, `fields.json` defaults, tag arguments) | ✅ checked against a real portal |
 | Drag-and-drop areas (`dnd_area` and the `dnd_*` tags) | ✅ markup checked against a real portal |
 | Dev server with live reload (`hublocal serve`) | ✅ |
+| Pages pulled from HubSpot, with the values saved in the page editor (`content pull`, `render --page`, `serve --pages`) | ✅ compared with published pages |
 | Menus (`menu()`, `{% menu %}`, from `--site`) | ✅ |
 | Blogs (`blog_*` functions, listing and post pages) from SQLite, with `blog pull` and `blog import` | ✅ functions, listing pages and post pages checked against a real blog |
 | Forms | 🗓 placeholder only |

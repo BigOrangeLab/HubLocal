@@ -12,6 +12,7 @@ oracle/run.sh        # render oracle/cases.json with real Jinjava (needs Docker)
 npm run oracle       # diff hublocal against oracle/jinjava-results.json
 npm run oracle:hubspot                       # diff against oracle/hubspot-results.json (a real portal)
 npm run oracle:hubspot:run -- -a <account>   # re-render on a HubSpot test portal (needs hs; see oracle/hubspot/README.md)
+node oracle/hubspot/dynamic-check.ts --offline   # HubDB dynamic pages against recorded published pages
 node src/cli/index.ts render <file> --root <dir>   # run the CLI without npm link
 ```
 
@@ -27,14 +28,18 @@ src/core/       Engine. No HubSpot-specific code here.
   environment.ts  Environment, Template, RenderContext, Renderer (tree-walking evaluator)
   runtime.ts      value model: Undefined, SafeString, JDouble, MapEntry, truthiness, rendering, methods
   filters.ts      filters; tests.ts tests; globals.ts range/dict/...; dates.ts date formatting
+  decimal.ts      exact decimal arithmetic (add, multiply, divide, sum, abs); ipaddr.ts the ipaddr filters
   loader.ts       FileSystemLoader, MemoryLoader, path resolution
-src/hubl/       HubSpot layer: createHublEnvironment(), HubL functions (hubdb.ts, ...)
-src/providers/  Data sources. types.ts holds the interfaces; hubdb-sqlite.ts, hubdb-query.ts, hubdb-import.ts
+src/hubl/       HubSpot layer: createHublEnvironment(), HubL functions and tags. hubdb.ts, crm.ts, blog.ts,
+                content.ts; site.ts and page.ts (page variables, pulled pages), dynamic-pages.ts,
+                modules.ts, dnd.ts, widgets.ts, assets.ts, html-normalize.ts, ...
+src/providers/  Data sources. types.ts holds the interfaces; hubdb-*, crm-*, blog-* and content-*
+                files hold the SQLite stores, queries and importers
 src/cli/        `hublocal` command
 src/server/     `hublocal serve`: dev server (node:http, no dependencies)
 test/           unit tests (*.test.ts)
 oracle/         Jinjava comparison harness (Maven project + compare.ts)
-oracle/hubspot/ HubSpot-portal comparison: run.ts, fixtures, HubDB snapshots
+oracle/hubspot/ HubSpot-portal comparison: run.ts, dynamic-check.ts, fixtures, HubDB snapshots
 docs/           user documentation
 skills/hublocal/ Agent Skill for people *using* HubLocal (keep it in step with the CLI and docs)
 examples/       sample themes and data

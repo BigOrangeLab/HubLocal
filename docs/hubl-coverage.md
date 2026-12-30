@@ -3,9 +3,16 @@
 Every filter, function and expression test in HubSpot's HubL reference
 (December 2026), and whether **HubL**ocal has it. "yes" means it is
 implemented. What HubSpot returns was checked on a portal where a case in
-`oracle/hubspot-cases.json` covers it, and otherwise follows Jinjava. An issue
-number means it's planned. Functions that need portal data (blog posts,
-files, ...) need a local data source first.
+`oracle/hubspot-cases.json` covers it, and otherwise follows Jinjava. A
+"stand-in" gives an empty value and a warning, because the function needs
+HubSpot's servers. Functions that read portal data (blog posts, files, ...)
+need it [pulled or imported](cli.md) first.
+
+HubL also has filters and tests the reference doesn't list, and **HubL**ocal has
+them too: the filters `b64encode`, `b64decode`, `ipv4`, `ipv6`, `escapejs` and
+the short names `e`, `d` and `count`, and the tests `true`, `false`, `in` and the
+comparisons (`eq`, `ne`, `lt`, `le`, `gt`, `ge` and their symbols). See
+[Filters and tests](filters-and-tests.md).
 
 Methods on lists and dicts (`append`, `pop`, `update`, ...) aren't listed; see
 [Templates](templates.md).

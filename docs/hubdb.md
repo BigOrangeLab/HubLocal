@@ -101,6 +101,7 @@ The values look like this, as checked against a live portal:
 | `FOREIGN_ID` | a list of the **referenced rows** from the foreign table, each a full row | |
 | `VIDEO`, `FILE`, `HUBSPOT_USER` | object, stored as given | |
 | empty cell, including an empty `MULTISELECT` | `none`, which also means `is defined` is false | nothing |
+| empty `FOREIGN_ID` | an empty list: its length is 0 and a loop over it prints nothing, as on a portal | `[]` (not checked) |
 
 The IMAGE print form was copied from a live HubSpot page. How an image with no
 alt text or file id prints wasn't checked; **HubL**ocal prints `null` for a
@@ -126,8 +127,8 @@ A query is a URL-style string of `key=value` pairs joined with `&`. A leading
 
 | Operator | Column types | Meaning |
 |---|---|---|
-| `eq` (default) | all | Equals. For SELECT, matches an option's name or id. For MULTISELECT, `a,b` matches exactly that set. |
-| `ne`, `neq` | all | Not equal. An empty cell never matches. For MULTISELECT and FOREIGN_ID, `a,b` leaves out only cells holding exactly that set. |
+| `eq` (default) | all but IMAGE, LOCATION, VIDEO, FILE and HUBSPOT_USER | Equals. For SELECT, matches an option's name or id. For MULTISELECT, `a,b` matches exactly that set. |
+| `ne`, `neq` | as for `eq` | Not equal. An empty cell never matches. For MULTISELECT and FOREIGN_ID, `a,b` leaves out only cells holding exactly that set. |
 | `contains` | text types | Substring, case-sensitive. For MULTISELECT/FOREIGN_ID: has **all** of the comma-separated values. |
 | `icontains` | text types | Substring, case-insensitive (including non-ASCII letters). |
 | `startswith` | text types | Prefix. |
@@ -135,7 +136,7 @@ A query is a URL-style string of `key=value` pairs joined with `&`. A leading
 | `lt`, `lte`, `gt`, `gte` | number, currency, date, datetime, text | Comparisons. Dates must be epoch milliseconds, as on HubSpot, where `started__gt=2026-01-01` returns no rows. Build the value with `unixtimestamp`: `"started__gt=" ~ ("2026-01-01"\|strtodate("yyyy-MM-dd")\|unixtimestamp)` (HubSpot's `unixtimestamp` won't take a string directly). |
 | `in` | NUMBER, SELECT, MULTISELECT, FOREIGN_ID, `hs_id` | Is one of a comma-separated list. For MULTISELECT and FOREIGN_ID: has **any** of them. |
 | `nin` | NUMBER, SELECT, MULTISELECT, `hs_id` | Isn't one of the list; an empty cell never matches. For MULTISELECT it compares the cell's whole value, so `tags__nin=a` still returns a row tagged `a` **and** `b`. |
-| `is_null`, `not_null` | all | Whether the cell is empty; the value is ignored (`photo__not_null=`). |
+| `is_null`, `not_null` | all | Whether the cell is empty; the value is ignored (`photo__not_null=`). For IMAGE, LOCATION, VIDEO, FILE and HUBSPOT_USER columns these are the only filters (plus [`geo_distance`](#geo-distance) for LOCATION). |
 
 HubSpot has no `range` or `not_in` operator, whatever other summaries say:
 `price__range=1,5` is read as a column named `price__range`, which doesn't
@@ -146,6 +147,7 @@ HubSpot returns **no rows at all**, without an error, for these filters.
 **HubL**ocal does the same and warns:
 
 - `in` or `nin` on a text, currency, boolean or date column (`hs_path` and `hs_name` are text), and `nin` on FOREIGN_ID.
+- `ne` on an IMAGE or LOCATION column (**HubL**ocal treats every other comparison on them the same way).
 - `ne`, `in` or `nin` naming an option or foreign row that doesn't exist, even beside ones that do. Option names are case-sensitive.
 - `ne`, `in` or `nin` with no value on a NUMBER, SELECT or MULTISELECT column.
 - A `%` that isn't a URL escape anywhere in the query (`title=100%`). Write `%25`, or put values through `|urlencode`.

@@ -7,7 +7,7 @@ lists the differences that matter.
 
 ## How we check
 
-There are two references, and CI checks both on every push:
+There are two main references, and CI checks both on every push:
 
 1. **Open-source Jinjava.** `oracle/cases.json` holds small templates with
    their variables. `oracle/run.sh` renders each one with real [Jinjava 2.8.3](https://github.com/HubSpot/jinjava/releases/tag/jinjava-2.8.3) (in
@@ -25,6 +25,11 @@ There are two references, and CI checks both on every push:
    names), portal data such as forms that **HubL**ocal doesn't have, and HTML
    that HubSpot rewrites after rendering. See
    [oracle/hubspot/README.md](../oracle/hubspot/README.md).
+
+A template preview can't show everything a published page does, so some
+behavior was compared with published pages instead, and this page says where.
+HubDB dynamic pages have a script for it, `oracle/hubspot/dynamic-check.ts`,
+which isn't part of CI.
 
 When HubSpot's own documentation disagrees with what HubSpot renders, **HubL**ocal
 follows HubSpot. Those cases are listed in
@@ -461,6 +466,12 @@ See [hubdb.md](hubdb.md#rows). In short: BOOLEAN columns are `1`/`0`, options
 print as `{id=1, name='alpha', order=0, label='Alpha'}`, and empty cells
 (including an empty MULTISELECT) are `none`.
 
+Query filters have surprises too: `ne`, `nin` and `not_like` leave out rows
+whose cell is empty, `like` has no wildcards, and some filters, such as `in` on
+a text column, return no rows without an error. See
+[Filters](hubdb.md#filters). What a dynamic page's row changes in `page_meta`
+and `content` is in [Dynamic pages](hubdb.md#dynamic-pages).
+
 ## Where HubSpot's documentation is wrong
 
 HubSpot's HubL reference was checked claim by claim against a real portal (the
@@ -483,8 +494,8 @@ Some things work although the reference doesn't mention them:
 setting a [`namespace()`](https://developers.hubspot.com/docs/cms/reference/hubl/functions#namespace) attribute with
 `{% set ns.x = ... %}` (the reference only shows reading one), the `is true` and
 `is false` tests (not in [Expression tests](https://developers.hubspot.com/docs/cms/reference/hubl/operators-and-expression-tests#expression-tests)),
-the HubDB operators `neq` (the same as `ne`) and `nin` (not in any of the
-values), which the
+the HubDB operators `neq` (the same as `ne`) and `nin` (not one of the values;
+see [Filters](hubdb.md#filters) for which columns take it), which the
 [HubDB filter list](https://developers.hubspot.com/docs/api-reference/legacy/cms/hubdb/guide#filter-returned-rows)
 leaves out.
 HubDB has no `not_in` or `range` operator: the suffix is read

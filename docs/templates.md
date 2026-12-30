@@ -208,7 +208,8 @@ Evaluates an expression and throws the result away, for its side effects:
   top-level `set` variables straight into the current scope, as `{% set %}`
   would (inside a `for` loop or macro, until it ends), and drops the file's
   output. Themes use it to share
-  variables between stylesheets. This follows Jinjava's source; see
+  variables between stylesheets. This follows Jinjava's source, and a
+  portal case confirms it; see
   [fidelity.md](fidelity.md#macros).
 - A template loses the whitespace at the very end of its file, as on a
   portal, which printed an included `x\n\n` as `x` (most likely the design

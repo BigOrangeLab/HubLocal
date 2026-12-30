@@ -36,7 +36,7 @@ export interface HublEnvironmentOptions extends EnvironmentOptions {
   /** Theme / design-manager root. Used to build a FileSystemLoader when no loader is given. */
   root?: string;
   providers?: Providers;
-  /** The portal's time zone (an IANA id such as "America/New_York"), for CRM dates. Default "UTC". */
+  /** The portal's time zone (an IANA id such as "America/New_York"), for CRM dates, local_dt and year. Default "UTC". */
   timeZone?: string;
   /** Theme settings (as set in HubSpot's theme editor), laid over the defaults in the theme's fields.json for `theme`. */
   themeSettings?: Record<string, unknown>;
