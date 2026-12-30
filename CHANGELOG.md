@@ -26,14 +26,15 @@ All notable changes to this project are documented here. The format follows
 - `{% inline_rich_text field="..." value="..." %}`, the in-place editable rich
   text tag, prints its value inside HubSpot's `<div ... data-hs-cos-field="...">`
   wrapper, as on a published page. It used to warn `Unknown tag` and print
-  nothing. Proposed portal case `inline_rich_text_in_module`.
+  nothing. Portal case
+  `inline_rich_text_in_module`.
 - `include_custom_fonts(...)`, which HubSpot's rich text editor writes into
   content, prints nothing (with a warning), as on a published page. It used to
   be left in the page as raw `{{ include_custom_fonts(...) }}` text.
 - HubL in rich text saved in the page editor (in a `@hubspot/rich_text`
   module, or a `{% rich_text %}` or `widget_block rich_text` tag) is rendered,
   as Jinjava renders text that `{{ }}` prints, so it behaves as on a published
-  page. Proposed portal case `include_custom_fonts_prints_nothing`.
+  page. Portal case `include_custom_fonts_prints_nothing`.
 - A saved drag-and-drop module given only by `module_id` is found for four more
   of HubSpot's default modules: the horizontal spacer, divider, form and header.
   They used to render as missing modules.
@@ -61,7 +62,7 @@ All notable changes to this project are documented here. The format follows
 - A comparison harness against a real HubSpot portal (`oracle/hubspot/`):
   - `run.ts` renders cases on a test portal through HubSpot's template preview.
   - `npm run oracle:hubspot` compares **HubL**ocal with the recorded output; CI runs it.
-  - 186 of 195 cases match; the differences are documented.
+  - 1225 of 1247 cases match; the differences are documented.
 - `locale` and `currency` options (`--locale`, `--currency`). Number and date
   formatting, `|int`/`|float` parsing and the HubL `locale` variable follow the
   portal's language, as on HubSpot.
@@ -79,7 +80,7 @@ All notable changes to this project are documented here. The format follows
   - `if`/`elif`/`unless`, `for`, `set`, `do`, `cycle`, `autoescape`, `ifchanged`, `raw`.
 - About 100 filters, 40 tests, and date formatting (strftime and Java patterns).
 - Behavior that matches Jinjava, checked by a comparison harness (`oracle/`) that
-  renders test cases with real Jinjava 2.8.3: 147 of 152 cases match, and the
+  renders test cases with real Jinjava 2.8.3: 549 of 573 cases match, and the
   differences are documented.
 - Non-fatal error handling: bad expressions, unknown tags and unknown filters
   produce warnings without stopping the render, as on HubSpot.
@@ -90,7 +91,8 @@ All notable changes to this project are documented here. The format follows
   - FOREIGN_ID resolution.
 - HubL functions `hubdb_table_rows`, `hubdb_table_row`, `hubdb_table` and `hubdb_table_column`.
 - HubDB import from `hs hubdb fetch` JSON, HubDB v3 API JSON and CSV; `hubdb pull` from the live API.
-- The `hublocal` CLI: `render` and `hubdb list|import|query|pull`.
+- The `hublocal` CLI: `render`, `serve`, and the `hubdb`, `crm`, `content` and
+  `blog` commands.
 
 ### Changed (to match HubSpot, as checked on a live portal)
 
@@ -228,17 +230,12 @@ All notable changes to this project are documented here. The format follows
   field type). A family name with a space is quoted (`'Example Sans'`), and the
   variants `regular` and `italic` give `font-weight: normal`, as on a
   published page. A font size given as `{"value": 16, "units": "px"}` goes
-  into `.css` as `16px`. Proposed portal case `theme_font_style_inherited`,
-  with the `hl_theme_font` fixture theme (skipped until rendered on a portal).
+  into `.css` as `16px`. Portal case `theme_font_style_inherited`,
+  with the `hl_theme_font` fixture theme.
 - A bare `{% import './file' %}`, with no `as`, no longer stops the render
   with `Expected "as"` (#93). As in Jinjava, the file's macros and top-level
-  variables go into the current scope and its output is dropped. Proposed
-  portal case `hs_bare_import` (skipped until rendered on a portal).
-- `hublocal serve` renders `.css` files under `--root` through HubL, with the
-  page's theme, site and variables, as HubSpot renders design manager
-  stylesheets (#92). A stylesheet made of `{% include %}` lines or using
-  `{{ theme.… }}` values used to reach the browser unrendered. A module's own
-  `module.css` and JavaScript files are still served as they are.
+  variables go into the current scope and its output is dropped. Portal
+  case `hs_bare_import`.
 - `hublocal serve` renders `.css` and `.js` files under `--root` through HubL,
   with the page's theme, site and variables, as HubSpot renders design
   manager stylesheets and scripts (#92). A stylesheet made of `{% include %}`
@@ -250,10 +247,6 @@ All notable changes to this project are documented here. The format follows
   `hero={"src": row.image.url|escape_url}`) is evaluated in the template's
   scope, as on a published page. It used to stay text, so every
   `module.settings.*` read warned `Cannot resolve property ... on string`.
-- `escape_url` keeps the shape of an `http`, `https`, `mailto`, `tel` or
-  relative URL, as a published HubSpot page does, encoding only characters a
-  URL can't hold. It percent-encoded the whole string, so image `src` and link
-  `href` values passed through it broke locally (#85).
 - Module field values, as on a published page: a `hubdbrow` value gets
   `table_id` from the field's `table_name_or_id`, so
   `hubdb_table_row(row.table_id, row.id)` finds the row, and `columns` (the
@@ -262,9 +255,8 @@ All notable changes to this project are documented here. The format follows
   value of type `CONTENT` (a `content_id` with no `href`) gets `href` and
   `href_with_scheme` from the linked page in the content store, with a warning
   when the page isn't loaded. Values merged into a group get the extra keys
-  of their field types too. Proposed portal cases `module_hubdbrow_table_id`
-  and `module_hubdbrow_and_content_link_args`, with the `hl_refs` fixture module
-  (skipped until rendered on a portal).
+  of their field types too. Portal cases `module_hubdbrow_table_id`
+  and `module_hubdbrow_and_content_link_args`, with the `hl_refs` fixture module.
 - Built-in tags with no name inside a module's `module.html` (`{% menu %}`,
   `{% form %}`, `{% text %}`, ...) take the module's name and `_` as their
   wrapper id, as on a published page, instead of `hs_cos_wrapper_` or `menu_<id>`.

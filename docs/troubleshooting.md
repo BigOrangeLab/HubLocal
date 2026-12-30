@@ -18,9 +18,9 @@ meant." Each one includes the template and line number. Use `--strict` (CLI) or
 | `"set" declares 2 variables but assigns 1 value(s)` | `{% set a, b = some_list %}`. | Write `{% set a, b = x, y %}`, or index the list. |
 | `Cannot resolve property "x" on string` | Python-style methods (`.upper()`) and properties (`.length`) don't exist on Java strings. | Use filters (`\|upper`, `\|length`) or Java methods (`.toUpperCase()`). |
 | `"x" is not callable` | Something that isn't a function or macro was called. Often follows the warning above. | Check the name. |
-| `Cannot compare a boolean with a number` | e.g. `flag == 1`. | Compare with `true` or `false`, or use `flag` directly. |
+| `Cannot compare a boolean with a number` | e.g. `flag == 1`, or `row.active == true` for a HubDB BOOLEAN, which is the number `1` or `0`. | Use `flag` or `row.active` directly. |
 | `Cannot apply "-" to list and number` | Arithmetic on a list, dict or other value that isn't a number. (A string that isn't a number gives `Cannot use "..." as a number`, below.) | Check the variable, or convert it with `\|int` or `\|float`. |
-| `Division by zero` | `/`, `//` or `%` by zero. As on HubSpot, `/` prints `Infinity` or `NaN`, and `//` and `%` print nothing for whole numbers. | Guard with an `if`. |
+| `Division by zero`, `Modulo by zero` | `/`, `//` or `%` by zero. As on HubSpot, `/` prints `Infinity` or `NaN`, and `//` and `%` print nothing for whole numbers. | Guard with an `if`. |
 | `Template not found: "..." (resolved to "...")` | `include`, `import` or `from` couldn't find the file. A missing include leaves `<!-- Missing Template at Path: '...' -->` in the page, as on HubSpot. | Check the path and `--root`. A bare path starts at the root, not next to the template; use `./` for that. See [path rules](getting-started.md#render-a-theme). Use `ignore missing` for optional includes. |
 | `... HubSpot renders nothing at all for a page with this error` | `{% set a, b = [1, 2] %}` or `{% ifchanged %}` without a variable. HubSpot serves an empty page for these, so the output is empty. | Write `{% set a, b = 1, 2 %}`, or `{% ifchanged var %}`. |
 | `format_currency_value ignores positional arguments on HubSpot` | e.g. `x\|format_currency_value('de-DE', 'EUR')`. HubSpot formats with the portal's locale and currency instead. | Use keywords: `x\|format_currency_value(locale='de-DE', currency='EUR')`. |
@@ -36,16 +36,19 @@ meant." Each one includes the template and line number. Use `--strict` (CLI) or
 | `hublocal: no database at hublocal.sqlite; ...` | `hubdb query`, `hubdb list`, `crm list`, `content list`, `blog list` or `render --db` was pointed at a file that doesn't exist. They never create one. This one is an error, not a warning. | Import or pull first, or fix `--db`. |
 | `Cannot use "1,000" as a number` | Arithmetic or `<`/`>` on a string that isn't a plain number. HubSpot fails the same way. | Convert first: `x\|int` or `x\|float` read the locale's separators. |
 | `Cannot resolve property "1" on a string` | `s[1]`: HubL can't index strings. | Slice: `s[1:2]`. |
-| `regex_replace: "..." isn't a valid regular expression` | The pattern is invalid in Java regex syntax. | Fix the pattern; escape `(` `[` `.` with `\\`. |
 | `plus_time: "day" isn't a time unit` | Units are Java's plural names. | Use `days`, `months`, ... |
 | `Invalid time zone "..."` | Java doesn't know the zone, so the expression renders nothing. | Use a region id such as `Europe/Paris`, or `UTC`. |
 | `Unknown test "lte"` | The test doesn't exist, so the expression renders nothing (as on HubSpot). In an `{% if %}` the test counts as false, so the `else` renders. | Comparison tests are `lt`, `le`, `gt`, `ge`, `eq`, `ne`. |
+| `replace needs the text to replace and what to put there`, `add needs the number to add`, ... | A filter is missing an argument it needs, so the whole expression renders nothing, as on HubSpot. | Pass the argument, by position. |
+| `Adding a none (or undefined) value to text with "+" prints "null"` | `"Hi " + name` with no `name`. | `"Hi " ~ name` leaves it out. |
 | `The "equalto" test needs a value to compare with` | A comparison test got no value, for example `reject('equalto', value=2)`: `select` and `reject` ignore keyword arguments. | Pass it by position: `reject('equalto', 2)`. |
-| `regex_replace: "..." isn't a valid regular expression (RE2 syntax has no ...)` | HubSpot uses RE2, which has no backreferences or lookaround. | Rewrite the pattern without them, or use several `replace`/`regex_replace` steps. |
+| `regex_replace: "..." isn't a valid regular expression` | The pattern is invalid in RE2 syntax, which HubSpot uses. RE2 has no backreferences or lookaround (the warning says so when that's the cause). | Escape `(` `[` `.` with `\\`. Rewrite a pattern without backreferences and lookaround, or use several `replace`/`regex_replace` steps. |
 | `default: there's no argument named "..."` | `default` only knows `default_value` and `truthy`. | `default(value, true)`. |
 | `Column "x__range" does not exist: HubDB has no "range" operator` | HubSpot has no `range` or `not_in` operator. | `x__gte=1&x__lte=5`; `x__nin=a,b`. |
-| `HubDB's "in" only works on NUMBER, SELECT and MULTISELECT columns` | On HubSpot the call returns no rows for a text, currency, boolean or date column. | `hs_id__in=1,2`, or check the rows in the template. |
-| `"x" isn't an option of column "..."` | A `ne`, `in` or `nin` filter names an option that doesn't exist, so HubSpot returns no rows. | Use the option's name exactly, or its id. |
+| `HubDB's "in" only works on NUMBER, SELECT and MULTISELECT columns` | On HubSpot the call returns no rows for a text, currency, boolean or date column. `in` also works on FOREIGN_ID; `nin` doesn't (`HubDB's "nin" doesn't work on FOREIGN_ID columns`). | `hs_id__in=1,2`, or check the rows in the template. |
+| `Filtering on IMAGE columns only supports is_null / not_null` | IMAGE, LOCATION, VIDEO, FILE and HUBSPOT_USER cells can't be compared with a value. | `photo__not_null=`; for a LOCATION, [`geo_distance`](hubdb.md#geo-distance). |
+| `"x" isn't an option of column "..."` | A `ne`, `in` or `nin` filter names an option that doesn't exist, so HubSpot returns no rows. `No row of the table column "..." points to has the id ...` is the same for a FOREIGN_ID column. | Use the option's name exactly, or its id. |
+| `The filter on "..." has no value`, `"in" needs a list of numbers` | An `in`, `nin` or `ne` filter with an empty value, often from a variable that isn't set. HubSpot returns no rows. | Add the filter only when there is a value. |
 | `"%..." isn't a valid URL escape` | A bare `%` in a HubDB query makes HubSpot return no rows. | `%25`, or `value\|urlencode`. |
 | `"2026-01-01" is not a date HubDB can filter by` | HubSpot's date filters only take epoch milliseconds, and return no rows for anything else. | `"when__gt=" ~ ("2026-01-01"\|strtodate("yyyy-MM-dd")\|unixtimestamp)` |
 | `"set d.x" only works when "d" is a namespace()` | `{% set d.x = ... %}` changes nothing on a plain dict. | `{% set d = namespace(x=0) %}`, or `{% do d.update({'x': 1}) %}`. |

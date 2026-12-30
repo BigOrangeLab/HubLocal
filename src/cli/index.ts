@@ -68,11 +68,12 @@ Usage:
 Options:
   --root DIR      Theme / design-manager root for includes (default: the template's folder).
                   A template path that doesn't exist from here is looked up under --root.
-  --db FILE       SQLite file holding local HubDB and CRM data (default: ./hublocal.sqlite)
+  --db FILE       SQLite file holding local HubDB, CRM, blog and content data
+                  (default: ./hublocal.sqlite)
   --context FILE  JSON file with template variables
   --locale TAG    Your portal's language, for number and date formatting (default: en-US)
   --currency CODE Your portal's currency, for format_currency_value (default: USD)
-  --timezone ZONE Your portal's time zone, for CRM dates (default: UTC)
+  --timezone ZONE Your portal's time zone, for CRM dates, local_dt and year (default: UTC)
   --site FILE     JSON site config: portalId, domain, language, content, request, ... and
                   defaults for locale, currency, timeZone and themeSettings (flags win)
   --theme-settings FILE  JSON file of theme settings, laid over the defaults in fields.json
@@ -106,8 +107,8 @@ Options:
 
 serve renders a template for each URL: a route from --routes, else
 templates/<path>.html, <path>.html or <path>/index.html ("/" is home.html or
-index.html). Other files under --root are served as they are, so
-get_asset_url paths load. /__hublocal lists the templates.
+index.html). Other files under --root are served too, so get_asset_url paths
+load; .css and .js files render through HubL first, as on HubSpot. /__hublocal lists the templates.
 
 hubdb import reads HubSpot API responses, the JSON written by "hs hubdb fetch"
 (which has no table or row ids), or CSV.

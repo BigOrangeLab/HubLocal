@@ -12,7 +12,7 @@ https://github.com/BigOrangeLab/HubLocal (docs in `docs/`).
 
 ## Install
 
-Node 24 or later. There's no npm release yet, and Node won't run TypeScript from
+Node 24 or later. There's no npm release, and Node won't run TypeScript from
 inside `node_modules`, so use a linked clone:
 
 ```console
@@ -150,14 +150,15 @@ the table id.
 The query language matches HubSpot's: `col__gt=`, `__in=`, `__contains=`,
 `orderBy=-col`, `limit=`, `offset=`, `geo_distance(...)`. See `docs/hubdb.md`.
 `ne`, `nin` and `not_like` never return rows whose cell is empty, `like` has no
-wildcards, and `in`/`nin` don't work on text columns (`hs_path` included).
+wildcards, `in`/`nin` don't work on text columns (`hs_path` included), and image
+and location columns only take `__is_null=` and `__not_null=`.
 
 Values look the way they do on HubSpot:
 
 - BOOLEAN is the number `1`/`0`. `{% if row.active %}` works; `row.active == true` doesn't.
 - SELECT is an option: print `row.col.name`, not `row.col`.
 - MULTISELECT is a list of options: `row.col|map(attribute="name")|join(", ")`.
-- Empty cells are `none`, including an empty MULTISELECT, and `none is defined` is false.
+- Empty cells are `none`, including an empty MULTISELECT (an empty FOREIGN_ID is an empty list), and `none is defined` is false.
 - DATE and DATETIME are epoch milliseconds: `row.date|format_date("long")`. Date filters in queries take epoch milliseconds too (`when__gt=1796000000000`); an ISO date returns no rows, on HubSpot as here.
 - `hubdb_table_row` with an unknown id returns an empty but truthy row. Test `row.hs_id`.
 
@@ -248,7 +249,7 @@ annotation: without it, HubSpot renders nothing for the tag (HubLocal warns).
 
 ## Not supported yet
 
-Page-editor values except for pulled pages (`render --page`). Functions that need HubSpot's servers (`cta`, `oembed`, `postal_location`, ...) give empty values with a warning. HubDB dynamic pages work with `render --hubdb-table T --hubdb-path P` or a `hubdbTable` route in `serve`.
+Page-editor values except for pulled pages (`render --page`). Functions that need HubSpot's servers (`cta`, `oembed`, `postal_location`, ...) give empty values with a warning. HubDB dynamic pages work with `render --hubdb-table T --hubdb-path P` or a `hubdbTable` route in `serve`; on a row page the title (and `page_meta`'s description and image, when the table maps columns to meta tags) comes from the row.
 docs/hubl-coverage.md lists every HubL filter, function and test and which exist.
 Built-in widget tags (`text`, `rich_text`, `image`, ...) render as on HubSpot, and so does their `{% widget_block %}` form with `{% widget_attribute %}`; `video_player` renders HubSpot's embed (set `portalId`, and `hublet` if it isn't `na1`, in the site config so the video loads); `form`, `cta`, `icon` and other server-rendered tags render a `hublocal-placeholder` with a warning. `@hubspot/...` default modules render as on a portal where their markup doesn't depend on portal data (rich_text, text, header, section_header, image, divider, ...); the rest, such as `@hubspot/form` and `@hubspot/menu`, show a placeholder with a warning. Other unsupported tags render nothing and produce an `Unknown tag` warning. Pass stand-in values
 through `--context` where you can, and check those parts on HubSpot itself.

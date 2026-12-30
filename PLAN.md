@@ -56,10 +56,10 @@ The known differences we accept are listed in `oracle/known-differences.json`.
 1. **Core engine.** Done.
    - Lexer, parser and evaluator; inheritance, include, import, macros, call.
    - About 100 filters and 40 tests; date formatting (strftime and Java patterns).
-   - Jinjava comparison suite: 402/422 match, and the rest are documented.
-   - HubSpot-portal comparison: 840/860 match, and the rest are documented.
-2. **HubL globals and functions.** Largely done; blog lookups remain.
-   - Functions: `today` (a ZonedDateTime), `unixtimestamp`, `local_dt` and `year` in the portal's zone, `type`, `resize_image_url`, `get_asset_url` and `require_css`/`require_js` collection (done), `color_variant` (done), `menu` and `{% menu %}` from the site config (done, flat menus checked on a portal), `cta` (a stand-in, done), `load_translations` (done, checked on a portal), `content_by_id`/`file_by_id`/`follow_me_links` (done; pages checked on a portal, files and social links still to check, #50) and `blog_*` (#34).
+   - Jinjava comparison suite: 549/573 match, and the rest are documented.
+   - HubSpot-portal comparison: 1225/1247 match, and the rest are documented.
+2. **HubL globals and functions.** Done, except stand-ins for what needs HubSpot's servers (#38).
+   - Functions: `today` (a ZonedDateTime), `unixtimestamp`, `local_dt` and `year` in the portal's zone, `type`, `resize_image_url`, `get_asset_url` and `require_css`/`require_js` collection (done), `color_variant` (done), `menu` and `{% menu %}` from the site config (done, flat menus checked on a portal), `cta` (a stand-in, done), `load_translations` (done, checked on a portal), `content_by_id`/`file_by_id`/`follow_me_links` (done; pages and files checked on a portal, social links still to check, #50) and `blog_*` (done, see milestone 5).
    - Page and site variables: `content`, `request`, `page_meta`, `hub_id`, `html_lang`, `builtin_body_classes`, the editor flags, `site_settings` and `brand_settings`, from `--site` (done, shapes checked on a portal).
    - The HubSpot-only filters and functions that need no data: `convert_rgb`, `format_currency`, `color_contrast`, `locale_name`, `to_local_time` (done; see docs/hubl-coverage.md for the rest).
 3. **Themes.**
@@ -67,23 +67,23 @@ The known differences we accept are listed in `oracle/known-differences.json`.
    - `dnd_area`/`dnd_section`/`dnd_row`/`dnd_column`/`dnd_module`, rendered from the template's layout (done, checked on a portal).
    - Partials; `theme` settings from `fields.json` (done, checked on a portal).
    - Dev server with file watching, live reload and an error overlay (done: `hublocal serve`, with HubDB dynamic pages and blog routes).
-4. **HubDB.** Largely done.
-   - SQLite store and the query language, including SELECT/MULTISELECT, foreign IDs and geo_distance.
+4. **HubDB.** Done.
+   - SQLite store and the query language, including SELECT/MULTISELECT, foreign IDs and geo_distance (filters checked on a portal).
    - `hubdb_table_rows`, `hubdb_table_row`, `hubdb_table`, `hubdb_table_column`.
    - Import from `hs hubdb fetch` JSON, API JSON and CSV; `hubdb pull` from the live API.
-   - Dynamic pages and child-table pages: done (`dynamic_page_hubdb_row`, `dynamic_page_hubdb_table_id`, `dynamic_page_route_level`; `render --hubdb-table`, `hubdbTable` routes). Still to check on a published page (`oracle/hubspot/dynamic-check.ts`, draft for #36).
+   - Dynamic pages and child-table pages: done (`dynamic_page_hubdb_row`, `dynamic_page_hubdb_table_id`, `dynamic_page_route_level`; `render --hubdb-table`, `hubdbTable` routes). Checked on published pages, with titles, meta tags and child rows (`oracle/hubspot/dynamic-check.ts`, #36).
 5. **Other providers.**
    - CRM: `crm_object(s)`, `crm_associations`, `crm_property_definition(s)`, stored as a generic SQLite object store, with `crm pull`/`crm import` (done, checked on a portal).
    - Blogs: `blog_*` functions and listing/post pages from a SQLite store, with `blog pull`/`blog import` (done in #123, for #34; functions, fields, listing pages and post pages checked on HubSpot: template previews of a real blog and a live test blog).
-   - Forms (stub embed). Per-route `request` and `contact` come from `--site` (done).
-   - A recorder for each.
+   - Forms and CTAs: a placeholder today; local stand-ins are open (#38). Per-route `request` and `contact` come from `--site` (done).
+   - A recorder for each: `hubdb pull`, `crm pull`, `content pull`, `blog pull` (done).
+   - Pages pulled from HubSpot, rendered with the values saved in the page editor (done, compared with published pages).
 6. **Email templates and polish.**
    - Email templates: `pageType: "email"` gives the email variables, recipient tokens and wrappers (#41, checked on a portal).
    - Documentation site on GitHub Pages, built from `docs/` by `website/build.ts`.
    - Not doing: a build step for publishing to npm (#40 and #65, closed December 2026). Install from a clone with `npm link`.
 
-**Not planned:** the drag-and-drop editor, HubSpot's exact wrapper markup and
-tracking scripts, form submissions, serverless functions.
+**Not planned:** the drag-and-drop editor, HubSpot's tracking scripts, form submissions, serverless functions.
 
 ## Settled against a real portal
 
@@ -111,8 +111,10 @@ portal (December 2026). The answers are now in the code, the tests and
 
 ## Still open
 
-- What the rest of HubSpot's functions return (`format_address`, `blog_*` and
-  so on; see docs/hubl-coverage.md). Add cases to `oracle/hubspot-cases.json`.
-- How HubDB IMAGE, VIDEO, FILE and HUBSPOT_USER values print, and what an empty
-  FOREIGN_ID column is.
+- What `follow_me_links()` returns on a portal with a connected social account
+  (#50).
+- How HubDB VIDEO, FILE and HUBSPOT_USER values print, how an IMAGE without alt
+  text or a file id does, and how an empty FOREIGN_ID prints (its length is 0,
+  and `is_null` matches it).
+- The points docs/ marks as "not checked" or "assumed".
 - Whether a page's own language (rather than the portal's) changes the locale.

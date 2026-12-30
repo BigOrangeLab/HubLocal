@@ -247,7 +247,7 @@ which suggests it but doesn't prove it); whether a field missing from a saved
 repeater item is none or undefined on HubSpot (here it's undefined, which
 reads as none); the saved-style classes other than
 padding; the column and row class prefixes from saved names; `hs-site-page`
-in `builtin_body_classes`; and the two default module ids. Saved content
+in `builtin_body_classes`; and the default modules' ids. Saved content
 for flexible columns (`widgetContainers`) isn't used yet.
 
 ## Files

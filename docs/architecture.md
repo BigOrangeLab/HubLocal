@@ -2,7 +2,7 @@
 
 ```
             ┌──────────── src/cli ────────────┐
-            │  hublocal render / hubdb ...    │
+            │  hublocal render / serve / ...  │
             └───────────────┬─────────────────┘
                             │
             ┌──────── src/hubl ───────────────┐
@@ -71,7 +71,7 @@ when a file's mtime changes.
 | Fatal-to-expression errors (e.g. `strtotime` without a zone) | The filter throws `ExpressionAbort`; the whole node renders nothing, plus a warning. |
 | Unexpected exceptions in a filter or test (a `RangeError`, a stack overflow on cyclic data) | `RenderContext.callFilter`/`callTest` turn them into an `ExpressionAbort`, so they behave like the row above. |
 | A character the lexer can't read | It becomes an error token. The parser reports it when it reaches it, so only that expression fails. |
-| Page-fatal errors (`{% set a, b = [1] %}`, `{% ifchanged %}`) | The parser records them in `TemplateAST.fatal`. Rendering any template that has them gives an empty page plus a warning, as HubSpot serves an empty page. |
+| Page-fatal errors (`{% set a, b = [1] %}`, `{% ifchanged %}`) | The parser records them in `TemplateAST.fatal`. Rendering any template that has them gives an empty page plus a warning, as HubSpot serves an empty page. A few are found only when a tag runs, such as `{% break %}` outside a loop. |
 | `strict: true` | The first warning becomes a thrown `TemplateError`. |
 
 ## The HubL layer
@@ -119,9 +119,15 @@ in setup code, never during a render.
 
 1. `parseHubDbQuery(string)` → `{ filters, orderBy, limit, offset }`. This is pure
    and easy to test.
-2. `buildSql(table, parsed)` → `{ sql, params }`. Column names are checked
-   against the table schema before they are quoted, and every value is a bound
-   parameter.
+2. `buildSql(table, parsed, foreignRow?)` → `{ sql, params }`. Column names are
+   checked against the table schema before they are quoted, and every value is a
+   bound parameter. `foreignRow(tableId, rowId)` says whether a foreign row
+   exists: `SqliteHubDb` passes it, because HubSpot returns no rows for a filter
+   that names one that doesn't.
+
+A filter HubSpot answers with no rows (an unknown option, `in` on a text
+column) throws `HubDbQueryError`, which the HubL function turns into a warning
+and an empty list.
 
 Structured column types (SELECT, MULTISELECT, IMAGE, LOCATION, FOREIGN_ID) are
 stored as JSON and queried with SQLite's `json_extract` and `json_each`.
@@ -139,7 +145,10 @@ in SQL. SQL is used only to store and load records, with bound parameters.
 
 - `src/server` (`hublocal serve`, see [CLI](cli.md#hublocal-serve)) maps URLs
   to templates, serves theme assets, reloads on changes and shows warnings in
-  the page. Routes with `hubdbTable` serve HubDB dynamic pages (src/hubl/dynamic-pages.ts), and routes with `blog` serve blog listings and posts (src/hubl/blog.ts).
-- More providers: forms.
+  the page. Routes with `hubdbTable` serve HubDB dynamic pages (`src/hubl/dynamic-pages.ts`),
+  routes with `blog` serve blog listings and posts (`src/hubl/blog.ts`), and
+  `--pages` serves pulled pages (`src/hubl/page.ts`).
+- Planned: local stand-ins for forms and CTAs, which show a placeholder today
+  ([#38](https://github.com/BigOrangeLab/HubLocal/issues/38)).
 
 See [PLAN.md](../PLAN.md).

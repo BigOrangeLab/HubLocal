@@ -13,9 +13,10 @@ renders the same cases on a real portal and records what it produced.
 | `portal.json` | The portal's locale and currency, and the folder the cases go in. |
 | `fixtures/` | Partials the include cases use, test modules (`*.module/`) for the module cases, and a test theme (`hl_theme/`) for the theme cases, uploaded to `<folder>/cases/_fx/`. A case with `"dir": "_fx/hl_theme/templates"` is rendered from that folder, inside the theme. A case with `"templateType": "email"` is uploaded as an email template, and `npm run oracle:hubspot` renders it with `pageType: "email"`. |
 | `hubdb/` | Snapshots (HubDB v3 API JSON) of the tables the HubDB cases read; `compare.ts` loads them into SQLite. |
-| `hubdb-setup/` | The input used to create those tables with `hs hubdb create`. |
+| `hubdb-setup/` | The input used to create those tables with `hs hubdb create`. The snapshots have more by now: see step 2 [below](#re-rendering-on-a-portal). |
 | `crm-snapshot.ts` | Refreshes `crm.json` from the portal, trimmed. |
-| `dynamic-check.ts` | Compares HubDB dynamic pages with a published page made from `fixtures/hl_dynamic.html` (#36); `--write` records what it printed in `dynamic-results.json`. |
+| `dynamic-check.ts` | Compares HubDB dynamic pages (listing, row and child-row pages) with a published page made from `fixtures/hl_dynamic.html` (#36). `--write` records what the page printed; `--offline` compares with that recording. Its header says how to set up the page. |
+| `dynamic-results.json` | What the published dynamic pages printed. |
 | `crm-setup.ts` | Creates the made-up CRM records the `crm_paging_*`, `crm_currency_decimals`, `crm_sort_missing_values`, `crm_product_defaults` and `crm_number_filter_text` cases read: contacts `Test01`–`Test12 Hublocaltest` (`hublocal-testNN@example.com`), a `HubLocal Test Co` company, `hublocal-test-*` deals and a product. Needs a key with CRM write scopes, or make the same records by hand. If the key can't read products, pass `crm-snapshot.ts` a `--products <file>` with the products API responses. |
 | `crm.json` | CRM snapshot (the `crm import` format) for the `crm_*` cases: HubSpot's sample records (the HubSpot company, its two sample contacts and one deal) and the made-up records from `crm-setup.ts`, with property definitions trimmed to name, label and type except for those the cases read. Every definition is kept, because their number decides the HashMap order of `crm_property_definitions`. |
 | `content.json` | The files the `hs_file_*` cases read: a test image and PDF uploaded to the portal's file manager (`hublocal-conformance/files`), as the Files v3 API gives them. |
@@ -46,6 +47,13 @@ uploads one page template per case to the folder named in `portal.json`.
    (`foreignTableId`, and the `tags` values), and create that table too. Snapshot
    both tables into `hubdb/` with `GET /cms/v3/hubdb/tables/<id>` and `/rows`.
    Remove account details (`portalId`, user ids) before committing them.
+
+   The live tables were extended in HubSpot after they were created, so the
+   setup files don't cover everything. Match the snapshots in `hubdb/`: in
+   `hublocal_conf`, the `summary` and `photo` columns, the `third` row, child
+   tables turned on with the tags table as the `first` row's child, and the
+   columns mapped to meta tags (`dynamicMetaTags`); in `hublocal_conf_tags`, the
+   rows' paths and names, and its own mapping.
 3. The `crm_*` cases read HubSpot's sample CRM records (a new portal has them:
    the HubSpot company and two "(Sample Contact)" contacts), by id. On another
    portal, change the ids in those cases and in `crm-snapshot.ts`, and refresh
